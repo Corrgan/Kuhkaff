@@ -1,0 +1,66 @@
+extends RefCounted
+## Verbindet Kern und Steuerungen. Führt Protokoll, mit dem sich jede Partie nachspielen lässt.
+
+const Game := preload("res://core/game.gd")
+const Human := preload("res://control/human.gd")
+const RuleAi := preload("res://control/rule_ai.gd")
+
+## Schutz gegen eine Steuerung, die nie „Zug beenden“ sagt.
+const MAX_MOVES_PER_TURN: int = 400
+
+var game: Game
+var controllers: Array = []
+var log: Array = []
+var rejections: Array = []
+var last_result: Dictionary = {}
+var _moves_this_turn: int = 0
+
+
+## Steuerungen nach dem Feld „control“ des Hofs: „human“ oder „rule“.
+static func for_game(new_game: Game, extra_characters: Dictionary = {}) -> RefCounted:
+	var session := new()
+	session.game = new_game
+	for farm: Dictionary in new_game.state["farms"]:
+		if farm["control"] == "human":
+			session.controllers.append(Human.new())
+			continue
+		var characters: Dictionary = new_game.data["characters"]
+		var character: Dictionary = extra_characters.get(farm["character"], characters.get(farm["character"], characters.values()[0]))
+		session.controllers.append(RuleAi.new(new_game.data, character))
+	return session
+
+
+## Ein Schritt: fragt den Hof, der dran ist, und führt seine Züge aus.
+## false = es geht gerade nicht weiter (Mensch überlegt noch oder Partie vorbei).
+func step() -> bool:
+	if game.is_over():
+		return false
+	var farm_id: int = game.current_farm()
+	var controller: RefCounted = controllers[farm_id]
+	var moves: Array = controller.next_moves(game.view(farm_id))
+	if moves.is_empty():
+		return false
+	for wanted: Dictionary in moves:
+		var move: Dictionary = wanted
+		_moves_this_turn += 1
+		if not controller is Human and _moves_this_turn > MAX_MOVES_PER_TURN:
+			move = _way_out(farm_id)
+		last_result = game.apply(move)
+		if not last_result["ok"]:
+			rejections.append({"move": move, "reason": last_result["reason"]})
+			controller.rejected(move, last_result["reason"])
+			break
+		log.append(move)
+		if move["type"] == "end_turn":
+			_moves_this_turn = 0
+			break
+	return true
+
+
+func _way_out(farm_id: int) -> Dictionary:
+	return {"farm": farm_id, "type": "end_turn" if (game.state["negotiation"] as Dictionary).is_empty() else "walk"}
+
+
+func run_to_end() -> void:
+	while step():
+		pass
