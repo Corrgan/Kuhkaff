@@ -10,8 +10,8 @@ Hier steht, was die Regeln der Lehnszeit (Fassung 0.1) offen lassen und was der 
    mehr als das belegte Fünftel bis Drittel des Ertrags. Mit weniger Zins wird reiner Ackerbau im Spiel schnell reich.
 3. **Milch und Mist im Überfluss.** Kühe sind auch ohne Handel nützlich. Ob eine große Herde stärker gebremst werden soll, etwa durch
    eine begrenzte Sommerweide, ist eine Regelfrage und hier nicht eingebaut.
-4. **Kühe unter Nachbarn.** Handel gibt es nur mit Händlern, nicht von Hof zu Hof. Die Regeln sagen dazu nichts.
-5. **Verkauf mit „Meckern“.** Beim Verkaufen wird daraus Loben: Stimmt das Lob, steigt das Angebot, sonst kostet es Geduld.
+4. **Scheinverkäufe.** Zwei Höfe können sich Kühe für einen Pfennig zuschieben. Die Regeln verbieten es nicht, der Kern auch nicht.
+   Computerhöfe tun es nicht.
 
 ## Gesetzte Abläufe
 
@@ -22,15 +22,22 @@ Hier steht, was die Regeln der Lehnszeit (Fassung 0.1) offen lassen und was der 
   Im Sommer kennt man das Ergebnis schon beim Planen.
 - **Boden** von 10 bis 75, Start 60. Der Ertrag ist Boden + 40 Prozent. Ein bestelltes Jahr kostet 6, eine Brache bringt 12, Mist 3.
   Zwei Ernten und eine Brache heben sich damit genau auf. Mist gibt es 1 Fuhre je Kuh und Jahreszeit, ein Feld braucht 6.
-- **Markttag:** Waren gehen immer. Mit Markttag gilt der volle Preis, ohne gibt es 88 Prozent, Kaufen kostet dann 118 statt 106 Prozent.
-- **Blicke:** 3 am Markttag, 1 beim Händler auf dem Hof. Ein zweiter Blick auf dasselbe engt die Spanne ein. Macken fallen nur auf,
-  wenn man an der passenden Stelle hinsieht.
+- **Kein Markttag mehr:** Die Regeln nennen ihn nicht mehr, und Handeln kostet keine Arbeitstage. Beim Warenhandel gibt es deshalb nur
+  noch einen Preis: Verkauf zu 100, Kauf zu 106 Prozent des Tagespreises.
+- **Auswahl:** Je Hof im Dorf stehen im Frühling 1, im Herbst 2, sonst eine halbe Kuh auf dem Viehmarkt, dazu alles, was Höfe anbieten.
+- **Angaben:** Alter, Milch und Gesundheit stehen als feste Stufen da. Gut die Hälfte gilt nur „laut Verkäufer“ und ist je nach Händler
+  geschönt. Alles andere stimmt. Höfe können nur Macken verschweigen, nicht bei den Zahlen flunkern.
+- **Genauer ansehen** zeigt alle vier Werte auf einmal enger, auch das Gemüt, und findet Macken mit deren eigener Wahrscheinlichkeit.
+  Es geht mehrmals, jedes Mal für einen Arbeitstag.
+- **Gegengebot:** Unverschämt ist weniger als 75 Prozent des niedrigsten Preises. Der Verkäufer merkt sich das ein wenig.
+- **Preis am Viehmarkt:** 68 Prozent des Werts für die Kuh, die man bringt. Kein Händler geht beim Verkauf unter 69 Prozent des wahren
+  Werts, bei bester Beziehung noch einige Prozent weniger. Blind kaufen und weiterverkaufen bringt darum Verlust.
+- **Beziehung:** Gutes Ansehen und gute Geschäfte senken den genannten und den niedrigsten Preis der Händler um einige Prozent.
+- **Angebote von Höfen** bleiben über die Runden stehen, bis jemand kauft oder der Hof sie zurückzieht. Solange kann die Kuh weiter Milch geben.
 - **Eingewöhnen:** Nach dem ersten Abschluss kennt man eine gekaufte Kuh genau. Vorher lässt sie sich nicht weiterverkaufen.
-- **Meckern stimmt**, wenn das Tier spürbar schlechter ist, als der Verkäufer behauptet: 4 Jahreszeiten älter, 28 Kilo weniger Milch,
-  9 Punkte weniger Gesundheit oder 12 weniger Gemüt. Dann sinkt auch die Schmerzgrenze um den halben Nachlass.
-- **Flunkern:** Der Händler bemerkt eine verschwiegene Macke je nach Typ mit 20 bis 75 Prozent. Sonst fliegt sie mit 50 Prozent
-  beim Abschluss auf: 7 Ansehen weniger, und der Händler ist nachhaltig verstimmt.
-- **Gedächtnis der Händler** verblasst um einen Punkt je Jahreszeit.
+- **Flunkern gegenüber Höfen:** Der Käufer merkt eine verschwiegene Macke immer beim nächsten Abschluss und trägt sie nach. Mit 50 Prozent
+  erzählt er es herum, das kostet 7 Ansehen. Hat er die Macke vor dem Kauf selbst entdeckt, passiert nichts. Der Viehmarkt fragt nicht nach.
+- **Gedächtnis der Händler und Höfe** verblasst um einen Punkt je Jahreszeit.
 - **Kälber:** Die Hälfte sind Bullen, die der Schlachter sofort für 5 Groschen holt. Kuhkälber brauchen halb so viel Heu und keine Pflege.
 - **Gesinde** wird im Herbst eingestellt, arbeitet ab Winter vier Jahreszeiten und bekommt den Lohn je Jahreszeit. Wer jemanden behalten will, stellt ihn neu ein.
 - **Frondienst:** 2 Tage im Sommer, 3 im Herbst. Freikaufen kostet 14 Pfennig je Tag, Vergessen das Anderthalbfache und 10 Gunst.

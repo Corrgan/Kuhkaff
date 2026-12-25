@@ -1,6 +1,6 @@
 extends SceneTree
 ## Kleiner Testläufer ohne Fremdpakete.
-## Aufruf: godot --headless --path . --script res://tests/run.gd [-- --only haggle]
+## Aufruf: godot --headless --path . --script res://tests/run.gd [-- --only trade]
 ## Führt jede Funktion test_* in tests/test_*.gd aus. Rückgabewert 0 = alles bestanden.
 
 const Args := preload("res://tools/args.gd")

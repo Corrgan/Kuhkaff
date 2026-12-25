@@ -3,8 +3,9 @@ extends RefCounted
 ## Gelesen wird nur, welche Knöpfe wo stehen. Nichts wird direkt aufgerufen.
 
 const SIDES: Dictionary = {SIDE_LEFT: [KEY_LEFT, JOY_BUTTON_DPAD_LEFT], SIDE_TOP: [KEY_UP, JOY_BUTTON_DPAD_UP], SIDE_RIGHT: [KEY_RIGHT, JOY_BUTTON_DPAD_RIGHT], SIDE_BOTTOM: [KEY_DOWN, JOY_BUTTON_DPAD_DOWN]}
-const TAB_OF: Dictionary = {"sow": "fields", "harvest": "fields", "manure": "fields", "mow": "fields", "care": "cows", "haggle_sell": "cows", "quick_sell_cow": "cows", "offer_cow": "cows",
-	"buy_good": "goods", "sell_good": "goods", "corvee": "people", "hire_hand": "people", "hire_laborer": "people", "ask_land": "people", "market_day": "market", "look": "market", "haggle_buy": "market", "ask_cow": "near"}
+const TAB_OF: Dictionary = {"sow": "fields", "harvest": "fields", "manure": "fields", "mow": "fields", "care": "cows", "buy_good": "goods", "sell_good": "goods",
+	"corvee": "people", "hire_hand": "people", "hire_laborer": "people", "ask_land": "people", "buy_cows": "market", "bid_cow": "market", "look": "market",
+	"sell_cows": "market", "list_cow": "market", "unlist_cow": "market"}
 
 var tree: SceneTree
 var main: Control
@@ -174,7 +175,10 @@ func to_tab(name: String) -> void:
 				await frames(2)
 		if main.game.tab == name and main.game.sub.is_empty():
 			return
-	await press("tab:" + name)
+	if main.game.trade.visible:
+		await press("trade_close")
+	if main.game.tab != name or not main.game.sub.is_empty():
+		await press("tab:" + name)
 
 
 ## Stellt eine Zahl über die Schrittknöpfe ein.
@@ -182,7 +186,7 @@ func dial(key: String, want: int, steps: Array) -> void:
 	for i: int in 500:
 		if trouble != "":
 			return
-		var now: int = main.game.page.amounts.get(key, 0)
+		var now: int = main.game.number(key)
 		if now == want:
 			return
 		var best: int = 0
@@ -196,12 +200,11 @@ func dial(key: String, want: int, steps: Array) -> void:
 	fail("Zu viele Schritte bei " + key)
 
 
+## Nennt oder verschweigt Macken, bis das Formular stimmt.
 func _tell(cow: Dictionary, told: Array) -> void:
 	for q: String in cow["quirks"]:
-		if not main.data["quirks"][q]["defect"]:
-			continue
-		var hidden: bool = main.game.page.amounts.get("hide:%d:%s" % [int(cow["id"]), q], 0) == 1
-		if hidden == told.has(q):
+		var b: Button = find("tell:" + q)
+		if b != null and (b.theme_type_variation == &"Chosen") != told.has(q):
 			await press("tell:" + q)
 
 
@@ -209,12 +212,18 @@ func _own(id: int) -> Dictionary:
 	return main.game._view["me"]["cows"].filter(func(c: Dictionary) -> bool: return int(c["id"]) == id)[0]
 
 
+## Eine Kuh über ihre Zeile, mehrere über die Kästchen davor.
+func _pick(side: int, cows: Array) -> void:
+	if cows.size() == 1:
+		await press(("cow:%d" if side == 0 else "own:%d") % cows[0])
+		return
+	for id: int in cows:
+		await press("tick%d:%d" % [side, id])
+
+
 func perform(m: Dictionary) -> bool:
 	var page: Control = main.game.page
-	var view: Dictionary = main.game._view
-	var talking: bool = main.game._in_talk()
-	if not talking and TAB_OF.has(m["type"]):
-		await to_tab(TAB_OF[m["type"]])
+	await to_tab(TAB_OF[m["type"]] if TAB_OF.has(m["type"]) else main.game.tab if main.game.tab != "market" else "fields")
 	match m["type"]:
 		"sow", "harvest", "manure":
 			await press("%s:%d" % [m["type"], m["field"]])
@@ -226,50 +235,36 @@ func perform(m: Dictionary) -> bool:
 			await press("corvee:" + m["mode"])
 		"ask_land":
 			await press("land:" + m["kind"])
-		"market_day", "hire_hand", "hire_laborer", "shake", "silence", "walk":
+		"hire_hand", "hire_laborer":
 			await press(m["type"])
 		"buy_good", "sell_good":
 			await press(("buy:" if m["type"] == "buy_good" else "sell:") + m["good"])
 			await dial("qty", m["qty"], page.COUNT_STEPS)
 			await press("confirm")
+		"buy_cows":
+			await _pick(0, m["cows"])
+			await press("buy")
 		"look":
-			await press("look:%d:%s" % [m["cow"], m["aspect"]])
-		"haggle_buy":
-			await press(("haggle:%d" if main.game.HAGGLING else "take:%d") % m["cow"])
-		"quick_sell_cow":
-			await press("sell:%d" % m["cow"])
-			await press("quick")
-		"haggle_sell":
-			await press("sell:%d" % m["cow"])
-			await _tell(_own(m["cow"]), m["disclose"])
-			await press("trader:%d" % m["trader"])
-		"offer_cow":
-			await press("sell:%d" % m["cow"])
-			await press("to:%d" % m["to"])
-			if m["quick"]:
-				await press("switch")
-			else:
-				await _tell(_own(m["cow"]), m["disclose"])
-			await dial("price", m["price"], page.MONEY_STEPS)
-			await press("confirm")
-		"ask_cow":
-			await press("herd:%d" % m["to"])
-			await press("ask:%d" % m["cow"])
-			if m["quick"]:
-				await press("switch")
-			await dial("price", m["price"], page.MONEY_STEPS)
-			await press("confirm")
-		"answer_ask":
-			await _tell(_own(view["deal"]["cow"]), m["disclose"])
-			await dial("answer", m["price"], page.MONEY_STEPS)
-			await press("answer_go")
-		"bid":
-			await dial("bid", m["amount"], page.MONEY_STEPS)
+			await _pick(0, [m["cow"]])
+			await press("look")
+		"bid_cow":
+			await _pick(0, [m["cow"]])
 			await press("bid")
-		"complain":
-			if find("complain:" + m["what"]) == null:
-				await press("more")
-			await press("complain:" + m["what"])
+			await dial("bid", m["amount"], page.MONEY_STEPS)
+			await press("bid_go")
+		"sell_cows":
+			await _pick(1, m["cows"])
+			await press("to_market")
+		"list_cow":
+			await _pick(1, [m["cow"]])
+			await press("list")
+			await dial("price", m["price"], page.MONEY_STEPS)
+			await dial("floor", m["floor"], page.MONEY_STEPS)
+			await _tell(_own(m["cow"]), m["told"])
+			await press("list_go")
+		"unlist_cow":
+			await _pick(1, [m["cow"]])
+			await press("unlist")
 		"end_turn":
 			await press("end_turn")
 			if main.game._sure:

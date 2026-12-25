@@ -7,7 +7,7 @@ const Words := preload("res://ui/words.gd")
 
 static func build(ui: Control, page: Control, v: Dictionary) -> void:
 	page.head(Texts.say("UI_GOODS_HEAD"))
-	page.text(Texts.say("UI_GOODS_MARKET" if v["me"]["market_day"] else "UI_GOODS_QUICK", {"sell": v["market"]["rye"]["sell_percent"], "buy": v["market"]["rye"]["buy_percent"]}))
+	page.text(Texts.say("UI_GOODS_TEXT", {"sell": v["market"]["rye"]["sell_percent"], "buy": v["market"]["rye"]["buy_percent"]}))
 	if not (v["rumour"] as Dictionary).is_empty():
 		page.text(Words.rumour(v["rumour"]))
 	for id: String in ui.data["goods_list"]:

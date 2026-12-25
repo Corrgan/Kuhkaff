@@ -4,6 +4,7 @@ extends RefCounted
 const Rng := preload("res://core/rng.gd")
 const Cows := preload("res://core/cows.gd")
 const Market := preload("res://core/market.gd")
+const Trade := preload("res://core/trade.gd")
 
 const SPRING: int = 0
 const SUMMER: int = 1
@@ -113,16 +114,16 @@ static func start_round(data: Dictionary, state: Dictionary) -> void:
 	for i: int in (state["farms"] as Array).size():
 		var farm: Dictionary = state["farms"][i]
 		farm["days"] = int(farm["people"]) * int(labor["days_per_person"]) + int(farm["hands"]) * int(labor["hand_days"])
-		farm["market_day"] = false
-		farm["looks_free"] = 0
 		farm["laborers"] = 0
 		farm["land_bid"] = ""
+		farm["bids"] = []
 		farm["blocked"] = []
-		farm["deals"] = 0
-		farm["visited"] = 0
 		farm["corvee"] = "open" if int(data["rules"]["lord"]["corvee_days"][s]) > 0 else "none"
 		for cow: Dictionary in farm["cows"]:
 			cow["cared"] = false
+			# Blicke von voriger Runde stimmen nicht mehr, das Tier ist eine Jahreszeit älter.
+			if not (cow["sale"] as Dictionary).is_empty():
+				cow["sale"]["seen"] = Trade.empty_seen(state)
 	_set_order(state)
 	_set_traders(data, state)
 
@@ -142,55 +143,35 @@ static func _set_order(state: Dictionary) -> void:
 
 static func _set_traders(data: Dictionary, state: Dictionary) -> void:
 	var r: Array = state["rng"]
-	var s: int = season(state)
 	var m: Dictionary = data["rules"]["cattle_market"]
 	state["offers"] = []
-	var free: Array = []
-	for t: int in (state["traders"] as Array).size():
-		var trader: Dictionary = state["traders"][t]
-		trader["place"] = "away"
-		trader["wants"] = 0
-		free.append(t)
-	Rng.shuffle(r, free)
-	var per_farm: int = m["offers_per_farm"][s]
-	if per_farm > 0:
-		var present: Array = free.slice(0, int(m["traders"][s]))
-		for t: int in present:
-			state["traders"][t]["place"] = "market"
-			state["traders"][t]["wants"] = m["wants"]
-		for i: int in per_farm * alive_count(state):
-			_add_offer(data, state, present[i % present.size()], -1)
-	for i: int in state["order"]:
-		if free.is_empty() or not Rng.chance(r, m["yard_percent"][s]):
-			continue
-		var t: int = free.pop_back()
-		state["traders"][t]["place"] = "yard:%d" % i
-		state["traders"][t]["wants"] = m["wants"]
-		_add_offer(data, state, t, i)
-		state["farms"][i]["looks_free"] = data["rules"]["look"]["free_yard"]
+	var present: Array = range((state["traders"] as Array).size())
+	Rng.shuffle(r, present)
+	present = present.slice(0, int(m["traders"][season(state)]))
+	for i: int in (int(m["offers_percent"][season(state)]) * alive_count(state) + 99) / 100:
+		_add_offer(data, state, present[i % present.size()])
 
 
-static func _add_offer(data: Dictionary, state: Dictionary, trader: int, place: int) -> void:
+static func _add_offer(data: Dictionary, state: Dictionary, trader: int) -> void:
 	var r: Array = state["rng"]
 	var kind: Dictionary = data["traders"][state["traders"][trader]["type"]]
 	var m: Dictionary = data["rules"]["cattle_market"]
 	var cow: Dictionary = Cows.generate(data, state, m["age"][0], m["age"][1], kind["quirk_load"])
-	var said: Dictionary = Cows.claims(data, state, cow, kind["honesty"])
+	var said: Array = Cows.SHOWN.filter(func(_a: String) -> bool: return Rng.chance(r, m["said_percent"]))
+	var claimed: Dictionary = Cows.claimed(data, state, cow, kind["honesty"], said)
 	var level: int = state["market"]["cattle"]["level"]
-	# Die Forderung folgt nur den Angaben des Verkäufers, sonst verriete sie den wahren Wert.
-	var ask: int = Cows.value(data, Cows.as_claimed(cow, said), level) * Rng.between(r, kind["ask"][0], kind["ask"][1]) / 100
-	var limit: int = mini(Cows.value(data, cow, level) * Rng.between(r, kind["limit"][0], kind["limit"][1]) / 100, ask * 9 / 10)
-	var seen: Array = []
-	for i: int in (state["farms"] as Array).size():
-		seen.append({})
-	state["offers"].append({"id": cow["id"], "trader": trader, "place": place, "cow": cow, "claims": said, "ask": maxi(ask, 12), "limit": maxi(limit, 8), "seen": seen})
+	# Die Forderung folgt den Angaben des Verkäufers, sonst verriete sie, wo er flunkert.
+	var ask: int = maxi(12, Cows.value(data, claimed, level) * Rng.between(r, kind["ask"][0], kind["ask"][1]) / 100)
+	var floor_: int = mini(Cows.value(data, cow, level) * Rng.between(r, kind["floor"][0], kind["floor"][1]) / 100, ask * int(m["floor_max_percent"]) / 100)
+	state["offers"].append({"trader": trader, "cow": cow, "spans": Trade.spans(data, claimed, said), "told": claimed["quirks"], "ask": ask, "floor": maxi(floor_, 6), "seen": Trade.empty_seen(state)})
 
 
 # --- Rundenabschluss ------------------------------------------------------------------------------
 
 static func close_round(data: Dictionary, state: Dictionary) -> void:
 	var s: int = season(state)
-	state["report"] = []
+	state["report"] = state["sales"]
+	state["sales"] = []
 	state["offers"] = []
 	if s == SUMMER:
 		tell(state, -1, "NEWS_HARVEST_%d" % int(state["harvest_grade"]))
@@ -393,31 +374,20 @@ static func _pay(data: Dictionary, state: Dictionary, i: int, farm: Dictionary, 
 	farm["hands_next"] = 0
 
 
+## Verschwiegene Mängel. Der Käufer hat das Tier jetzt im Stall und merkt es immer.
+## Ob er es herumerzählt oder sich schämt, ist Glückssache.
 static func _lies(data: Dictionary, state: Dictionary, i: int, farm: Dictionary) -> void:
-	var rules: Dictionary = data["rules"]["haggle"]
+	var rules: Dictionary = data["rules"]["cow_trade"]
 	for lie: Dictionary in farm["lies"]:
-		if int(lie["farm"]) >= 0:
-			_lie_to_neighbour(data, state, i, farm, lie)
-			continue
+		var victim: Dictionary = state["farms"][lie["farm"]]
+		var args: Dictionary = {"farm": farm["name"], "other": victim["name"], "cow": lie["cow"], "quirk": "QUIRK_" + str(lie["quirk"]).to_upper()}
+		Trade.remember(victim, i, -int(rules["lie_memory"]))
 		if Rng.chance(state["rng"], rules["lie_found_percent"]):
-			var trader: Dictionary = state["traders"][lie["trader"]]
-			trader["memory"][i] = maxi(-100, int(trader["memory"][i]) - int(rules["lie_memory"]))
 			farm["reputation"] = maxi(0, int(farm["reputation"]) - int(rules["lie_reputation"]))
-			tell(state, -1, "CLOSE_LIE_FOUND", {"farm": farm["name"], "trader": trader["name"], "cow": lie["cow"], "quirk": "QUIRK_" + str(lie["quirk"]).to_upper()})
+			tell(state, -1, "CLOSE_LIE_TOLD", args)
+		else:
+			tell(state, lie["farm"], "CLOSE_LIE_KEPT", args)
 	farm["lies"] = []
-
-
-## Der Nachbar hat das Tier jetzt im Stall und merkt es immer. Ob er es herumerzählt oder sich schämt, ist Glückssache.
-static func _lie_to_neighbour(data: Dictionary, state: Dictionary, i: int, farm: Dictionary, lie: Dictionary) -> void:
-	var rules: Dictionary = data["rules"]["haggle"]
-	var victim: Dictionary = state["farms"][lie["farm"]]
-	var args: Dictionary = {"farm": farm["name"], "other": victim["name"], "cow": lie["cow"], "quirk": "QUIRK_" + str(lie["quirk"]).to_upper()}
-	victim["memory"][i] = maxi(-100, int(victim["memory"][i]) - int(rules["lie_memory"]))
-	if Rng.chance(state["rng"], rules["lie_found_percent"]):
-		farm["reputation"] = maxi(0, int(farm["reputation"]) - int(rules["lie_reputation"]))
-		tell(state, -1, "CLOSE_NEAR_LIE_TOLD", args)
-	else:
-		tell(state, lie["farm"], "CLOSE_NEAR_LIE_KEPT", args)
 
 
 static func _drift(state: Dictionary, i: int, farm: Dictionary) -> void:

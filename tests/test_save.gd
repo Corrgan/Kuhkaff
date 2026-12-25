@@ -4,16 +4,17 @@ extends "res://tests/case.gd"
 func test_same_hash_after_loading() -> void:
 	var game: Game = new_game(5, 4, "rule")
 	var session: Session = Session.for_game(game)
-	var in_haggle: bool = false
+	var with_listing: bool = false
 	for i: int in 900:
 		session.step()
-		if i % 60 == 0 or (not in_haggle and not game.state["negotiation"].is_empty()):
-			in_haggle = in_haggle or not game.state["negotiation"].is_empty()
+		var listed: bool = game.state["farms"].any(func(f: Dictionary) -> bool: return f["cows"].any(func(c: Dictionary) -> bool: return not c["sale"].is_empty()))
+		if i % 60 == 0 or (listed and not with_listing):
+			with_listing = with_listing or listed
 			var loaded: Dictionary = Game.from_json(game.data, game.to_json())
 			ok(loaded["ok"], "lädt nicht: %s" % loaded["reason"])
 			if loaded["ok"]:
 				same(loaded["game"].state_hash(), game.state_hash(), "Prüfwert nach dem Laden, Schritt %d" % i)
-	ok(in_haggle, "kein Speicherpunkt mitten im Feilschen erwischt")
+	ok(with_listing, "kein Speicherpunkt mit angebotener Kuh erwischt")
 
 
 func test_goes_on_the_same_after_loading() -> void:

@@ -18,8 +18,7 @@ const EPOCH: String = "res://data/lehnszeit"
 const NAME_MAX: int = 22
 const SEED_MAX: int = 999999
 const TERMS: Array[String] = ["START", "KEYS", "TURN", "DAYS", "SEASONS", "TITHE", "CORVEE", "RENT", "FAVOR", "REPUTATION", "SCHEFFEL", "FUDER", "KANNE", "MONEY", "PRICES", "SOIL", "MANURE", "HAY",
-	"LABOR", "MARKET", "LOOK", "HAGGLE", "QUICK", "QUIRK", "LIE", "NEAR", "SETTLE", "SHIRT", "BUST", "SCORE"]
-const HAGGLE_TERMS: Array[String] = ["HAGGLE", "LIE", "NEAR"]
+	"LABOR", "MARKET", "LOOK", "BID", "SELL", "QUIRK", "LIE", "SETTLE", "SHIRT", "BUST", "SCORE"]
 const TAB_TERM: Dictionary = {"fields": "SOIL", "cows": "HAY", "goods": "PRICES", "people": "CORVEE", "market": "MARKET", "near": "SHIRT"}
 
 var data: Dictionary
@@ -376,8 +375,6 @@ func show_help(from: String) -> void:
 func _fill_help() -> void:
 	_button("back", Texts.say("UI_BACK"), _step_back, "", "", "Main")
 	for term: String in TERMS:
-		if term in HAGGLE_TERMS and not Play.HAGGLING:
-			continue
 		var b: Button = _button("term:" + term, Texts.say("HELP_%s_HEAD" % term), _show_term.bind(term), "", "", "Button")
 		b.focus_entered.connect(_show_term.bind(term))
 		b.mouse_entered.connect(_show_term.bind(term))

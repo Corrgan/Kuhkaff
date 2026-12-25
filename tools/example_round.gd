@@ -22,22 +22,16 @@ func _init() -> void:
 		_do({"type": "care", "cow": cow["id"]})
 	_do({"type": "sow", "field": 2, "crop": "oats"})
 	_do({"type": "sow", "field": 3, "crop": "oats"})
-	_do({"type": "market_day"})
 	_do({"type": "sell_good", "good": "rye", "qty": 5})
 	var offer: Dictionary = session.game.view(0)["offers"][0]
 	print("# offers[0] = ", JSON.stringify(offer))
-	_do({"type": "look", "cow": offer["id"], "aspect": "age"})
-	_do({"type": "look", "cow": offer["id"], "aspect": "health"})
-	_do({"type": "look", "cow": offer["id"], "aspect": "milk"})
-	_do({"type": "haggle_buy", "cow": offer["id"]})
-	_do({"type": "complain", "what": "health"})
-	_do({"type": "silence"})
-	var n: Dictionary = session.game.view(0)["negotiation"]
-	if not n.is_empty() and n["status"] == "open":
-		_do({"type": "bid", "amount": int(n["price"]) * 6 / 10})
-	print("# negotiation = ", JSON.stringify(session.game.view(0)["negotiation"]))
-	if not session.game.view(0)["negotiation"].is_empty():
-		_do({"type": "shake"})
+	_do({"type": "look", "cow": offer["id"]})
+	print("# offers[0] = ", JSON.stringify(session.game.view(0)["offers"][0]))
+	_do({"type": "bid_cow", "cow": offer["id"], "amount": int(offer["ask"]) * 8 / 10})
+	if session.game.view(0)["me"]["cows"].size() < 3:
+		_do({"type": "buy_cows", "cows": [offer["id"]]})
+	var own: Dictionary = session.game.view(0)["me"]["cows"][0]
+	_do({"type": "list_cow", "cow": own["id"], "price": int(own["value"]) * 12 / 10, "floor": own["value"], "told": own["quirks"]})
 	_do({"type": "care", "cow": offer["id"]})
 	_do({"type": "end_turn"})
 	while session.step():

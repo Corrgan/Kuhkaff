@@ -7,7 +7,7 @@
     "soil": 60, "manure": 4, "reputation": 50, "favor": 50
   },
   "game": {"rounds": 40, "rounds_min": 4, "rounds_max": 60, "farms_min": 4, "farms_max": 8},
-  "work": {"days_per_person": 10, "hand_days": 10, "sow": 2, "harvest": 3, "mow": 3, "care": 1, "market_day": 3, "manure": 1, "look_extra": 1, "laborer_days": 3},
+  "work": {"days_per_person": 10, "hand_days": 10, "sow": 2, "harvest": 3, "mow": 3, "care": 1, "manure": 1, "look": 1, "laborer_days": 3},
   "labor": {
     "hand_wage": 66, "wage_reputation_percent": 40, "hands_max": 4, "hand_reputation_min": 15,
     "day_price": [0, 44, 32, 0], "day_step_percent": 8, "laborers_max": 8
@@ -28,19 +28,13 @@
       "weak_below": 20, "weak_death_percent": 35, "ancient_years": 15, "ancient_death_percent": 25
     }
   },
-  "look": {"free_market": 3, "free_yard": 1, "age": 12, "milk": 100, "health": 30, "temper": 40},
-  "cattle_market": {"offers_per_farm": [1, 0, 2, 0], "traders": [3, 0, 5, 0], "yard_percent": [0, 25, 0, 35], "wants": 3, "age": [8, 52]},
-  "trade": {"sell_market": 100, "sell_quick": 88, "buy_market": 106, "buy_quick": 118, "quick_cow_percent": 60, "max_qty": 500},
-  "haggle": {
-    "accept_base": 10, "insult_percent": 60, "silence_fade": 20, "callback_gap_percent": 55,
-    "reputation_per_percent": 5, "memory_per_percent": 8, "insult_memory": 4, "quit_memory": 5, "deal_memory": 4,
-    "first_offer_percent": 68, "spotted_cut": 10, "lie_found_percent": 50, "lie_memory": 35, "lie_reputation": 7, "demand_max": 100000,
-    "fault": {"age": 4, "milk": 28, "health": 9, "temper": 12},
-    "praise": {"age": 28, "milk": 380, "health": 75, "temper": 70}
-  },
-  "neighbours": {
-    "deals_per_turn": 2, "visits_per_round": 2, "visit_days": 1, "looks": 3, "patience": 8, "wrong_cost": 2, "complain_percent": 10, "stall_places": 12,
-    "weak": {"age": 38, "milk": 320, "health": 50, "temper": 40}
+  "look": {"age": 5, "milk": 40, "health": 12, "temper": 25},
+  "cattle_market": {"offers_percent": [100, 50, 200, 50], "traders": [3, 2, 5, 2], "said_percent": 55, "floor_max_percent": 96, "age": [8, 52]},
+  "trade": {"sell_percent": 100, "buy_percent": 106, "max_qty": 500},
+  "cow_trade": {
+    "sell_percent": 68, "insult_percent": 75, "price_max": 100000, "span": {"age": 12, "milk": 80, "health": 25},
+    "reputation_per_percent": 5, "memory_per_percent": 8, "insult_memory": 4, "deal_memory": 4,
+    "lie_found_percent": 50, "lie_memory": 35, "lie_reputation": 7
   },
   "lord": {
     "tithe_divisor": 10, "rent_per_plot": 90, "corvee_days": [0, 2, 3, 0], "corvee_day_price": 14, "corvee_skip_percent": 150,

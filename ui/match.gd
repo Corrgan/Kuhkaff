@@ -66,14 +66,16 @@ func _step() -> bool:
 	var round_before: int = public["round"]
 	for h: int in humans:
 		var before: Dictionary = view(h)
-		_own_before[h] = {"things": _belongings(before), "deal": not (before["deal"] as Dictionary).is_empty()}
+		_own_before[h] = {"things": _belongings(before), "listed": before["me"]["cows"].filter(func(c: Dictionary) -> bool: return c["revealed"] and not c["sale"].is_empty())}
 	var logged: int = session.log.size()
 	if not session.step():
 		return false
 	for move: Dictionary in session.log.slice(logged):
 		for h: int in humans:
-			if int(move["farm"]) == h or _own_before[h]["deal"] or int(move.get("to", -1)) == h:
-				_tell(h, move, public["farms"][move["farm"]]["name"], session.last_result["events"])
+			if int(move["farm"]) == h:
+				_tell(h, session.last_result["events"])
+			elif move["type"] in ["buy_cows", "bid_cow"]:
+				_tell(h, _sold(h, move, public["farms"][move["farm"]]["name"]))
 	for h: int in humans:
 		var now: Dictionary = view(h)
 		if int(now["round"]) != round_before or now["phase"] == "over":
@@ -82,11 +84,18 @@ func _step() -> bool:
 	return true
 
 
-func _tell(human: int, move: Dictionary, who: String, events: Array) -> void:
+## Der Kern meldet dem Verkäufer erst beim Abschluss. Wer am Gerät sitzt, soll es gleich hören.
+func _sold(human: int, move: Dictionary, buyer: String) -> Array:
+	var left: Array = view(human)["me"]["cows"].map(func(c: Dictionary) -> int: return c["id"])
+	var out: Array = []
+	for cow: Dictionary in _own_before[human]["listed"]:
+		if not left.has(cow["id"]):
+			out.append({"key": "CLOSE_COW_SOLD", "args": {"cow": cow["name"], "other": buyer, "money": move.get("amount", cow["sale"]["price"])}})
+	return out
+
+
+func _tell(human: int, events: Array) -> void:
 	var list: Array = feed[human]
-	# Was ein Nachbar beim Hinsehen herausfindet, behält er für sich.
-	if move["type"] == "look" and int(move["farm"]) != human:
-		events = [{"key": "UI_NEAR_LOOKS", "args": {"farm": who, "what": "ASPECT_" + str(move["aspect"]).to_upper()}}]
 	list.append_array(events)
 	while list.size() > FEED_MAX:
 		list.pop_front()

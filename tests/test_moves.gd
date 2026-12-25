@@ -47,25 +47,15 @@ func test_refuses_forbidden_trade() -> void:
 	refuse(game, {"farm": 0, "type": "sell_good", "good": "cattle", "qty": 1}, "no_such_good")
 	refuse(game, {"farm": 0, "type": "buy_good", "good": "rye", "qty": 400}, "no_money")
 	refuse(game, {"farm": 0, "type": "buy_good", "good": "rye", "qty": 9223372036854775807}, "bad_quantity")
-	refuse(game, {"farm": 0, "type": "silence"}, "no_negotiation")
-	var offer: int = game.state["offers"][0]["id"]
-	if int(game.state["offers"][0]["place"]) == -1:
-		refuse(game, {"farm": 0, "type": "haggle_buy", "cow": offer}, "no_market_day")
-		refuse(game, {"farm": 0, "type": "look", "cow": offer, "aspect": "age"}, "no_market_day")
-	accept(game, {"farm": 0, "type": "market_day"})
-	refuse(game, {"farm": 0, "type": "market_day"}, "already_done")
-	refuse(game, {"farm": 0, "type": "look", "cow": offer, "aspect": "limit"}, "no_such_aspect")
-	accept(game, {"farm": 0, "type": "haggle_buy", "cow": offer})
-	refuse(game, {"farm": 0, "type": "end_turn"}, "negotiation_open")
-	refuse(game, {"farm": 0, "type": "bid", "amount": 999999}, "bad_quantity")
-	refuse(game, {"farm": 0, "type": "bid", "amount": 721}, "no_money")
-	refuse(game, {"farm": 0, "type": "complain", "what": "limit"}, "no_such_aspect")
+	refuse(game, {"farm": 0, "type": "bid_cow", "cow": 999999, "amount": 5}, "no_such_cow")
+	refuse(game, {"farm": 0, "type": "look", "cow": game.state["farms"][0]["cows"][0]["id"]}, "no_such_cow")
+	game.state["farms"][0]["money"] = 11
+	refuse(game, {"farm": 0, "type": "bid_cow", "cow": game.state["offers"][0]["cow"]["id"], "amount": 12}, "no_money")
 
 
 func test_buy_then_sell_never_pays() -> void:
 	var game: Game = new_game()
 	var farm: Dictionary = game.state["farms"][0]
-	accept(game, {"farm": 0, "type": "market_day"})
 	for i: int in 30:
 		accept(game, {"farm": 0, "type": "buy_good", "good": "rye", "qty": 1})
 	accept(game, {"farm": 0, "type": "sell_good", "good": "rye", "qty": 30})
@@ -76,7 +66,6 @@ func test_buy_then_sell_never_pays() -> void:
 func test_garbage_changes_nothing() -> void:
 	var game: Game = new_game(3)
 	to_season(game, Closing.AUTUMN)
-	accept(game, {"farm": game.current_farm(), "type": "market_day"})
 	var r: Array = Rng.seeded(99)
 	var junk: Array = [null, true, 1.5, -1, 0, 1, 7, 1 << 62, "", "rye", "age", "work", "field", [], [1], ["kicker", "kicker"], {}, {"a": 1}]
 	var types: Array = Game.MOVES.keys()
@@ -98,7 +87,7 @@ func test_every_legal_move_works() -> void:
 	var session: Session = Session.for_game(game)
 	var seen: Dictionary = {}
 	for i: int in 1500:
-		if i % 25 == 0 or not game.state["negotiation"].is_empty() and i % 5 == 0 or not game.state["deal"].is_empty():
+		if i % 15 == 0:
 			for m: Dictionary in game.legal_moves(game.current_farm()):
 				seen[m["type"]] = true
 				for move: Dictionary in _spelled_out(m):
@@ -110,17 +99,19 @@ func test_every_legal_move_works() -> void:
 		ok(seen.has(type), "nie als erlaubt angeboten: " + type)
 
 
+## Grenzen einmal ganz unten, einmal ganz oben ausprobieren.
 func _spelled_out(m: Dictionary) -> Array:
-	for field: String in ["qty", "amount", "price"]:
-		if m.has(field + "_min"):
-			var low: Dictionary = m.duplicate()
-			low.erase(field + "_min")
-			low.erase(field + "_max")
-			low[field] = m[field + "_min"]
-			var high: Dictionary = low.duplicate()
-			high[field] = m[field + "_max"]
-			return [low, high]
-	return [m]
+	var low: Dictionary = {}
+	var high: Dictionary = {}
+	for key: String in m:
+		if key.ends_with("_min"):
+			low[key.trim_suffix("_min")] = m[key]
+		elif key.ends_with("_max"):
+			high[key.trim_suffix("_max")] = m[key]
+		else:
+			low[key] = m[key]
+			high[key] = m[key]
+	return [low, high]
 
 
 func test_config_is_checked() -> void:

@@ -2,10 +2,9 @@ extends RefCounted
 ## Prüft beim Laden, ob ein Spielstand die erwartete Form hat. Schützt vor Abstürzen, nicht vor Schummeln.
 
 ## Felder mit wechselndem Inhalt: Hier zählt nur der Typ.
-const FREE: Array[String] = ["report", "ranking", "rumour", "quirks", "claims", "seen", "blocked", "lies", "bust_rounds", "order", "negotiation", "deal", "offers", "farms", "cows", "fields", "meadows"]
-const NEGOTIATION: Array[String] = ["mode", "farm", "trader", "cow", "price", "limit", "patience", "last_bid", "named", "silences", "called_back", "status", "concealed"]
-const DEAL: Array[String] = ["opener", "seller", "buyer", "turn", "cow", "quick", "status", "price", "bid", "told", "seen", "looks", "named", "patience"]
-const OFFER: Array[String] = ["id", "trader", "place", "cow", "claims", "ask", "limit", "seen"]
+const FREE: Array[String] = ["report", "ranking", "rumour", "quirks", "sale", "info", "bids", "blocked", "lies", "bust_rounds", "order", "sales", "offers", "farms", "cows", "fields", "meadows"]
+const OFFER: Array[String] = ["trader", "cow", "spans", "told", "ask", "floor", "seen"]
+const SALE: Array[String] = ["price", "floor", "told", "seen"]
 
 
 ## fresh ist ein frisch angelegter Spielstand mit denselben Daten.
@@ -21,6 +20,8 @@ static func fits(fresh: Dictionary, loaded: Dictionary) -> bool:
 			for item: Variant in farm[part]:
 				if not _same(model[part][0], item):
 					return false
+				if part == "cows" and not item["sale"].is_empty() and not (item["sale"].has_all(SALE) and (item["sale"]["seen"] as Array).size() == farms.size()):
+					return false
 	for i: Variant in loaded["order"]:
 		if typeof(i) != TYPE_INT or i < 0 or i >= farms.size():
 			return false
@@ -34,19 +35,7 @@ static func fits(fresh: Dictionary, loaded: Dictionary) -> bool:
 	for offer: Variant in loaded["offers"]:
 		if typeof(offer) != TYPE_DICTIONARY or not (offer as Dictionary).has_all(OFFER) or (offer["seen"] as Array).size() != farms.size():
 			return false
-	var n: Dictionary = loaded["negotiation"]
-	return (n.is_empty() or n.has_all(NEGOTIATION)) and _deal_fits(loaded["deal"], farms)
-
-
-static func _deal_fits(d: Dictionary, farms: Array) -> bool:
-	if d.is_empty():
-		return true
-	if not d.has_all(DEAL):
-		return false
-	for role: String in ["opener", "seller", "buyer", "turn"]:
-		if typeof(d[role]) != TYPE_INT or d[role] < 0 or d[role] >= farms.size():
-			return false
-	return farms[d["seller"]]["cows"].any(func(c: Dictionary) -> bool: return c["id"] == d["cow"])
+	return true
 
 
 static func _same(model: Variant, value: Variant) -> bool:

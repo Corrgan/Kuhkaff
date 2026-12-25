@@ -5,6 +5,8 @@ extends RefCounted
 const Rng := preload("res://core/rng.gd")
 
 const ASPECTS: Array[String] = ["age", "milk", "health", "temper"]
+## Das steht an jeder angebotenen Kuh. Das Gemüt zeigt sich erst beim genauen Hinsehen.
+const SHOWN: Array[String] = ["age", "milk", "health"]
 
 
 static func quirk_percent(data: Dictionary, cow: Dictionary, field: String) -> int:
@@ -41,11 +43,6 @@ static func value(data: Dictionary, cow: Dictionary, level: int) -> int:
 	milk = milk * quirk_percent(data, cow, "value_percent") / 100
 	var total: int = (meat + milk) * (30 + int(cow["health"]) * 7 / 10) / 100
 	return maxi(12, total * level / 10000)
-
-
-## Was der Schlachter zahlt: nur Gewicht, aber eine kranke Kuh will auch der nicht zum vollen Preis.
-static func quick_price(data: Dictionary, cow: Dictionary, level: int) -> int:
-	return maxi(6, value(data, cow, level) * int(data["rules"]["trade"]["quick_cow_percent"]) / 100)
 
 
 static func generate(data: Dictionary, state: Dictionary, age_lo: int, age_hi: int, quirk_load: int) -> Dictionary:
@@ -102,12 +99,13 @@ static func newborn(data: Dictionary, state: Dictionary, mother: Dictionary) -> 
 
 
 ## Ergänzt die Felder, die erst im eigenen Stall gebraucht werden.
+## sale: {price, floor, told, seen}, solange sie anderen Höfen angeboten wird. info: was der Käufer beim Kauf wusste.
 static func own(cow: Dictionary, revealed: bool) -> Dictionary:
 	cow["cared"] = false
 	cow["calved"] = false
 	cow["revealed"] = revealed
-	cow["seen"] = {}
-	cow["claims"] = {}
+	cow["sale"] = {}
+	cow["info"] = {}
 	return cow
 
 
@@ -153,28 +151,20 @@ static func look(data: Dictionary, state: Dictionary, cow: Dictionary, seen: Dic
 				seen["quirks"].append(id)
 
 
-## Die Version des Verkäufers: je weniger ehrlich, desto schöner die Kuh.
-static func claims(data: Dictionary, state: Dictionary, cow: Dictionary, honesty: int) -> Dictionary:
+## Die Version des Verkäufers: je weniger ehrlich, desto schöner die Kuh. Geschönt wird nur, was in said steht.
+static func claimed(data: Dictionary, state: Dictionary, cow: Dictionary, honesty: int, said: Array) -> Dictionary:
 	var r: Array = state["rng"]
-	var breed: Dictionary = data["breeds"][cow["breed"]]
-	var best: Dictionary = {"age": 16, "milk": breed["milk"][1], "health": 95, "temper": 90}
-	var out: Dictionary = {}
-	for aspect: String in ASPECTS:
+	var best: Dictionary = {"age": 16, "milk": data["breeds"][cow["breed"]]["milk"][1], "health": 95}
+	var out: Dictionary = {"temper": cow["temper"], "weight": seen_weight(cow), "quirks": []}
+	for aspect: String in SHOWN:
 		var truth: int = cow[aspect]
 		var lie: int = (int(best[aspect]) - truth) * (100 - honesty) * Rng.between(r, 40, 100) / 10000
-		if (aspect == "age" and lie > 0) or (aspect != "age" and lie < 0):
-			lie = 0
-		out[aspect] = truth + lie
-	out["quirks"] = []
+		var nicer: bool = lie < 0 if aspect == "age" else lie > 0
+		out[aspect] = truth + lie if said.has(aspect) and nicer else truth
 	for id: String in cow["quirks"]:
 		if Rng.chance(r, honesty / 2):
 			out["quirks"].append(id)
 	return out
-
-
-## Die Kuh, wie sie laut Angaben wäre – nur dafür taugt der geforderte Preis als Hinweis.
-static func as_claimed(cow: Dictionary, said: Dictionary) -> Dictionary:
-	return {"age": said["age"], "milk": said["milk"], "health": said["health"], "temper": said["temper"], "weight": seen_weight(cow), "quirks": said["quirks"]}
 
 
 ## Gewicht schätzt jeder mit bloßem Auge, auf zehn Kilo.

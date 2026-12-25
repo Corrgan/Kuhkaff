@@ -10,7 +10,7 @@ func _scramble_secrets(state: Dictionary) -> void:
 		state["market"][good]["shock"] = 55
 	for o: Dictionary in state["offers"]:
 		_scramble_cow(r, o["cow"])
-		o["limit"] = 9
+		o["floor"] = 9
 		for i: int in range(1, (o["seen"] as Array).size()):
 			o["seen"][i] = {"age": [1, 2]}
 	for i: int in range(1, (state["farms"] as Array).size()):
@@ -19,8 +19,8 @@ func _scramble_secrets(state: Dictionary) -> void:
 		other["favor"] = 3
 		other["stock"]["rye"] = 555
 		other["memory"][2] = -50
-		other["deals"] = 1
-		other["lies"] = [{"trader": 0, "farm": -1, "cow": "X", "quirk": "kicker"}]
+		other["bids"] = [1]
+		other["lies"] = [{"farm": 0, "cow": "X", "quirk": "kicker"}]
 		for cow: Dictionary in other["cows"]:
 			_scramble_cow(r, cow)
 	for t: Dictionary in state["traders"]:
@@ -29,10 +29,6 @@ func _scramble_secrets(state: Dictionary) -> void:
 	for cow: Dictionary in state["farms"][0]["cows"]:
 		if not cow["revealed"]:
 			_scramble_cow(r, cow)
-	if not state["deal"].is_empty():
-		state["deal"]["patience"] = maxi(6, state["deal"]["patience"])
-	if not state["negotiation"].is_empty():
-		state["negotiation"]["limit"] = 7
 
 
 func _scramble_cow(r: Array, cow: Dictionary) -> void:
@@ -53,27 +49,23 @@ func _compare(game: Game, when: String) -> void:
 func test_view_is_blind_to_secrets() -> void:
 	var game: Game = new_game(8)
 	_compare(game, "Rundenanfang")
-	accept(game, {"farm": 0, "type": "market_day"})
-	var id: int = game.state["offers"][0]["id"]
-	for aspect: String in Cows.ASPECTS:
-		accept(game, {"farm": 0, "type": "look", "cow": id, "aspect": aspect})
-	_compare(game, "nach vier Blicken")
-	accept(game, {"farm": 0, "type": "haggle_buy", "cow": id})
-	_compare(game, "im Feilschen")
+	var id: int = game.state["offers"][0]["cow"]["id"]
+	accept(game, {"farm": 0, "type": "look", "cow": id})
+	_compare(game, "nach genauem Hinsehen")
 	game.state["farms"][0]["money"] = 5000
-	accept(game, {"farm": 0, "type": "shake"})
+	accept(game, {"farm": 0, "type": "bid_cow", "cow": game.state["offers"][1]["cow"]["id"], "amount": 1})
+	_compare(game, "nach einem Gegengebot")
+	accept(game, {"farm": 0, "type": "buy_cows", "cows": [id]})
 	_compare(game, "frisch gekauft")
-	ok(not game.view(0)["me"]["cows"][-1].has("value"), "Wert einer unbekannten Kuh sichtbar")
-	end_turns(game, 4)
-	ok(game.view(0)["me"]["cows"][-1]["revealed"], "nach einer Jahreszeit kennt man die Kuh")
 
 
 func test_view_changes_do_not_reach_the_game() -> void:
 	var game: Game = new_game(8)
-	accept(game, {"farm": 0, "type": "market_day"})
-	accept(game, {"farm": 0, "type": "haggle_buy", "cow": game.state["offers"][0]["id"]})
+	accept(game, {"farm": 0, "type": "look", "cow": game.state["offers"][0]["cow"]["id"]})
+	accept(game, {"farm": 0, "type": "list_cow", "cow": game.state["farms"][0]["cows"][0]["id"], "price": 500, "floor": 400, "told": []})
 	var before: String = game.state_hash()
 	_poison(game.view(0))
+	_poison(game.view(1))
 	same(game.state_hash(), before, "Sicht teilt Speicher mit dem Zustand")
 
 
@@ -90,12 +82,9 @@ func _poison(v: Variant) -> void:
 
 func test_no_secret_words() -> void:
 	var game: Game = new_game(8)
-	accept(game, {"farm": 0, "type": "market_day"})
-	accept(game, {"farm": 0, "type": "haggle_buy", "cow": game.state["offers"][0]["id"]})
 	var text: String = Canon.to_text(game.view(0))
-	for word: String in ["\"limit\"", "\"patience\"", "\"rng\"", "\"shock\"", "\"memory\"", "\"concealed\"", "\"lies\"", "\"growth\"", "\"wants\""]:
+	for word: String in ["\"floor\"", "\"rng\"", "\"shock\"", "\"memory\"", "\"lies\"", "\"growth\"", "\"sales\""]:
 		ok(not text.contains(word), "Sicht enthält " + word)
-	same(game.view(1)["negotiation"], {}, "fremde Verhandlung")
 	ok(not game.view(1)["farms"][0].has("money"), "fremdes Geld")
 	same(game.view(0)["harvest_grade"], -1, "Ernte schon im Frühling bekannt")
 

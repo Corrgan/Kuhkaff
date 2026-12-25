@@ -10,3 +10,12 @@ Kuhkaff steht unter zwei Lizenzen:
 
 Das Spiel läuft mit der [Godot Engine](https://godotengine.org/license/) (MIT-Lizenz). Ihr Lizenzhinweis muss fertigen
 Spielpaketen beiliegen.
+
+Im Einzelnen:
+
+| Was | Woher | Lizenz |
+|---|---|---|
+| `assets/art/`, `assets/map.json` | eigene Zeichnungen für Kuhkaff | CC BY-SA 4.0 |
+| `assets/fonts/DejaVu*.ttf` | [DejaVu Fonts](https://dejavu-fonts.github.io/), aus dem Debian-Paket `fonts-dejavu` | [Bitstream-Vera- und Arev-Lizenz](assets/fonts/LICENSE-DejaVu.txt), Änderungen gemeinfrei |
+| `data/sprueche.json` | überlieferte Redensarten, eigene Auswahl | Auswahl CC BY-SA 4.0, die Sprüche selbst sind Volksgut |
+| Zufallsgenerator `core/rng.gd` | Verfahren sfc32 von Chris Doty-Humphrey, eigener Code | Verfahren gemeinfrei, Code MIT |

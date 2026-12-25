@@ -45,7 +45,7 @@ func step() -> bool:
 		var move: Dictionary = wanted
 		_moves_this_turn += 1
 		if not controller is Human and _moves_this_turn > MAX_MOVES_PER_TURN:
-			move = _way_out(farm_id)
+			move = {"farm": farm_id, "type": "end_turn"}
 		last_result = game.apply(move)
 		if not last_result["ok"]:
 			rejections.append({"move": move, "reason": last_result["reason"]})
@@ -56,10 +56,6 @@ func step() -> bool:
 			_moves_this_turn = 0
 			break
 	return true
-
-
-func _way_out(farm_id: int) -> Dictionary:
-	return {"farm": farm_id, "type": "end_turn" if (game.state["negotiation"] as Dictionary).is_empty() and (game.state["deal"] as Dictionary).is_empty() else "walk"}
 
 
 ## Für Spielstände: Zustand, Protokoll und was sich die Computerspieler innerhalb der Runde gemerkt haben.

@@ -59,24 +59,34 @@ func _go() -> void:
 	await hand.press("next")
 	await _until_free()
 	for tab: String in ["fields", "cows", "goods", "people", "market", "near"]:
-		await hand.press("tab:" + tab)
+		await hand.to_tab(tab)
 		await shot("reiter-" + tab)
-	await hand.press("tab:goods")
+	await hand.to_tab("goods")
 	await hand.press("sell:rye" if _view()["me"]["stock"]["rye"] > 0 else "buy:rye")
 	await hand.press("qty:+1")
 	await shot("ware-handeln")
-	await hand.press("tab:market")
-	await hand.press("market_day")
+	await hand.to_tab("market")
 	var offers: Array = _view()["offers"]
-	await hand.press("look:%d:age" % offers[0]["id"])
-	await hand.press("look:%d:milk" % offers[0]["id"])
-	await shot("viehmarkt-geguckt")
-	await hand.press("tab:cows")
-	var own: Array = _view()["me"]["cows"].filter(func(c: Dictionary) -> bool: return c["adult"] and c["revealed"])
+	await hand.press("sort0:milk")
+	await hand.press("cow:%d" % offers[0]["id"])
+	await hand.press("look")
+	await shot("handel-genau-angesehen")
+	await hand.press("tick0:%d" % offers[1]["id"])
+	await hand.press("tick0:%d" % offers[2]["id"])
+	await shot("handel-mehrere")
+	await hand.press("cow:%d" % offers[0]["id"])
+	await hand.press("bid")
+	await shot("handel-gegengebot")
+	await hand.press("bid_go")
+	await shot("handel-antwort")
+	var own: Array = _view()["me"]["cows"].filter(func(c: Dictionary) -> bool: return c["revealed"])
 	if not own.is_empty():
-		await hand.press("sell:%d" % own[0]["id"])
-		await shot("kuh-verkaufen")
-	await hand.press("tab:near")
+		await hand.press("own:%d" % own[0]["id"])
+		await hand.press("list")
+		await shot("handel-anbieten")
+		await hand.press("list_go")
+		await shot("handel-angeboten")
+	await hand.to_tab("near")
 	await hand.press("herd:1")
 	await shot("nachbar-herde")
 	await hand.press("back")
@@ -145,7 +155,7 @@ func _until_free() -> void:
 	for i: int in 2000:
 		if main.sheet_name == "report":
 			await hand.press("next")
-		elif main.sheet_name == "" and main.game.play.actor() == main.game.viewer and main.game._side.visible and not main.game._dirty:
+		elif main.sheet_name == "" and main.game.play.actor() == main.game.viewer and main.game.awake and not main.game._dirty:
 			break
 		await process_frame
 	await hand.frames(3)

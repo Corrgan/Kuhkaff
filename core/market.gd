@@ -26,11 +26,8 @@ static func quote(data: Dictionary, state: Dictionary, good: String, qty: int, b
 	return {"total": maxi(total, 1) if buying else total, "level": end_level}
 
 
-static func percent(data: Dictionary, buying: bool, at_market: bool) -> int:
-	var t: Dictionary = data["rules"]["trade"]
-	if buying:
-		return t["buy_market"] if at_market else t["buy_quick"]
-	return t["sell_market"] if at_market else t["sell_quick"]
+static func percent(data: Dictionary, buying: bool) -> int:
+	return data["rules"]["trade"]["buy_percent" if buying else "sell_percent"]
 
 
 static func push_cattle(data: Dictionary, state: Dictionary, direction: int) -> void:

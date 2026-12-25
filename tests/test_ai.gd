@@ -6,7 +6,7 @@ const RuleAi := preload("res://control/rule_ai.gd")
 ## Alle vorgeschlagenen Pläne müssen gültig sein, nicht nur der gewählte – später wählt vielleicht ein Sprachmodell.
 func test_all_plans_are_valid() -> void:
 	var tried: Dictionary = {}
-	for start: int in [31, 32]:
+	for start: int in [31, 32, 33, 34]:
 		var game: Game = new_game(start, 4, "rule")
 		var session: Session = Session.for_game(game)
 		for i: int in 2500:
@@ -27,8 +27,7 @@ func test_all_plans_are_valid() -> void:
 						ok(got["ok"], "Plan %s: %s abgelehnt mit %s" % [plan["id"], move, got["reason"]])
 			session.step()
 		same(session.rejections, [], "Kern lehnt Züge der Computerspieler ab")
-	for id: String in ["corvee_work", "corvee_pay", "harvest_helped", "harvest_alone", "sow_rest", "sow_full", "market", "sell_all", "hold_grain", "look", "offer_buy", "offer_cow", "bid", "complain", "silence", "walk_bluff", "shake_buy", "shake_sell", "praise", "demand", "ask_land", "manure",
-			"near_offer", "near_ask", "near_answer", "near_demand", "near_look", "near_bid", "near_shake", "near_walk", "near_complain"]:
+	for id: String in ["corvee_work", "corvee_pay", "harvest_helped", "harvest_alone", "sow_rest", "sow_full", "sell_all", "hold_grain", "look", "bid", "buy", "list_cow", "unlist_cow", "sell_market", "ask_land", "manure"]:
 		ok(tried.has(id), "Plan kam nie vor: " + id)
 
 
@@ -80,11 +79,11 @@ func test_characters_differ() -> void:
 		for farm: Dictionary in session.game.state["farms"]:
 			var s: Dictionary = sums.get_or_add(farm["character"], {"looks": 0, "bought": 0, "cows": 0, "reputation": 0})
 			s["looks"] += int(farm["stats"]["looks"])
-			s["bought"] += int(farm["stats"]["bought"])
+			s["bought"] += int(farm["stats"]["bought"]) + int(farm["stats"]["near_bought"]) + int(farm["stats"]["sold"]) + int(farm["stats"]["near_sold"])
 			s["cows"] += (farm["cows"] as Array).size()
 			s["reputation"] += int(farm["reputation"])
 	ok(sums["kuhnaerrin"]["cows"] > sums["geizhals"]["cows"] * 3 / 2, "Kuhnärrin hat die meisten Kühe: %s" % [sums])
-	ok(sums["zocker"]["bought"] > sums["geizhals"]["bought"] * 3 / 2, "Zocker handelt am meisten: %s" % [sums])
+	ok(sums["zocker"]["bought"] > sums["geizhals"]["bought"] * 5 / 4, "Zocker handelt am meisten: %s" % [sums])
 	ok(sums["aberglaeubischer"]["reputation"] > sums["zocker"]["reputation"], "Zocker flunkert, der Abergläubische nicht: %s" % [sums])
 
 
@@ -95,9 +94,9 @@ func test_superstition_shows() -> void:
 		var s: Session = Session.for_game(new_game(start, 4, "rule"))
 		while not s.game.is_over():
 			var who: int = s.game.current_farm()
-			var before: Array = s.game.state["offers"].filter(func(o: Dictionary) -> bool: return o["cow"]["color"] == "COLOR_BLACK").map(func(o: Dictionary) -> int: return o["id"])
+			var before: Array = s.game.state["offers"].filter(func(o: Dictionary) -> bool: return o["cow"]["color"] == "COLOR_BLACK").map(func(o: Dictionary) -> int: return o["cow"]["id"])
 			s.step()
-			if s.last_result["events"].any(func(e: Dictionary) -> bool: return e["key"] == "COW_BOUGHT") and before.has(s.game.state["farms"][who]["cows"][-1]["id"]):
+			if s.last_result["events"].any(func(e: Dictionary) -> bool: return e["key"] in ["COW_BOUGHT", "BID_YES"]) and before.has(s.game.state["farms"][who]["cows"][-1]["id"]):
 				if s.game.state["farms"][who]["character"] == "aberglaeubischer":
 					black += 1
 				else:

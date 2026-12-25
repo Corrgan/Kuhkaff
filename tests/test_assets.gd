@@ -1,0 +1,135 @@
+extends "res://tests/case.gd"
+## Bilder, Karte und Texte: Alles, was genannt wird, ist da, lesbar und passt zu den Angaben. Und nichts liegt nutzlos herum.
+
+const Art := preload("res://ui/art.gd")
+const Main := preload("res://ui/main.gd")
+const Texts := preload("res://io/texts.gd")
+
+const PO: String = "res://locale/de.po"
+
+
+func _json(path: String) -> Variant:
+	return JSON.parse_string(FileAccess.get_file_as_string(path))
+
+
+func _whole(value: Variant, from: int, to: int) -> bool:
+	return (typeof(value) == TYPE_FLOAT or typeof(value) == TYPE_INT) and float(value) == floorf(value) and value >= from and value <= to
+
+
+func test_pictures_match_their_table() -> void:
+	var used: Dictionary = {}
+	var table: Dictionary = _json(Art.TABLE)
+	for name: String in table:
+		var e: Dictionary = table[name]
+		var size: Array = e["size"]
+		var files: Array = e["files"].duplicate()
+		ok(not files.is_empty(), name + ": kein Bild")
+		ok(_whole(e["scale"], 1, 8), name + ": Vergrößerung")
+		ok(_whole(e["anchor"][0], 0, size[0]) and _whole(e["anchor"][1], 0, size[1]), "%s: Anker %s außerhalb von %s" % [name, e["anchor"], size])
+		if e.has("shadow"):
+			used[e["shadow"]] = true
+			ok(_read(e["shadow"]) != null and (e["shadow_offset"] as Array).size() == 2, "%s: Schatten %s fehlt oder ist kaputt" % [name, e["shadow"]])
+		for file: String in files:
+			used[file] = true
+			var img: Image = _read(file)
+			if img == null:
+				ok(false, "%s: Bild %s fehlt oder ist kaputt" % [name, file])
+				continue
+			ok(img.get_width() == int(size[0]) and img.get_height() == int(size[1]), "%s: %s ist %s, angegeben ist %s" % [name, file, img.get_size(), size])
+			ok(not img.is_invisible(), "%s: %s ist leer" % [name, file])
+		for move: String in e.get("moves", {}):
+			var m: Dictionary = e["moves"][move]
+			ok(_whole(m["fps"], 1, 60) and not (m["frames"] as Array).is_empty(), "%s: Bewegung %s" % [name, move])
+			ok((m["frames"] as Array).all(func(n: Variant) -> bool: return _whole(n, 0, files.size() - 1)), "%s: Bewegung %s nennt Bilder, die es nicht gibt" % [name, move])
+		for color: String in (e.get("swap", {}) as Dictionary).keys() + (e.get("swap", {}) as Dictionary).values() + ([e["shirt"]] if e.has("shirt") else []):
+			ok(Color.html_is_valid(color), "%s: Farbe %s" % [name, color])
+	for file: String in DirAccess.get_files_at(Art.FOLDER):
+		if file.ends_with(".png"):
+			ok(used.has(file), "Bild ohne Eintrag: " + file)
+
+
+## Bild aus den rohen Bytes, ohne Fehlermeldung von Godot bei falscher Kennung. null = fehlt oder kaputt.
+func _read(file: String) -> Image:
+	var path: String = Art.FOLDER.path_join(file)
+	if not FileAccess.file_exists(path):
+		return null
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
+	if bytes.size() < 57 or bytes.slice(0, 8).hex_encode() != "89504e470d0a1a0a" or bytes.slice(-12).hex_encode() != "0000000049454e44ae426082":
+		return null
+	var img := Image.new()
+	return img if img.load_png_from_buffer(bytes) == OK else null
+
+
+func test_map_fits() -> void:
+	var table: Dictionary = _json(Art.TABLE)
+	var m: Dictionary = _json("res://assets/map.json")
+	var area := Rect2(Vector2(-64, -64), Vector2(m["size"][0], m["size"][1]) + Vector2(128, 128))
+	ok(table.has(m["ground"]), "Boden")
+	for t: Dictionary in m["things"]:
+		ok(table.has(t["art"]), "Karte nennt unbekanntes Bild: %s" % [t["art"]])
+		ok(area.has_point(Art.vec(t["at"])), "%s liegt außerhalb: %s" % [t["art"], t["at"]])
+	for part: String in ["fields", "meadows", "cows"]:
+		for at: Array in m[part]:
+			ok(area.has_point(Art.vec(at)), "%s außerhalb: %s" % [part, at])
+	var rules: Dictionary = epoch()["rules"]
+	for i: int in int(rules["game"]["farms_max"]):
+		ok(table.has(Art.farmer(i)), "Figur für Hof %d" % i)
+	for breed: Dictionary in epoch()["breeds"].values():
+		for color: String in breed["colors"]:
+			ok(table.has("kuh_" + color.trim_prefix("COLOR_").to_lower()), "Bild für " + color)
+
+
+## Ohne diese Beizettel würde Godot die Bilder umwandeln, und im fertigen Paket fehlten die rohen Dateien.
+func test_assets_go_into_the_package_unchanged() -> void:
+	for folder: String in [Art.FOLDER, "res://assets/fonts"]:
+		for file: String in DirAccess.get_files_at(folder):
+			if file.get_extension() in ["png", "ttf"]:
+				var note := ConfigFile.new()
+				ok(note.load(folder.path_join(file) + ".import") == OK and note.get_value("remap", "importer", "") == "keep", "Beizettel fehlt: " + file)
+
+
+func _scripts(folder: String) -> Array:
+	var out: Array = []
+	for file: String in DirAccess.get_files_at(folder):
+		if file.ends_with(".gd"):
+			out.append(folder.path_join(file))
+	for sub: String in DirAccess.get_directories_at(folder):
+		out.append_array(_scripts(folder.path_join(sub)))
+	return out
+
+
+## Jeder Text, den die Bedienung nennt, steht in de.po, und jeder Bedienungstext wird gebraucht.
+func test_texts_of_the_interface() -> void:
+	var have: Dictionary = {}
+	var find := RegEx.create_from_string("(?m)^msgid \"(.+)\"\\nmsgstr \"(.*)\"$")
+	for hit: RegExMatch in find.search_all(FileAccess.get_file_as_string(PO)):
+		ok(not have.has(hit.get_string(1)), "doppelt: " + hit.get_string(1))
+		ok(hit.get_string(2).strip_edges() != "", "leer: " + hit.get_string(1))
+		have[hit.get_string(1)] = true
+	var used: Dictionary = {}
+	var starts: Array = []
+	find = RegEx.create_from_string("\"((?:UI|HELP)_[A-Z0-9_]+)(%s|%d)?")
+	for path: String in _scripts("res://ui"):
+		for hit: RegExMatch in find.search_all(FileAccess.get_file_as_string(path)):
+			var key: String = hit.get_string(1)
+			if key.ends_with("_"):
+				starts.append(key)
+				ok(have.keys().any(func(k: String) -> bool: return k.begins_with(key)), "kein Text beginnt mit " + key)
+			else:
+				used[key] = true
+				ok(have.has(key), "Text fehlt: %s (%s)" % [key, path.get_file()])
+	for term: String in Main.TERMS:
+		for part: String in ["HEAD", "TEXT"]:
+			used["HELP_%s_%s" % [term, part]] = true
+			ok(have.has("HELP_%s_%s" % [term, part]), "Hilfe fehlt: " + term)
+	starts.erase("HELP_")
+	for key: String in have:
+		if key.begins_with("UI_") or key.begins_with("HELP_"):
+			ok(used.has(key) or starts.any(func(s: String) -> bool: return key.begins_with(s)), "Text ohne Verwendung: " + key)
+
+
+func test_sayings() -> void:
+	var list: Array = _json("res://data/sprueche.json")
+	ok(list.size() > 10, "zu wenige Sprüche")
+	for s: Dictionary in list:
+		ok(str(s["text"]).strip_edges() != "" and not (s["epoche"] as Array).is_empty(), "Spruch unvollständig: %s" % s)

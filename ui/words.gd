@@ -33,33 +33,31 @@ static func values(d: Dictionary) -> String:
 	return Texts.say("UI_COW_VALUES", {"years": years(d["age"]), "milk": d["milk"], "health": d["health"], "temper": d["temper"]})
 
 
-## Eigene Blicke als Zeile, leer ohne Blick.
-static func seen(spans: Dictionary) -> String:
-	var parts: Array = []
-	for aspect: String in Cows.ASPECTS:
-		if spans.has(aspect):
-			var from: String = years(spans[aspect][0]) if aspect == "age" else str(spans[aspect][0])
-			var to: String = years(spans[aspect][1]) if aspect == "age" else str(spans[aspect][1])
-			parts.append(Texts.say("UI_SEEN_" + aspect.to_upper(), {"from": from, "to": to}))
-	if spans.has("quirks"):
-		parts.append(quirks(spans["quirks"]))
-	return "" if parts.is_empty() else Texts.say("UI_SEEN", {"list": ", ".join(parts)})
+## Spanne als Text; ein Stern heißt: nur laut Verkäufer.
+static func span(aspect: String, s: Dictionary) -> String:
+	var from: String = years(s["from"]) if aspect == "age" else str(s["from"])
+	var to: String = years(s["to"]) if aspect == "age" else str(s["to"])
+	return (from if from == to else from + "–" + to) + ("*" if s["said"] else "")
 
 
-## Was das Tier wert wäre, wenn Angaben und eigene Blicke stimmen. Eigene Blicke zählen mehr als Worte.
-static func guess(data: Dictionary, v: Dictionary, cow: Dictionary, claims: Dictionary, spans: Dictionary) -> int:
-	var breed: Dictionary = data["breeds"][cow["breed"]]
-	var model: Dictionary = {"age": 24, "weight": cow["weight"], "quirks": (claims.get("quirks", []) as Array).duplicate()}
-	for aspect: String in ["milk", "health", "temper"]:
-		model[aspect] = (int(breed[aspect][0]) + int(breed[aspect][1])) / 2
-	for aspect: String in Cows.ASPECTS:
-		if spans.has(aspect):
-			model[aspect] = (int(spans[aspect][0]) + int(spans[aspect][1])) / 2
-		elif claims.has(aspect):
-			model[aspect] = claims[aspect]
-	for id: String in spans.get("quirks", []):
-		if not (model["quirks"] as Array).has(id):
-			model["quirks"].append(id)
+static func spans(all: Dictionary) -> String:
+	return ", ".join(Cows.ASPECTS.filter(func(a: String) -> bool: return all.has(a)).map(func(a: String) -> String: return Texts.say("UI_SPAN_" + a.to_upper(), {"span": span(a, all[a])})))
+
+
+static func both(told: Array, found: Array) -> Array:
+	return told + found.filter(func(id: String) -> bool: return not told.has(id))
+
+
+static func seller(v: Dictionary, offer: Dictionary) -> String:
+	return v["traders"][offer["trader"]]["name"] if int(offer["owner"]) < 0 else v["farms"][offer["owner"]]["name"]
+
+
+## Was das Tier wert wäre, wenn die Angaben stimmen: Mitte jeder Spanne.
+static func guess(data: Dictionary, v: Dictionary, offer: Dictionary) -> int:
+	var temper: Array = data["breeds"][offer["breed"]]["temper"]
+	var model: Dictionary = {"weight": offer["weight"], "temper": (int(temper[0]) + int(temper[1])) / 2, "quirks": both(offer["told"], offer["found"])}
+	for aspect: String in offer["spans"]:
+		model[aspect] = (int(offer["spans"][aspect]["from"]) + int(offer["spans"][aspect]["to"])) / 2
 	return Cows.value(data, model, v["market"]["cattle"]["level"])
 
 
@@ -87,8 +85,6 @@ static func yields(data: Dictionary, crop: String, soil: int) -> Array:
 
 
 static func event(e: Dictionary) -> String:
-	if e["key"] == "LOOK_AGE":
-		return Texts.say("UI_LOOK_AGE", {"cow": e["args"]["cow"], "from": years(e["args"]["from"]), "to": years(e["args"]["to"])})
 	return Texts.say(e["key"], e["args"])
 
 

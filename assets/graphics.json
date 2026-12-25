@@ -55,5 +55,6 @@
   "huhn1": {"files": ["huhn1-00.png", "huhn1-01.png"], "size": [11, 11], "anchor": [5, 10], "scale": 1, "moves": {"idle": {"frames": [0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "fps": 8}}, "shadow": "huhn1-schatten.png", "shadow_offset": [2, 9]},
   "huhn2": {"files": ["huhn2-00.png", "huhn2-01.png"], "size": [11, 11], "anchor": [5, 10], "scale": 1, "moves": {"idle": {"frames": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0], "fps": 8}}, "shadow": "huhn2-schatten.png", "shadow_offset": [2, 9]},
   "huhn3": {"files": ["huhn3-00.png", "huhn3-01.png"], "size": [11, 11], "anchor": [5, 10], "scale": 1, "moves": {"idle": {"frames": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0], "fps": 8}}, "shadow": "huhn3-schatten.png", "shadow_offset": [2, 9]},
-  "hahn": {"files": ["hahn.png"], "size": [15, 13], "anchor": [8, 12], "scale": 1}
+  "hahn": {"files": ["hahn.png"], "size": [15, 13], "anchor": [8, 12], "scale": 1},
+  "bild_handel": {"files": ["bild_handel.png"], "size": [320, 180], "anchor": [0, 80], "scale": 4}
 }

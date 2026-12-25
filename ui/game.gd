@@ -12,12 +12,8 @@ const FieldsPage := preload("res://ui/pages/fields.gd")
 const CowsPage := preload("res://ui/pages/cows.gd")
 const GoodsPage := preload("res://ui/pages/goods.gd")
 const PeoplePage := preload("res://ui/pages/people.gd")
-const MarketPage := preload("res://ui/pages/market.gd")
 const NearPage := preload("res://ui/pages/near.gd")
-const HagglePage := preload("res://ui/pages/haggle.gd")
-
-## Feilschen als Gespräch ist zurückgestellt (ui/pages/haggle.gd). Aus = Vieh nur per Schnellhandel, Anfragen von Nachbarn lehnt der Hof ab.
-const HAGGLING: bool = false
+const TradeWindow := preload("res://ui/trade_window.gd")
 
 const TABS: Array[String] = ["fields", "cows", "goods", "people", "market", "near"]
 const PANEL: float = 500.0
@@ -32,8 +28,12 @@ var data: Dictionary
 var viewer: int = -1
 var tab: String = "fields"
 var sub: Array = []
+var _before_market: String = "fields"
 var page: Page
 var map: Map
+var trade: TradeWindow
+## Der eigene Zug läuft, Seiten und Knöpfe sind da.
+var awake: bool = false
 var idle_msec: int = IDLE_MSEC
 var _view: Dictionary = {}
 var _bar: HBoxContainer
@@ -66,6 +66,8 @@ func _ready() -> void:
 	_build_top()
 	_build_side()
 	_build_feed()
+	trade = TradeWindow.new(self)
+	add_child(trade)
 	for s: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/sprueche.json")):
 		if (s["epoche"] as Array).has("alle") or (s["epoche"] as Array).has(data["rules"]["id"]):
 			_sayings.append(s["text"])
@@ -174,24 +176,20 @@ func _process(_delta: float) -> void:
 		_show_side(false)
 		play.advance()
 		return
-	if not HAGGLING and not (play.view(who)["deal"] as Dictionary).is_empty():
-		play.submit({"farm": who, "type": "walk"})
-		_dirty = true
-		return
 	if who != viewer:
 		_show_side(false)
 		if play.humans.size() > 1:
 			wants.emit("handover")
 			return
 		take_seat(who)
-	elif not _side.visible:
+	elif not awake:
 		_show_side(true)
 	if not (play.reports[viewer] as Dictionary).is_empty():
 		wants.emit("report")
 		return
 	if _dirty:
 		refresh_now()
-	if not _sayings.is_empty() and Time.get_ticks_msec() - _last_input > idle_msec:
+	if not trade.visible and not _sayings.is_empty() and Time.get_ticks_msec() - _last_input > idle_msec:
 		_last_input = Time.get_ticks_msec()
 		chatter()
 
@@ -207,12 +205,19 @@ func take_seat(who: int) -> void:
 
 
 func _show_side(on: bool) -> void:
-	if on and not _side.visible:
+	if on and not awake:
 		_dirty = true
 		_want_focus = true
-	_side.visible = on
-	_feed_box.visible = on
+	awake = on
+	_arrange()
 	_busy.visible = not on and not play.is_over()
+
+
+## Der Viehmarkt ist ein eigenes Fenster über der ganzen Karte, alles andere steht rechts am Rand.
+func _arrange() -> void:
+	trade.visible = awake and tab == "market"
+	_side.visible = awake and tab != "market"
+	_feed_box.visible = _side.visible
 
 
 ## Einer der Nachbarn wird ungeduldig.
@@ -237,28 +242,35 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if focus_behavior_recursive == Control.FOCUS_BEHAVIOR_DISABLED or not _side.visible:
+	if focus_behavior_recursive == Control.FOCUS_BEHAVIOR_DISABLED or not awake:
 		return
 	var number: int = -1
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_K and trade.visible:
+			trade.quick_buy()
 		number = event.keycode - KEY_1 if event.keycode >= KEY_1 and event.keycode <= KEY_6 else -1
 		if event.keycode == KEY_Q or event.keycode == KEY_E:
 			number = posmod(TABS.find(tab) + (1 if event.keycode == KEY_E else -1), TABS.size())
 	elif event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
 		number = posmod(TABS.find(tab) + (1 if event.button_index == JOY_BUTTON_RIGHT_SHOULDER else -1), TABS.size())
+	elif event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_X and trade.visible:
+		trade.quick_buy()
 	if number >= 0:
 		show_tab(TABS[number])
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		if sub.is_empty() or _in_talk():
+		if trade.visible:
+			if not trade.step_back():
+				back()
+		elif sub.is_empty():
 			wants.emit("menu")
 		else:
 			back()
 
 
 func _on_map(role: String) -> void:
-	if viewer < 0 or not _side.visible or _in_talk():
+	if viewer < 0 or not _side.visible:
 		return
 	if TABS.has(role):
 		show_tab(role)
@@ -268,19 +280,16 @@ func _on_map(role: String) -> void:
 		open(["herd", others[int(role.get_slice(":", 1))]])
 
 
-func _in_talk() -> bool:
-	return not (_view.get("negotiation", {}) as Dictionary).is_empty() or not (_view.get("deal", {}) as Dictionary).is_empty()
-
-
 func show_tab(name: String) -> void:
-	if _in_talk():
-		_reason.text = Texts.reason("negotiation_open")
-		return
+	if name == "market":
+		_before_market = tab if tab != "market" else _before_market
+		trade.open()
 	tab = name
 	sub = []
 	page.amounts.clear()
 	page.scroll_vertical = 0
 	map.look_at(name)
+	_arrange()
 	_want_focus = true
 	refresh()
 
@@ -294,7 +303,16 @@ func open(where: Array) -> void:
 
 
 func back() -> void:
-	open([])
+	if trade.visible:
+		show_tab(_before_market)
+	else:
+		open([])
+
+
+## Öffnet das Handelsfenster gleich bei einer eigenen Kuh.
+func sell_cow(id: int) -> void:
+	show_tab("market")
+	trade.open(TradeWindow.OWN, id)
 
 
 # --- Züge -------------------------------------------------------------------------------------------
@@ -330,30 +348,19 @@ func bulk_button(into: Container, id: String, label: String, moves: Array) -> vo
 
 
 func act(move: Dictionary) -> bool:
-	var talked: bool = _in_talk()
 	var got: Dictionary = play.submit(_full(move))
 	if not got["ok"]:
 		_reason.text = Texts.reason(got["reason"])
 		return false
 	_sure = false
 	map.hush()
-	var now: Dictionary = play.view(viewer)
-	var talks: bool = not (now["negotiation"] as Dictionary).is_empty() or not (now["deal"] as Dictionary).is_empty()
-	if talks != talked or move["type"] in ["buy_good", "sell_good", "quick_sell_cow"]:
+	if move["type"] in ["buy_good", "sell_good"]:
 		sub = []
 		page.amounts.clear()
 		page.scroll_vertical = 0
 		_want_focus = true
-	elif talked:
-		page.amounts.erase("bid")
 	refresh()
 	return true
-
-
-## Schnellkauf: ohne Feilschen zum geforderten Preis.
-func take_offer(cow: int) -> void:
-	if act({"type": "haggle_buy", "cow": cow}):
-		act({"type": "shake"})
 
 
 ## Beim ersten Druck wird gewarnt, wenn noch etwas offen ist, das Geld oder Vieh kostet.
@@ -396,6 +403,10 @@ func refresh() -> void:
 func refresh_now() -> void:
 	_dirty = false
 	_view = play.view(viewer)
+	if trade.visible:
+		_refresh_top()
+		trade.show_view(_view, focus_behavior_recursive != Control.FOCUS_BEHAVIOR_DISABLED)
+		return
 	var id: String = page.focused_id()
 	var index: int = page.focused_index()
 	var focus: Control = get_viewport().gui_get_focus_owner()
@@ -409,36 +420,20 @@ func refresh_now() -> void:
 	map.show_view(_view)
 	if on_page and focus_behavior_recursive != Control.FOCUS_BEHAVIOR_DISABLED:
 		if _want_focus:
-			page.first(not sub.is_empty() and not _in_talk())
+			page.first(not sub.is_empty())
 		else:
 			page.restore(id, index)
 	_want_focus = false
 
 
 func _fill_page() -> void:
-	if not (_view["deal"] as Dictionary).is_empty():
-		HagglePage.deal(self, page, _view)
-		return
-	if not (_view["negotiation"] as Dictionary).is_empty():
-		HagglePage.haggle(self, page, _view)
-		return
-	if not sub.is_empty() and not _sub_fits():
-		sub = []
 	if not sub.is_empty():
 		page.button(page.flow(), "back", Texts.say("UI_BACK"), Texts.say("UI_BACK_HINT"), "", back)
 		match sub[0]:
-			"sell":
-				CowsPage.sell(self, page, _view, sub[1])
-			"offer":
-				HagglePage.offer(self, page, _view, sub[1], sub[2])
 			"trade":
 				GoodsPage.trade(self, page, _view, sub[1], sub[2])
 			"herd":
 				NearPage.herd(self, page, _view, sub[1])
-			"pick":
-				HagglePage.pick(self, page, _view, sub[1])
-			"ask":
-				HagglePage.ask(self, page, _view, sub[1], sub[2])
 		return
 	match tab:
 		"fields":
@@ -449,20 +444,13 @@ func _fill_page() -> void:
 			GoodsPage.build(self, page, _view)
 		"people":
 			PeoplePage.build(self, page, _view)
-		"market":
-			MarketPage.build(self, page, _view)
 		"near":
 			NearPage.build(self, page, _view)
 
 
-## Die Kuh kann inzwischen weg sein.
-func _sub_fits() -> bool:
-	return not sub[0] in ["sell", "offer"] or not CowsPage.own(_view, sub[1]).is_empty()
-
-
 func _refresh_tabs() -> void:
 	for i: int in TABS.size():
-		_tab_buttons[i].theme_type_variation = "Locked" if _in_talk() else "Chosen" if TABS[i] == tab else "Button"
+		_tab_buttons[i].theme_type_variation = "Chosen" if TABS[i] == tab else "Button"
 
 
 func _refresh_top() -> void:
@@ -521,9 +509,13 @@ func _show_hint(b: Button) -> void:
 	_hint.text = b.get_meta("hint", "")
 
 
+## Stand einer Zahl mit Schrittknöpfen. Für Tests.
+func number(key: String) -> int:
+	return (trade.page() if trade.visible else page).amounts.get(key, 0)
+
+
 func every_button() -> Array[Button]:
-	var out: Array[Button] = _tab_buttons + page.buttons
-	out.append(_end)
+	var out: Array[Button] = trade.every_button() if trade.visible else _tab_buttons + page.buttons + ([_end] as Array[Button])
 	for c: Node in _bar.get_children():
 		if c is Button:
 			out.append(c)
