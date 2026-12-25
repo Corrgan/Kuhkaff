@@ -313,7 +313,8 @@ func set_zoom(level: int, around: Vector2 = Vector2.INF) -> void:
 
 
 func step_zoom(direction: int, around: Vector2 = Vector2.INF) -> void:
-	set_zoom(zoom * 2 if direction > 0 else zoom / 2, around)
+	var levels: Array = plan["zoom"]
+	set_zoom(int(levels[clampi(levels.find(float(zoom)) + signi(direction), 0, levels.size() - 1)]), around)
 
 
 func next_zoom() -> void:
@@ -366,10 +367,13 @@ func _process(delta: float) -> void:
 		pan(way * PAN_SPEED * delta)
 	if _goal != Vector2.INF:
 		var from: Vector2 = center
-		center = center.lerp(_goal, minf(1.0, delta * 9.0))
+		center = _goal
 		_clamp()
-		if center.distance_to(from) < 0.2:
+		# Endet genau am Ziel, egal wie schnell der Rechner Bilder zeigt.
+		if from.distance_to(center) < 0.5:
 			_goal = Vector2.INF
+		else:
+			center = from.lerp(center, minf(1.0, delta * 9.0))
 	_clamp()
 	var f: float = _factor()
 	_world.scale = Vector2.ONE * zoom / f

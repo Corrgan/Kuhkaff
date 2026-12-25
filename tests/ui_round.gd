@@ -58,7 +58,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _herd, _goods, _market, _triggers, _all_open, _lost, _evening, _bailiff, _vibration]:
+	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _triggers, _all_open, _lost, _evening, _bailiff, _vibration]:
 		motor.hits.clear()
 		var before: int = checks
 		await part.call()
@@ -122,7 +122,39 @@ func _reach() -> void:
 		await hand.go_to(id)
 		same(yard().at, id, "angekommen")
 		same(main.game.map._marked, id, "umrandet")
+		await hand.settle()
+		var stop: Vector2 = main.game.map.center
+		main.game.map.jump(yard()._aim())
+		same(stop, main.game.map.center, "Kartenfahrt endet genau am Ziel")
 	felt(0, "bloßes Auswählen")
+
+
+## Die Karte steht ohne Zutun weiter weg als die Bedienung, aber immer ganzzahlig. Jede Stufe ist zu erreichen, an den Enden ist Schluss.
+func _zoom() -> void:
+	await _start(7, 1, 8)
+	var map: Control = main.game.map
+	var was: Vector2i = root.size
+	for want: Array in [[Vector2i(1280, 720), 2, 2], [Vector2i(1920, 1080), 4, 3], [Vector2i(2560, 1440), 4, 4], [Vector2i(3840, 2160), 8, 6]]:
+		root.size = want[0]
+		await hand.frames(3)
+		same([yard().scale_now(), map.zoom], [want[1], want[2]], "Bedienung und Karte bei %s" % want[0])
+	root.size = was
+	await hand.frames(3)
+	var levels: Array = map.plan["zoom"].map(func(z: float) -> int: return int(z))
+	var seen: Array = []
+	if hand.device == "pad":
+		for i: int in levels.size():
+			await hand.command("zoom")
+			seen.append(map.zoom)
+		same(map.zoom, yard().map_scale(), "einmal durch alle Stufen und wieder am Anfang")
+		seen.sort()
+		same(seen, levels, "Stufen mit dem rechten Stick")
+	for step: Array in [[KEY_PLUS, levels[-1]], [KEY_MINUS, levels[0]]]:
+		for i: int in levels.size() + 1:
+			for down: bool in [true, false]:
+				hand.key(step[0], down)
+			await hand.frames()
+		same(map.zoom, step[1], "Plus und Minus bis zum Anschlag")
 
 
 func _herd() -> void:

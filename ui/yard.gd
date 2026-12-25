@@ -15,6 +15,8 @@ const Privacy := preload("res://io/privacy.gd")
 
 const NATIVE := Vector2(480, 270)
 const SCALES: Array[int] = [8, 4, 2]
+## Kartenpunkte, die ohne Zutun mindestens zu sehen sind. Weiter weg als die Bedienung, damit mehr vom Hof aufs Bild passt.
+const SEEN := Vector2i(640, 360)
 ## So lange muss Feierabend gehalten werden. Wer kürzer als TAP_MSEC drückt, will ins Menü.
 const HOLD_MSEC: int = 1000
 const TAP_MSEC: int = 300
@@ -83,7 +85,7 @@ func _init(owner_game: Control, place_map: Map) -> void:
 
 
 func _ready() -> void:
-	map.zoom = scale_now()
+	map.zoom = map_scale()
 	map.picked.connect(_on_picked)
 	map.pointed.connect(_on_pointed)
 	_strip = _layer(true)
@@ -113,6 +115,17 @@ func scale_now() -> int:
 	return SCALES[-1]
 
 
+## Zoom der Karte ohne Zutun: ganzzahlig, höchstens so nah wie die Bedienung.
+func map_scale() -> int:
+	var screen: Vector2i = get_window().size
+	var fits: int = mini(screen.x / SEEN.x, screen.y / SEEN.y)
+	var out: int = int(map.plan["zoom"][0])
+	for z: float in map.plan["zoom"]:
+		if int(z) <= mini(fits, scale_now()):
+			out = int(z)
+	return out
+
+
 ## Ein Punkt in Einheiten der Bedienung.
 func unit() -> float:
 	return scale_now() / get_window().content_scale_factor
@@ -124,7 +137,7 @@ func room() -> Vector2:
 
 
 func _on_resized() -> void:
-	map.zoom = scale_now()
+	map.zoom = map_scale()
 	map.jump(_aim())
 	touch()
 

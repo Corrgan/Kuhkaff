@@ -149,10 +149,10 @@ func _yard() -> void:
 	await shot("stall-tastatur")
 	hand.device = "pad"
 	await hand.leave()
-	for z: int in [2, 4, 8]:
+	for z: int in [2, 3, 4, 6, 8]:
 		main.game.map.set_zoom(z)
 		await shot("zoom-%d" % z)
-	main.game.map.set_zoom(main.game.yard.scale_now())
+	main.game.map.set_zoom(main.game.yard.map_scale())
 
 
 func _info(name: String) -> void:
