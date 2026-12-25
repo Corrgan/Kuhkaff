@@ -1,0 +1,213 @@
+extends RefCounted
+## Bauplan der Epochendaten und seine Prüfung. Fehler kommen als {key, args} mit genauem Pfad zurück.
+##
+## Kurzschreibweise: "int:0:100" Ganzzahl in Grenzen, "text", "id" (klein, a-z 0-9 _), "bool",
+## "pair:0:100" zwei aufsteigende Ganzzahlen, "seasons:0:100" vier Ganzzahlen (Frühling bis Winter),
+## "ints:0:100" beliebig viele, "texts" nicht leere Textliste, {"*": …} freie Schlüssel gleicher Bauart.
+
+const RULES: Dictionary = {
+	"id": "id",
+	"start": {"money": "int:0:100000", "people": "int:1:10", "fields": "int:1:30", "meadows": "int:1:30", "rye_fields": "int:0:30", "cows": "int:1:20",
+		"cow": {"age": "int:8:60", "weight": "int:50:900", "milk": "int:0:9000", "health": "int:1:100", "temper": "int:0:100"},
+		"stock": {"*": "int:0:10000"}, "soil": "int:0:100", "manure": "int:0:1000", "reputation": "int:0:100", "favor": "int:0:100"},
+	"game": {"rounds": "int:4:400", "rounds_min": "int:1:400", "rounds_max": "int:4:400", "farms_min": "int:2:8", "farms_max": "int:2:8"},
+	"work": {"days_per_person": "int:1:90", "hand_days": "int:1:90", "sow": "int:0:30", "harvest": "int:0:30", "mow": "int:0:30", "care": "int:0:30",
+		"market_day": "int:0:30", "manure": "int:0:30", "look_extra": "int:0:30", "laborer_days": "int:1:30"},
+	"labor": {"hand_wage": "int:0:10000", "wage_reputation_percent": "int:0:100", "hands_max": "int:0:20", "hand_reputation_min": "int:0:100",
+		"day_price": "seasons:0:10000", "day_step_percent": "int:0:100", "laborers_max": "int:0:50"},
+	"field": {"soil_min": "int:0:100", "soil_max": "int:1:200", "soil_offset": "int:0:200", "rest_gain": "int:0:100", "crop_loss": "int:0:100",
+		"manure_per_field": "int:1:100", "manure_gain": "int:0:100", "hay_per_meadow": "int:0:100"},
+	"food": {"per_person": "int:0:100", "goods": "texts", "emergency_percent": "int:100:1000"},
+	"cow": {"adult_age": "int:1:40", "calf_weight": "int:1:200", "adult_weight": "int:50:900", "calf_quirk_percent": "int:0:100", "useful_years": "int:1:30",
+		"horizon_max": "int:1:30", "meat_per_10kg": "int:0:1000", "milk_value_permille": "int:0:100000", "calf_value_percent": "int:0:100",
+		"milk_peak_years": "int:1:30", "milk_drop_per_year": "int:0:100", "milk_season": "seasons:0:100", "old_years": "int:1:40", "old_health_drop": "int:0:100",
+		"hay_adult": "int:0:100", "hay_calf": "int:0:100", "calving_percent": "seasons:0:100", "calving_max_years": "int:1:40", "calving_min_health": "int:0:100",
+		"bull_calf_price": "int:0:10000",
+		"health": {"cared": "int:0:100", "neglected": "int:0:100", "hungry": "int:0:100", "ill_percent": "int:0:100", "ill": "int:0:100", "weak_below": "int:0:100",
+			"weak_death_percent": "int:0:100", "ancient_years": "int:1:60", "ancient_death_percent": "int:0:100"}},
+	"look": {"free_market": "int:0:50", "free_yard": "int:0:50", "age": "int:1:100", "milk": "int:1:9000", "health": "int:1:100", "temper": "int:1:100"},
+	"cattle_market": {"offers_per_farm": "seasons:0:10", "traders": "seasons:0:50", "yard_percent": "seasons:0:100", "wants": "int:0:100", "age": "pair:0:80"},
+	"trade": {"sell_market": "int:1:100", "sell_quick": "int:1:100", "buy_market": "int:100:300", "buy_quick": "int:100:300", "quick_cow_percent": "int:1:100", "max_qty": "int:1:100000"},
+	"haggle": {"accept_base": "int:0:100", "insult_percent": "int:0:100", "silence_fade": "int:0:100", "callback_gap_percent": "int:0:100", "reputation_per_percent": "int:1:100",
+		"memory_per_percent": "int:1:100", "insult_memory": "int:0:100", "quit_memory": "int:0:100", "deal_memory": "int:0:100", "first_offer_percent": "int:1:100", "spotted_cut": "int:0:60",
+		"lie_found_percent": "int:0:100", "lie_memory": "int:0:100", "lie_reputation": "int:0:100", "demand_max": "int:1:1000000",
+		"fault": {"age": "int:1:100", "milk": "int:1:9000", "health": "int:1:100", "temper": "int:1:100"},
+		"praise": {"age": "int:1:100", "milk": "int:1:9000", "health": "int:1:100", "temper": "int:1:100"}},
+	"lord": {"tithe_divisor": "int:2:100", "rent_per_plot": "int:0:10000", "corvee_days": "seasons:0:60", "corvee_day_price": "int:0:1000", "corvee_skip_percent": "int:100:1000",
+		"favor_skip": "int:0:100", "favor_corvee": "int:0:100", "favor_paid": "int:0:100", "favor_unpaid": "int:0:100", "favor_land": "int:0:100",
+		"farms_per_plot": "int:1:8", "land_price": "int:0:100000", "land_luck": "int:0:100"},
+	"bankruptcy": {"family_money": "int:0:100000", "reputation": "int:0:100", "emergency_sale_percent": "int:1:100", "seizure_percent": "int:1:100"},
+	"rumour": {"shock_percent": "int:0:90", "true_percent": "int:0:100"},
+	"score": {"stock_percent": "int:0:100", "plot_value": "int:0:100000", "reputation_value": "int:0:10000", "breeder_cows": "int:1:100"},
+	"shirt": {"per_plot": "int:0:100", "per_cow": "int:0:100", "steps": "ints:0:10000"},
+}
+
+const LISTS: Dictionary = {
+	"goods": {"id": "id", "base": "int:1:100000", "impact": "int:0:5000", "recover": "int:1:100", "level_min": "int:100:10000", "level_max": "int:10000:100000",
+		"season": "seasons:10:1000", "harvest": "ints:10:1000", "spoil_percent": "int:0:100"},
+	"crops": {"id": "id", "good": "id", "sow_season": "int:0:3", "seed": "int:1:1000", "yield_tenths": "ints:0:1000"},
+	"breeds": {"id": "id", "weight_in_herd": "int:1:1000", "colors": "texts", "weight": "pair:50:900", "milk": "pair:0:9000", "health": "pair:1:100", "temper": "pair:0:100"},
+	"quirks": {"id": "id", "weight": "int:1:1000", "defect": "bool", "hint": "id", "find_percent": "int:0:100", "value_percent": "int:10:300", "milk_percent": "int:0:300",
+		"hay_percent": "int:0:500", "care_extra": "int:0:10", "trouble_percent": "seasons:0:100", "reputation": "int:-50:50", "favor": "int:-50:50"},
+	"traders": {"id": "id", "names": "texts", "patience": "int:2:20", "honesty": "int:0:100", "ask": "pair:50:400", "limit": "pair:10:200", "buy": "pair:10:200",
+		"concession": "int:1:100", "silence_percent": "int:0:100", "silence_cost": "int:0:10", "complain_percent": "int:0:50", "wrong_cost": "int:0:10",
+		"callback_percent": "int:0:100", "eye_percent": "int:0:100", "quirk_load": "int:0:100"},
+	"weather": {"id": "id", "season": "int:0:3", "weight": "int:1:1000", "growth": "int:-3:3", "hay_percent": "int:0:300", "feed_percent": "int:10:300"},
+	"characters": {"id": "id", "looks_per_cow": "int:0:12", "trust_claims": "int:0:100", "margin": "int:-100:90", "trade_cows": "bool", "flip": "bool", "herd": "int:0:30", "max_buys": "int:0:10",
+		"open_percent": "int:10:100", "silences": "int:0:10", "walks": "bool", "complains": "bool", "conceal": "bool", "hold_grain": "int:0:100", "rest_fields": "bool",
+		"hands": "int:0:10", "reserve": "int:0:100000", "land": "id", "profit": "int:0:1000", "risk": "int:0:1000", "cow_love": "int:0:100000", "whim": "int:0:100000",
+		"omens": {"colors": "list", "rounds_mod": "int:0:40", "weather": "list"}},
+}
+
+const NAMES: Dictionary = {"cows": "texts", "farms": "texts"}
+const FIXED_GOODS: Array[String] = ["rye", "oats", "hay", "milk", "cattle"]
+const ASPECTS: Array[String] = ["age", "milk", "health", "temper"]
+
+
+## raw: {"rules": Dictionary, "goods": Array, …}. Liefert eine Fehlerliste, leer = in Ordnung.
+static func check(raw: Dictionary) -> Array:
+	var errors: Array = []
+	_check(raw.get("rules"), RULES, "rules", errors)
+	_check(raw.get("names"), NAMES, "names", errors)
+	for part: String in LISTS:
+		var list: Variant = raw.get(part)
+		if typeof(list) != TYPE_ARRAY or (list as Array).is_empty():
+			_err(errors, "DATA_ERR_LIST", part)
+			continue
+		var ids: Dictionary = {}
+		for i: int in (list as Array).size():
+			var path: String = "%s[%d]" % [part, i]
+			_check(list[i], LISTS[part], path, errors)
+			if typeof(list[i]) == TYPE_DICTIONARY and typeof(list[i].get("id")) == TYPE_STRING:
+				if ids.has(list[i]["id"]):
+					_err(errors, "DATA_ERR_DOUBLE", path, {"id": list[i]["id"]})
+				ids[list[i]["id"]] = true
+	if errors.is_empty():
+		_check_links(raw, errors)
+	return errors
+
+
+static func _err(errors: Array, key: String, path: String, extra: Dictionary = {}) -> void:
+	var args: Dictionary = {"path": path}
+	args.merge(extra)
+	errors.append({"key": key, "args": args})
+
+
+static func _check(value: Variant, spec: Variant, path: String, errors: Array) -> void:
+	if typeof(spec) == TYPE_DICTIONARY:
+		if typeof(value) != TYPE_DICTIONARY:
+			_err(errors, "DATA_ERR_OBJECT", path)
+			return
+		if spec.has("*"):
+			for key: Variant in value:
+				_check(value[key], spec["*"], "%s.%s" % [path, key], errors)
+			return
+		for key: String in spec:
+			if value.has(key):
+				_check(value[key], spec[key], "%s.%s" % [path, key], errors)
+			else:
+				_err(errors, "DATA_ERR_MISSING", "%s.%s" % [path, key])
+		for key: Variant in value:
+			if not spec.has(key):
+				_err(errors, "DATA_ERR_UNKNOWN", "%s.%s" % [path, key])
+		return
+	var parts: PackedStringArray = (spec as String).split(":")
+	var lo: int = int(parts[1]) if parts.size() > 1 else 0
+	var hi: int = int(parts[2]) if parts.size() > 2 else 0
+	match parts[0]:
+		"int":
+			_check_int(value, lo, hi, path, errors)
+		"bool":
+			if typeof(value) != TYPE_BOOL:
+				_err(errors, "DATA_ERR_BOOL", path, {"found": str(value)})
+		"text":
+			if typeof(value) != TYPE_STRING or value == "":
+				_err(errors, "DATA_ERR_TEXT", path, {"found": str(value)})
+		"id":
+			if typeof(value) != TYPE_STRING or not _is_id(value):
+				_err(errors, "DATA_ERR_ID", path, {"found": str(value)})
+		"texts", "list":
+			if typeof(value) != TYPE_ARRAY or (parts[0] == "texts" and (value as Array).is_empty()):
+				_err(errors, "DATA_ERR_LIST", path)
+				return
+			for i: int in (value as Array).size():
+				if typeof(value[i]) != TYPE_STRING or value[i] == "":
+					_err(errors, "DATA_ERR_TEXT", "%s[%d]" % [path, i], {"found": str(value[i])})
+		"pair", "seasons", "ints":
+			var want: int = 2 if parts[0] == "pair" else 4 if parts[0] == "seasons" else 0
+			if typeof(value) != TYPE_ARRAY or (want > 0 and (value as Array).size() != want) or (value as Array).is_empty():
+				_err(errors, "DATA_ERR_COUNT", path, {"n": want})
+				return
+			for i: int in (value as Array).size():
+				_check_int(value[i], lo, hi, "%s[%d]" % [path, i], errors)
+			if want == 2 and typeof(value[0]) == TYPE_INT and typeof(value[1]) == TYPE_INT and value[0] > value[1]:
+				_err(errors, "DATA_ERR_PAIR", path)
+
+
+static func _check_int(value: Variant, lo: int, hi: int, path: String, errors: Array) -> void:
+	if typeof(value) != TYPE_INT or value < lo or value > hi:
+		_err(errors, "DATA_ERR_INT", path, {"min": lo, "max": hi, "found": str(value)})
+
+
+static func _is_id(text: String) -> bool:
+	if text == "":
+		return false
+	for ch: String in text:
+		if not "abcdefghijklmnopqrstuvwxyz0123456789_".contains(ch):
+			return false
+	return true
+
+
+## Verweise zwischen den Dateien und Bedingungen, ohne die der Kern nicht rechnen kann.
+static func _check_links(raw: Dictionary, errors: Array) -> void:
+	var goods: Array = raw["goods"].map(func(g: Dictionary) -> String: return g["id"])
+	for id: String in FIXED_GOODS:
+		if not goods.has(id):
+			_err(errors, "DATA_ERR_NEEDED", "goods", {"id": id})
+	for i: int in (raw["goods"] as Array).size():
+		if (raw["goods"][i]["harvest"] as Array).size() != 3:
+			_err(errors, "DATA_ERR_COUNT", "goods[%d].harvest" % i, {"n": 3})
+	for i: int in (raw["crops"] as Array).size():
+		if not goods.has(raw["crops"][i]["good"]) or raw["crops"][i]["good"] == "cattle":
+			_err(errors, "DATA_ERR_LINK", "crops[%d].good" % i, {"id": raw["crops"][i]["good"]})
+		if (raw["crops"][i]["yield_tenths"] as Array).size() != 3:
+			_err(errors, "DATA_ERR_COUNT", "crops[%d].yield_tenths" % i, {"n": 3})
+	if not raw["crops"].any(func(c: Dictionary) -> bool: return c["id"] == "rye"):
+		_err(errors, "DATA_ERR_NEEDED", "crops", {"id": "rye"})
+	for i: int in (raw["quirks"] as Array).size():
+		if not ASPECTS.has(raw["quirks"][i]["hint"]):
+			_err(errors, "DATA_ERR_LINK", "quirks[%d].hint" % i, {"id": raw["quirks"][i]["hint"]})
+	for season: int in 4:
+		if not raw["weather"].any(func(w: Dictionary) -> bool: return int(w["season"]) == season):
+			_err(errors, "DATA_ERR_WEATHER", "weather", {"n": season})
+	for id: Variant in raw["rules"]["food"]["goods"] + raw["rules"]["start"]["stock"].keys():
+		if not goods.has(id) or id == "cattle":
+			_err(errors, "DATA_ERR_LINK", "rules.food/start.stock", {"id": id})
+	var game: Dictionary = raw["rules"]["game"]
+	if int(game["farms_min"]) > int(game["farms_max"]) or int(game["rounds_min"]) > int(game["rounds"]) or int(game["rounds"]) > int(game["rounds_max"]):
+		_err(errors, "DATA_ERR_PAIR", "rules.game")
+	if int(raw["rules"]["start"]["rye_fields"]) > int(raw["rules"]["start"]["fields"]):
+		_err(errors, "DATA_ERR_PAIR", "rules.start.rye_fields")
+
+
+## Baut aus geprüften Rohdaten die Form, mit der der Kern rechnet (Zugriff über id).
+static func assemble(raw: Dictionary) -> Dictionary:
+	var out: Dictionary = {"rules": raw["rules"].duplicate(true), "names": raw["names"].duplicate(true), "weather": raw["weather"].duplicate(true), "weather_by_id": {}}
+	for w: Dictionary in out["weather"]:
+		out["weather_by_id"][w["id"]] = w
+	for part: String in ["goods", "crops", "breeds", "quirks", "traders", "characters"]:
+		out[part] = {}
+		for item: Dictionary in raw[part]:
+			out[part][item["id"]] = item.duplicate(true)
+	out["goods_list"] = out["goods"].keys()
+	out["trader_list"] = out["traders"].keys()
+	out["character_list"] = out["characters"].keys()
+	out["quirk_list"] = out["quirks"].values()
+	out["quirk_list_ids"] = out["quirks"].keys()
+	out["breed_list"] = []
+	for breed: Dictionary in out["breeds"].values():
+		out["breed_list"].append({"id": breed["id"], "weight": breed["weight_in_herd"]})
+	for id: String in out["goods_list"]:
+		if id != "cattle" and not out["rules"]["start"]["stock"].has(id):
+			out["rules"]["start"]["stock"][id] = 0
+	return out
