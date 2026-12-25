@@ -613,7 +613,7 @@ msgid "BATCH_HEAD"
 msgstr "{games} Partien mit {farms} Höfen, Startwerte ab {first}, Besetzung {lineup}. Geld in Groschen."
 
 msgid "BATCH_COLUMNS"
-msgstr "Wer                Höfe  Siege  Rang Verm.Ø Verm.M  P10   Kühe  Land  Ans.  Pleite Verlor. Kauf  je Gr. Verk. je Gr. Blicke"
+msgstr "Wer                Höfe  Siege  Rang Verm.Ø Verm.M  P10   Kühe  Land  Ans.  Pleite Verlor. Kauf  je Gr. Verk. je Gr. Blicke NKauf je Gr. NVerk je Gr."
 
 msgid "BATCH_YEARS"
 msgstr "Vermögen nach Jahren, {who}: {list}"
@@ -626,3 +626,99 @@ msgstr "Pleiten: {n} von {all} Höfen, früheste in Runde {first}, davon {early}
 
 msgid "BATCH_REJECTED"
 msgstr "Abgelehnte Züge der Computerspieler: {list}"
+
+msgid "NEAR_OFFER"
+msgstr "{farm} bietet {other} die Kuh {cow} an, für {money}."
+
+msgid "NEAR_QUICK_OFFER"
+msgstr "{farm} zu {other}: „{cow}. {money}. Ja oder nein?“"
+
+msgid "NEAR_ASK"
+msgstr "{farm} fragt bei {other}, was {cow} kosten soll."
+
+msgid "NEAR_ASK_PRICE"
+msgstr "{farm} bietet {other} {money} für {cow}."
+
+msgid "NEAR_QUICK_ASK"
+msgstr "{farm} zu {other}: „{money} für {cow}. Ja oder nein?“"
+
+msgid "NEAR_ANSWER"
+msgstr "{farm} überlegt länger als nötig. „{money}.“"
+
+msgid "NEAR_DECLINED"
+msgstr "{farm}: „Nee.“ Damit ist alles gesagt."
+
+msgid "NEAR_WALKED"
+msgstr "{farm} geht rüber zum Zaun und wechselt das Thema."
+
+msgid "NEAR_BID"
+msgstr "{farm} bietet {money}."
+
+msgid "NEAR_DEMAND"
+msgstr "{farm} geht runter auf {money}. Sichtlich ungern."
+
+msgid "NEAR_HM"
+msgstr "{farm}: „Hm.“"
+
+msgid "NEAR_RIGHT"
+msgstr "{farm} zeigt auf {cow}: {what}. Lässt sich nicht wegreden. Jetzt {money}."
+
+msgid "NEAR_WRONG"
+msgstr "{farm} behauptet über {cow}: {what}. Gezeigt hat das bis jetzt keiner."
+
+msgid "NEAR_ENOUGH"
+msgstr "Es wird dunkel, und {cow} steht immer noch da. Beide gehen nach Hause."
+
+msgid "NEAR_SOLD"
+msgstr "Handschlag unter Nachbarn. {cow} zieht um, von {farm} zu {other}, für {money}."
+
+msgid "FAULT_AGE"
+msgstr "nicht mehr die Jüngste"
+
+msgid "FAULT_MILK"
+msgstr "gibt wenig her"
+
+msgid "FAULT_HEALTH"
+msgstr "läuft nicht rund"
+
+msgid "FAULT_TEMPER"
+msgstr "guckt böse"
+
+msgid "CLOSE_NEAR_LIE_TOLD"
+msgstr "{farm} hat {other} die Kuh {cow} verkauft und etwas vergessen: „{quirk}“. {other} erzählt es jedem. Auch denen, die nicht gefragt haben."
+
+msgid "CLOSE_NEAR_LIE_KEPT"
+msgstr "{farm} hat dir bei {cow} etwas verschwiegen: „{quirk}“. Du sagst nichts. Du vergisst aber auch nichts."
+
+msgid "REASON_NO_SUCH_FARM"
+msgstr "Diesen Hof gibt es nicht, oder nicht mehr."
+
+msgid "REASON_COW_TOO_YOUNG"
+msgstr "Kälber werden nicht verhandelt."
+
+msgid "REASON_NEIGHBOUR_DONE"
+msgstr "Darüber habt ihr diese Jahreszeit schon geredet."
+
+msgid "REASON_DEALS_USED"
+msgstr "Für diese Jahreszeit hast du genug Nachbarn besucht."
+
+msgid "REASON_NEIGHBOUR_BUSY"
+msgstr "Der Nachbar hatte schon genug Besuch."
+
+msgid "REASON_NO_STALL"
+msgstr "Im Stall ist kein Platz mehr."
+
+msgid "REASON_QUICK_DEAL"
+msgstr "Hier gibt es nur Ja oder Nein."
+
+msgid "REASON_MUST_ANSWER"
+msgstr "Erst sagen, was sie kosten soll. Oder dass sie bleibt."
+
+msgid "REASON_NO_BID_YET"
+msgstr "Es hat noch keiner etwas geboten."
+
+msgid "REASON_NO_LOOKS"
+msgstr "Du hast genug geguckt. Der Nachbar guckt schon zurück."
+
+msgid "REASON_ONLY_BUYER"
+msgstr "Über die eigene Kuh meckert man nicht."

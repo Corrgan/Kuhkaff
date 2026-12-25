@@ -33,6 +33,8 @@ const RULES: Dictionary = {
 		"lie_found_percent": "int:0:100", "lie_memory": "int:0:100", "lie_reputation": "int:0:100", "demand_max": "int:1:1000000",
 		"fault": {"age": "int:1:100", "milk": "int:1:9000", "health": "int:1:100", "temper": "int:1:100"},
 		"praise": {"age": "int:1:100", "milk": "int:1:9000", "health": "int:1:100", "temper": "int:1:100"}},
+	"neighbours": {"deals_per_turn": "int:0:20", "visits_per_round": "int:0:20", "visit_days": "int:0:30", "looks": "int:0:20", "patience": "int:2:30", "wrong_cost": "int:0:10",
+		"complain_percent": "int:0:50", "stall_places": "int:1:200", "weak": {"age": "int:1:100", "milk": "int:1:9000", "health": "int:1:100", "temper": "int:0:100"}},
 	"lord": {"tithe_divisor": "int:2:100", "rent_per_plot": "int:0:10000", "corvee_days": "seasons:0:60", "corvee_day_price": "int:0:1000", "corvee_skip_percent": "int:100:1000",
 		"favor_skip": "int:0:100", "favor_corvee": "int:0:100", "favor_paid": "int:0:100", "favor_unpaid": "int:0:100", "favor_land": "int:0:100",
 		"farms_per_plot": "int:1:8", "land_price": "int:0:100000", "land_luck": "int:0:100"},
@@ -55,7 +57,7 @@ const LISTS: Dictionary = {
 	"weather": {"id": "id", "season": "int:0:3", "weight": "int:1:1000", "growth": "int:-3:3", "hay_percent": "int:0:300", "feed_percent": "int:10:300"},
 	"characters": {"id": "id", "looks_per_cow": "int:0:12", "trust_claims": "int:0:100", "margin": "int:-100:90", "trade_cows": "bool", "flip": "bool", "herd": "int:0:30", "max_buys": "int:0:10",
 		"open_percent": "int:10:100", "silences": "int:0:10", "walks": "bool", "complains": "bool", "conceal": "bool", "hold_grain": "int:0:100", "rest_fields": "bool",
-		"hands": "int:0:10", "reserve": "int:0:100000", "land": "id", "profit": "int:0:1000", "risk": "int:0:1000", "cow_love": "int:0:100000", "whim": "int:0:100000",
+		"hands": "int:0:10", "reserve": "int:0:100000", "land": "id", "profit": "int:0:1000", "risk": "int:0:1000", "cow_love": "int:0:100000", "near_percent": "int:0:100", "near_sell": "int:1:400", "near_buy": "int:0:400", "whim": "int:0:100000",
 		"omens": {"colors": "list", "rounds_mod": "int:0:40", "weather": "list"}},
 }
 

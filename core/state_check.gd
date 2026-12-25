@@ -2,8 +2,9 @@ extends RefCounted
 ## Prüft beim Laden, ob ein Spielstand die erwartete Form hat. Schützt vor Abstürzen, nicht vor Schummeln.
 
 ## Felder mit wechselndem Inhalt: Hier zählt nur der Typ.
-const FREE: Array[String] = ["report", "ranking", "rumour", "quirks", "claims", "seen", "blocked", "lies", "bust_rounds", "order", "negotiation", "offers", "farms", "cows", "fields", "meadows"]
+const FREE: Array[String] = ["report", "ranking", "rumour", "quirks", "claims", "seen", "blocked", "lies", "bust_rounds", "order", "negotiation", "deal", "offers", "farms", "cows", "fields", "meadows"]
 const NEGOTIATION: Array[String] = ["mode", "farm", "trader", "cow", "price", "limit", "patience", "last_bid", "named", "silences", "called_back", "status", "concealed"]
+const DEAL: Array[String] = ["opener", "seller", "buyer", "turn", "cow", "quick", "status", "price", "bid", "told", "seen", "looks", "named", "patience"]
 const OFFER: Array[String] = ["id", "trader", "place", "cow", "claims", "ask", "limit", "seen"]
 
 
@@ -14,7 +15,7 @@ static func fits(fresh: Dictionary, loaded: Dictionary) -> bool:
 	var farms: Array = loaded["farms"]
 	var model: Dictionary = fresh["farms"][0]
 	for farm: Variant in farms:
-		if not _same(model, farm) or farm["days"] < 0:
+		if not _same(model, farm) or farm["days"] < 0 or (farm["memory"] as Array).size() != farms.size():
 			return false
 		for part: String in ["fields", "meadows", "cows"]:
 			for item: Variant in farm[part]:
@@ -34,7 +35,18 @@ static func fits(fresh: Dictionary, loaded: Dictionary) -> bool:
 		if typeof(offer) != TYPE_DICTIONARY or not (offer as Dictionary).has_all(OFFER) or (offer["seen"] as Array).size() != farms.size():
 			return false
 	var n: Dictionary = loaded["negotiation"]
-	return n.is_empty() or n.has_all(NEGOTIATION)
+	return (n.is_empty() or n.has_all(NEGOTIATION)) and _deal_fits(loaded["deal"], farms)
+
+
+static func _deal_fits(d: Dictionary, farms: Array) -> bool:
+	if d.is_empty():
+		return true
+	if not d.has_all(DEAL):
+		return false
+	for role: String in ["opener", "seller", "buyer", "turn"]:
+		if typeof(d[role]) != TYPE_INT or d[role] < 0 or d[role] >= farms.size():
+			return false
+	return farms[d["seller"]]["cows"].any(func(c: Dictionary) -> bool: return c["id"] == d["cow"])
 
 
 static func _same(model: Variant, value: Variant) -> bool:

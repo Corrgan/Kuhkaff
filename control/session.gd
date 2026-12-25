@@ -58,7 +58,7 @@ func step() -> bool:
 
 
 func _way_out(farm_id: int) -> Dictionary:
-	return {"farm": farm_id, "type": "end_turn" if (game.state["negotiation"] as Dictionary).is_empty() else "walk"}
+	return {"farm": farm_id, "type": "end_turn" if (game.state["negotiation"] as Dictionary).is_empty() and (game.state["deal"] as Dictionary).is_empty() else "walk"}
 
 
 func run_to_end() -> void:

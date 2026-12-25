@@ -118,6 +118,8 @@ static func start_round(data: Dictionary, state: Dictionary) -> void:
 		farm["laborers"] = 0
 		farm["land_bid"] = ""
 		farm["blocked"] = []
+		farm["deals"] = 0
+		farm["visited"] = 0
 		farm["corvee"] = "open" if int(data["rules"]["lord"]["corvee_days"][s]) > 0 else "none"
 		for cow: Dictionary in farm["cows"]:
 			cow["cared"] = false
@@ -212,7 +214,10 @@ static func close_round(data: Dictionary, state: Dictionary) -> void:
 
 
 static func _spoil(data: Dictionary, state: Dictionary, i: int, farm: Dictionary) -> void:
-	for good: String in farm["stock"]:
+	# Nicht über farm["stock"] laufen: Nach dem Laden stehen dessen Schlüssel in anderer Reihenfolge.
+	for good: String in data["goods_list"]:
+		if not farm["stock"].has(good):
+			continue
 		var lost: int = int(farm["stock"][good]) * int(data["goods"][good]["spoil_percent"]) / 100
 		if lost > 0:
 			farm["stock"][good] -= lost
@@ -385,6 +390,9 @@ static func _pay(data: Dictionary, state: Dictionary, i: int, farm: Dictionary, 
 static func _lies(data: Dictionary, state: Dictionary, i: int, farm: Dictionary) -> void:
 	var rules: Dictionary = data["rules"]["haggle"]
 	for lie: Dictionary in farm["lies"]:
+		if int(lie["farm"]) >= 0:
+			_lie_to_neighbour(data, state, i, farm, lie)
+			continue
 		if Rng.chance(state["rng"], rules["lie_found_percent"]):
 			var trader: Dictionary = state["traders"][lie["trader"]]
 			trader["memory"][i] = maxi(-100, int(trader["memory"][i]) - int(rules["lie_memory"]))
@@ -393,9 +401,24 @@ static func _lies(data: Dictionary, state: Dictionary, i: int, farm: Dictionary)
 	farm["lies"] = []
 
 
+## Der Nachbar hat das Tier jetzt im Stall und merkt es immer. Ob er es herumerzählt oder sich schämt, ist Glückssache.
+static func _lie_to_neighbour(data: Dictionary, state: Dictionary, i: int, farm: Dictionary, lie: Dictionary) -> void:
+	var rules: Dictionary = data["rules"]["haggle"]
+	var victim: Dictionary = state["farms"][lie["farm"]]
+	var args: Dictionary = {"farm": farm["name"], "other": victim["name"], "cow": lie["cow"], "quirk": "QUIRK_" + str(lie["quirk"]).to_upper()}
+	victim["memory"][i] = maxi(-100, int(victim["memory"][i]) - int(rules["lie_memory"]))
+	if Rng.chance(state["rng"], rules["lie_found_percent"]):
+		farm["reputation"] = maxi(0, int(farm["reputation"]) - int(rules["lie_reputation"]))
+		tell(state, -1, "CLOSE_NEAR_LIE_TOLD", args)
+	else:
+		tell(state, lie["farm"], "CLOSE_NEAR_LIE_KEPT", args)
+
+
 static func _drift(state: Dictionary, i: int, farm: Dictionary) -> void:
 	for trader: Dictionary in state["traders"]:
 		trader["memory"][i] = int(trader["memory"][i]) - signi(trader["memory"][i])
+	for j: int in (farm["memory"] as Array).size():
+		farm["memory"][j] = int(farm["memory"][j]) - signi(farm["memory"][j])
 	if season(state) == WINTER:
 		farm["reputation"] += signi(50 - int(farm["reputation"]))
 

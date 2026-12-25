@@ -98,7 +98,7 @@ func test_every_legal_move_works() -> void:
 	var session: Session = Session.for_game(game)
 	var seen: Dictionary = {}
 	for i: int in 1500:
-		if i % 25 == 0 or not game.state["negotiation"].is_empty() and i % 5 == 0:
+		if i % 25 == 0 or not game.state["negotiation"].is_empty() and i % 5 == 0 or not game.state["deal"].is_empty():
 			for m: Dictionary in game.legal_moves(game.current_farm()):
 				seen[m["type"]] = true
 				for move: Dictionary in _spelled_out(m):
@@ -111,11 +111,12 @@ func test_every_legal_move_works() -> void:
 
 
 func _spelled_out(m: Dictionary) -> Array:
-	for field: String in ["qty", "amount"]:
+	for field: String in ["qty", "amount", "price"]:
 		if m.has(field + "_min"):
-			var low: Dictionary = {"farm": m["farm"], "type": m["type"], field: m[field + "_min"]}
-			if m.has("good"):
-				low["good"] = m["good"]
+			var low: Dictionary = m.duplicate()
+			low.erase(field + "_min")
+			low.erase(field + "_max")
+			low[field] = m[field + "_min"]
 			var high: Dictionary = low.duplicate()
 			high[field] = m[field + "_max"]
 			return [low, high]

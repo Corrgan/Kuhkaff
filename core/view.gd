@@ -6,6 +6,7 @@ const Cows := preload("res://core/cows.gd")
 const Market := preload("res://core/market.gd")
 const Closing := preload("res://core/closing.gd")
 const Haggle := preload("res://core/haggle.gd")
+const Neighbours := preload("res://core/neighbours.gd")
 
 
 static func build(data: Dictionary, state: Dictionary, farm_id: int) -> Dictionary:
@@ -21,7 +22,7 @@ static func build(data: Dictionary, state: Dictionary, farm_id: int) -> Dictiona
 		"goal": state["goal"].duplicate(true),
 		"public_code": state["public_code"],
 		"order": order.duplicate(),
-		"current": order[state["turn"]] if state["phase"] == "play" else -1,
+		"current": -1 if state["phase"] != "play" else order[state["turn"]] if (state["deal"] as Dictionary).is_empty() else state["deal"]["turn"],
 		"weather": state["weather"],
 		"harvest_grade": state["harvest_grade"] if Closing.season(state) != Closing.SPRING else -1,
 		"rumour": state["rumour"].duplicate(),
@@ -29,10 +30,11 @@ static func build(data: Dictionary, state: Dictionary, farm_id: int) -> Dictiona
 		"market": _market(data, state, farm),
 		"day_price": Closing.day_price(data, state),
 		"me": _me(data, state, farm),
-		"farms": _public_farms(data, state),
+		"farms": _public_farms(data, state, farm_id),
 		"traders": _traders(state, farm_id),
 		"offers": _offers(data, state, farm_id),
 		"negotiation": _negotiation(state, farm_id),
+		"deal": Neighbours.view(data, state, farm_id),
 		"ranking": state["ranking"].duplicate(true),
 	}
 
@@ -56,7 +58,7 @@ static func _market(data: Dictionary, state: Dictionary, farm: Dictionary) -> Di
 
 static func _me(data: Dictionary, state: Dictionary, farm: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
-	for key: String in ["name", "alive", "money", "people", "hands", "hands_next", "days", "manure", "reputation", "favor", "bust", "corvee", "market_day", "looks_free", "land_bid", "laborers"]:
+	for key: String in ["name", "alive", "money", "people", "hands", "hands_next", "days", "manure", "reputation", "favor", "bust", "corvee", "market_day", "looks_free", "land_bid", "laborers", "deals"]:
 		out[key] = farm[key]
 	out["stock"] = farm["stock"].duplicate()
 	out["fields"] = farm["fields"].duplicate(true)
@@ -86,12 +88,16 @@ static func own_cow(data: Dictionary, state: Dictionary, cow: Dictionary) -> Dic
 	return out
 
 
-static func _public_farms(data: Dictionary, state: Dictionary) -> Array:
+static func _public_farms(data: Dictionary, state: Dictionary, farm_id: int) -> Array:
 	var out: Array = []
-	for farm: Dictionary in state["farms"]:
+	for i: int in (state["farms"] as Array).size():
+		var farm: Dictionary = state["farms"][i]
 		out.append({"name": farm["name"], "alive": farm["alive"], "control": farm["control"], "fields": (farm["fields"] as Array).size(),
 			"meadows": (farm["meadows"] as Array).size(), "cows": (farm["cows"] as Array).size(), "hands": farm["hands"],
-			"reputation": farm["reputation"], "bust": farm["bust"], "shirt": farm["shirt"], "shirt_check": Closing.shirt_check(data, farm)})
+			"reputation": farm["reputation"], "bust": farm["bust"], "shirt": farm["shirt"], "shirt_check": Closing.shirt_check(data, farm),
+			# attitude: was der Hof von mir hält; grudge: was ich von ihm in Erinnerung habe.
+			"herd": Neighbours.herd(data, farm), "has_time": Neighbours.has_time(data, farm), "has_room": Neighbours.has_room(data, farm),
+			"attitude": Neighbours.feeling(farm["memory"][farm_id]), "grudge": Neighbours.feeling(state["farms"][farm_id]["memory"][i])})
 	return out
 
 
@@ -102,7 +108,7 @@ static func _traders(state: Dictionary, farm_id: int) -> Array:
 		if place.begins_with("yard:") and place != "yard:%d" % farm_id:
 			place = "away"
 		var memory: int = t["memory"][farm_id]
-		out.append({"name": t["name"], "type": t["type"], "place": place, "buys": place != "away" and int(t["wants"]) > 0, "attitude": -1 if memory < -15 else 1 if memory > 8 else 0})
+		out.append({"name": t["name"], "type": t["type"], "place": place, "buys": place != "away" and int(t["wants"]) > 0, "attitude": Neighbours.feeling(memory)})
 	return out
 
 

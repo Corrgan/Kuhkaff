@@ -18,10 +18,14 @@ func test_same_hash_after_loading() -> void:
 
 func test_goes_on_the_same_after_loading() -> void:
 	var game: Game = new_game(6)
+	for farm: Dictionary in game.state["farms"]:
+		farm["stock"].merge({"rye": 300, "oats": 300, "hay": 300}, true)
 	end_turns(game, 9)
 	var twin: Game = Game.from_json(game.data, game.to_json())["game"]
-	end_turns(game, 30)
-	end_turns(twin, 30)
+	for i: int in 10:
+		end_turns(game, 3)
+		end_turns(twin, 3)
+		same(twin.state_hash(), game.state_hash(), "Verlauf nach dem Laden, Schritt %d" % i)
 	same(twin.state_hash(), game.state_hash(), "Verlauf nach dem Laden")
 
 
@@ -44,7 +48,7 @@ func test_refuses_broken_saves() -> void:
 	var text: String = game.to_json()
 	same(Game.from_json(game.data, text.left(500))["reason"], "save_broken", "abgeschnitten")
 	same(Game.from_json(game.data, "[]")["reason"], "save_broken", "falsche Form")
-	same(Game.from_json(game.data, text.replace("\"format\":1", "\"format\":99"))["reason"], "save_format", "Fassung")
+	same(Game.from_json(game.data, text.replace("\"format\":%d" % Game.FORMAT, "\"format\":99"))["reason"], "save_format", "Fassung")
 	same(Game.from_json(game.data, text.replace("\"money\":720", "\"money\":\"viel\""))["reason"], "save_broken", "Text statt Zahl")
 	same(Game.from_json(game.data, text.replace("\"money\":720", "\"money\":7.5"))["reason"], "save_broken", "Kommazahl")
 	var other: Dictionary = epoch()

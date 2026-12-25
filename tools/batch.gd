@@ -12,7 +12,7 @@ const Game := preload("res://core/game.gd")
 const Session := preload("res://control/session.gd")
 const Closing := preload("res://core/closing.gd")
 
-const COLUMNS: Array[String] = ["seed", "farms", "seat", "character", "rank", "score", "wealth", "money", "cows", "plots", "reputation", "bust", "first_bust_round", "alive", "bought", "spent", "sold", "earned", "looks"]
+const COLUMNS: Array[String] = ["seed", "farms", "seat", "character", "rank", "score", "wealth", "money", "cows", "plots", "reputation", "bust", "first_bust_round", "alive", "bought", "spent", "sold", "earned", "looks", "near_bought", "near_spent", "near_sold", "near_earned"]
 
 var rows: Array = []
 var prices: Dictionary = {}
@@ -96,7 +96,8 @@ func _play(data: Dictionary, strategies: Dictionary, lineup: Array, args: Dictio
 		var first: int = int(f["bust_rounds"][0]) + 1 if int(f["bust"]) > 0 else 0
 		rows.append([game_seed, count, i, f["character"], k + 1, game.state["ranking"][k][0], Closing.wealth(data, game.state, f), f["money"], (f["cows"] as Array).size(),
 			(f["fields"] as Array).size() + (f["meadows"] as Array).size(), f["reputation"], f["bust"], first, 1 if f["alive"] else 0,
-			f["stats"]["bought"], f["stats"]["spent"], f["stats"]["sold"], f["stats"]["earned"], f["stats"]["looks"]])
+			f["stats"]["bought"], f["stats"]["spent"], f["stats"]["sold"], f["stats"]["earned"], f["stats"]["looks"],
+			f["stats"]["near_bought"], f["stats"]["near_spent"], f["stats"]["near_sold"], f["stats"]["near_earned"]])
 
 
 func _note_year(data: Dictionary, game: Game, year: int) -> void:
@@ -158,5 +159,6 @@ static func _line(who: String, list: Array) -> String:
 		for i: int in range(4, COLUMNS.size()):
 			sum[i] += int(r[i])
 	wealth.sort()
-	return "%-17s %5d %5.1f%% %5.2f %6d %6d %6d %5.1f %5.1f %5.1f %5.1f%% %5.1f%% %5.1f %5d %5.1f %5d %5.1f" % [who, n, 100.0 * wins / n, 1.0 * sum[4] / n, sum[6] / n / 12, wealth[n / 2] / 12, wealth[n / 10] / 12,
-		1.0 * sum[8] / n, 1.0 * sum[9] / n, 1.0 * sum[10] / n, 100.0 * bust / n, 100.0 * lost / n, 1.0 * sum[14] / n, sum[15] / maxi(1, sum[14]) / 12, 1.0 * sum[16] / n, sum[17] / maxi(1, sum[16]) / 12, 1.0 * sum[18] / n]
+	return "%-17s %5d %5.1f%% %5.2f %6d %6d %6d %5.1f %5.1f %5.1f %5.1f%% %5.1f%% %5.1f %5d %5.1f %5d %5.1f %5.2f %5d %5.2f %5d" % [who, n, 100.0 * wins / n, 1.0 * sum[4] / n, sum[6] / n / 12, wealth[n / 2] / 12, wealth[n / 10] / 12,
+		1.0 * sum[8] / n, 1.0 * sum[9] / n, 1.0 * sum[10] / n, 100.0 * bust / n, 100.0 * lost / n, 1.0 * sum[14] / n, sum[15] / maxi(1, sum[14]) / 12, 1.0 * sum[16] / n, sum[17] / maxi(1, sum[16]) / 12, 1.0 * sum[18] / n,
+		1.0 * sum[19] / n, sum[20] / maxi(1, sum[19]) / 12, 1.0 * sum[21] / n, sum[22] / maxi(1, sum[21]) / 12]

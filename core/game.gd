@@ -10,8 +10,9 @@ const Haggle := preload("res://core/haggle.gd")
 const Closing := preload("res://core/closing.gd")
 const View := preload("res://core/view.gd")
 const StateCheck := preload("res://core/state_check.gd")
+const Neighbours := preload("res://core/neighbours.gd")
 
-const FORMAT: int = 1
+const FORMAT: int = 2
 const GOALS: Array[String] = ["estate", "richest", "breeder", "race"]
 
 ## Form jedes Zugs. „farm“ und „type“ kommen immer dazu, unbekannte Felder werden abgelehnt.
@@ -37,6 +38,9 @@ const MOVES: Dictionary = {
 	"walk": {},
 	"shake": {},
 	"quick_sell_cow": {"cow": TYPE_INT},
+	"offer_cow": {"cow": TYPE_INT, "to": TYPE_INT, "price": TYPE_INT, "disclose": TYPE_ARRAY, "quick": TYPE_BOOL},
+	"ask_cow": {"cow": TYPE_INT, "to": TYPE_INT, "price": TYPE_INT, "quick": TYPE_BOOL},
+	"answer_ask": {"price": TYPE_INT, "disclose": TYPE_ARRAY},
 	"end_turn": {},
 }
 const IN_HAGGLE: Array[String] = ["bid", "complain", "silence", "walk", "shake", "look"]
@@ -90,7 +94,7 @@ func _setup(config: Dictionary) -> void:
 	state = {
 		"format": FORMAT, "epoch": rules["id"], "data_hash": Canon.hash_of(data), "rng": Rng.seeded(config["seed"]), "public_code": 0,
 		"phase": "play", "round": 0, "rounds": config.get("rounds", rules["game"]["rounds"]), "goal": {"type": goal["type"], "target": goal.get("target", 0)},
-		"order": [], "turn": 0, "farms": [], "market": {}, "offers": [], "traders": [], "negotiation": {}, "weather": "", "growth": 0, "harvest_grade": 1,
+		"order": [], "turn": 0, "farms": [], "market": {}, "offers": [], "traders": [], "negotiation": {}, "deal": {}, "weather": "", "growth": 0, "harvest_grade": 1,
 		"laborers_hired": 0, "next_id": 1, "report": [], "rumour": {}, "ranking": [],
 	}
 	var r: Array = state["rng"]
@@ -99,7 +103,7 @@ func _setup(config: Dictionary) -> void:
 		state["market"][good] = {"level": int(data["goods"][good]["season"][0]) * 100, "shock": 100}
 	var count: int = (config["farms"] as Array).size()
 	for f: Dictionary in config["farms"]:
-		state["farms"].append(_new_farm(f))
+		state["farms"].append(_new_farm(f, count))
 	for kind: String in data["trader_list"]:
 		var memory: Array = []
 		memory.resize(count)
@@ -108,15 +112,18 @@ func _setup(config: Dictionary) -> void:
 	Closing.start_round(data, state)
 
 
-func _new_farm(f: Dictionary) -> Dictionary:
+func _new_farm(f: Dictionary, count: int) -> Dictionary:
 	var start: Dictionary = data["rules"]["start"]
 	var farm: Dictionary = {
 		"name": f["name"], "control": f["control"], "character": f.get("character", ""), "shirt": f.get("shirt", 0), "alive": true, "money": start["money"],
 		"people": start["people"], "hands": 0, "hands_next": 0, "days": 0, "stock": start["stock"].duplicate(), "manure": start["manure"],
 		"fields": [], "meadows": [], "cows": [], "reputation": start["reputation"], "favor": start["favor"], "bust": 0, "bust_rounds": [],
 		"corvee": "none", "market_day": false, "looks_free": 0, "land_bid": "", "laborers": 0, "blocked": [], "lies": [],
-		"stats": {"bought": 0, "spent": 0, "sold": 0, "earned": 0, "looks": 0},
+		"deals": 0, "visited": 0, "memory": [],
+		"stats": {"bought": 0, "spent": 0, "sold": 0, "earned": 0, "looks": 0, "near_bought": 0, "near_spent": 0, "near_sold": 0, "near_earned": 0},
 	}
+	farm["memory"].resize(count)
+	farm["memory"].fill(0)
 	for i: int in int(start["fields"]):
 		var field: Dictionary = Closing.new_field(start["soil"])
 		if i < int(start["rye_fields"]):
@@ -172,8 +179,11 @@ func view(farm_id: int) -> Dictionary:
 	return View.build(data, state, farm_id)
 
 
+## Wer gerade antworten muss. Während eines Handels unter Nachbarn ist das auch mal der andere Hof.
 func current_farm() -> int:
-	return state["order"][state["turn"]] if state["phase"] == "play" else -1
+	if state["phase"] != "play":
+		return -1
+	return state["order"][state["turn"]] if (state["deal"] as Dictionary).is_empty() else state["deal"]["turn"]
 
 
 func is_over() -> bool:
@@ -188,7 +198,9 @@ func legal_moves(farm_id: int) -> Array:
 		return out
 	var farm: Dictionary = state["farms"][farm_id]
 	var tries: Array = []
-	if not (state["negotiation"] as Dictionary).is_empty():
+	if not (state["deal"] as Dictionary).is_empty():
+		tries = _deal_candidates(farm_id, out)
+	elif not (state["negotiation"] as Dictionary).is_empty():
 		tries = _haggle_candidates(farm_id, out)
 	else:
 		tries = _farm_candidates(farm, farm_id, out)
@@ -217,6 +229,27 @@ func _haggle_candidates(farm_id: int, out: Array) -> Array:
 	return tries
 
 
+func _deal_candidates(farm_id: int, out: Array) -> Array:
+	var d: Dictionary = state["deal"]
+	var most: int = data["rules"]["haggle"]["demand_max"]
+	if d["status"] == Neighbours.ASKED:
+		out.append({"farm": farm_id, "type": "answer_ask", "disclose": [], "price_min": maxi(1, d["bid"]), "price_max": most})
+		return [{"type": "walk"}]
+	var tries: Array = [{"type": "silence"}, {"type": "walk"}, {"type": "shake"}]
+	for aspect: String in Cows.ASPECTS:
+		tries.append({"type": "look", "cow": d["cow"], "aspect": aspect})
+		tries.append({"type": "complain", "what": aspect})
+	for id: String in data["quirk_list_ids"]:
+		tries.append({"type": "complain", "what": id})
+	if not d["quick"]:
+		var buying: bool = farm_id == int(d["buyer"])
+		var lo: int = int(d["bid"]) + 1 if buying else maxi(1, d["bid"])
+		var hi: int = mini(d["price"], state["farms"][farm_id]["money"]) if buying else int(d["price"]) - 1
+		if lo <= hi:
+			out.append({"farm": farm_id, "type": "bid", "amount_min": lo, "amount_max": hi})
+	return tries
+
+
 func _farm_candidates(farm: Dictionary, farm_id: int, out: Array) -> Array:
 	var tries: Array = [{"type": "end_turn"}, {"type": "market_day"}, {"type": "hire_hand"}, {"type": "hire_laborer"},
 		{"type": "corvee", "mode": "work"}, {"type": "corvee", "mode": "pay"}, {"type": "ask_land", "kind": "field"}, {"type": "ask_land", "kind": "meadow"}]
@@ -230,19 +263,32 @@ func _farm_candidates(farm: Dictionary, farm_id: int, out: Array) -> Array:
 	for cow: Dictionary in farm["cows"]:
 		tries.append({"type": "care", "cow": cow["id"]})
 		tries.append({"type": "quick_sell_cow", "cow": cow["id"]})
+		for i: int in (state["farms"] as Array).size():
+			_add_priced(out, {"farm": farm_id, "type": "offer_cow", "cow": cow["id"], "to": i, "disclose": [], "quick": false}, data["rules"]["haggle"]["demand_max"])
 		for t: int in (state["traders"] as Array).size():
 			tries.append({"type": "haggle_sell", "cow": cow["id"], "trader": t, "disclose": []})
+	for i: int in (state["farms"] as Array).size():
+		for cow: Dictionary in state["farms"][i]["cows"]:
+			_add_priced(out, {"farm": farm_id, "type": "ask_cow", "cow": cow["id"], "to": i, "quick": false}, farm["money"])
 	for o: Dictionary in state["offers"]:
 		tries.append({"type": "haggle_buy", "cow": o["id"]})
 		for aspect: String in Cows.ASPECTS:
 			tries.append({"type": "look", "cow": o["id"], "aspect": aspect})
-	for good: String in farm["stock"]:
+	for good: String in data["goods_list"]:
+		if not farm["stock"].has(good):
+			continue
 		if int(farm["stock"][good]) > 0:
 			out.append({"farm": farm_id, "type": "sell_good", "good": good, "qty_min": 1, "qty_max": farm["stock"][good]})
 		var most: int = _affordable(farm, good)
 		if most > 0:
 			out.append({"farm": farm_id, "type": "buy_good", "good": good, "qty_min": 1, "qty_max": most})
 	return tries
+
+
+## Handel mit dem Nachbarn: Der Preis steht als Grenze dabei, wie bei Geboten.
+func _add_priced(out: Array, move: Dictionary, most: int) -> void:
+	if check(move.merged({"price": 1})) == "":
+		out.append(move.merged({"price_min": 1, "price_max": most}))
 
 
 func _affordable(farm: Dictionary, good: String) -> int:
@@ -292,6 +338,10 @@ func check(move: Variant) -> String:
 		return "not_your_turn"
 	var type: String = move["type"]
 	var farm: Dictionary = state["farms"][move["farm"]]
+	if not (state["deal"] as Dictionary).is_empty():
+		return Neighbours.check_reply(data, state, move)
+	if type == "answer_ask":
+		return "no_negotiation"
 	if IN_HAGGLE.has(type):
 		if type != "look" or not (state["negotiation"] as Dictionary).is_empty():
 			return _check_haggle(move, farm)
@@ -320,6 +370,8 @@ func check(move: Variant) -> String:
 			return _check_open_buy(move, farm)
 		"haggle_sell", "quick_sell_cow":
 			return _check_sell_cow(move, farm)
+		"offer_cow", "ask_cow":
+			return Neighbours.check_open(data, state, move)
 	return ""
 
 
@@ -541,7 +593,11 @@ func _check_haggle(move: Dictionary, farm: Dictionary) -> String:
 func _execute(move: Dictionary) -> Array:
 	var farm: Dictionary = state["farms"][move["farm"]]
 	var work: Dictionary = data["rules"]["work"]
+	if not (state["deal"] as Dictionary).is_empty():
+		return Neighbours.reply(data, state, move)
 	match move["type"]:
+		"offer_cow", "ask_cow":
+			return Neighbours.open(data, state, move)
 		"sow":
 			var crop: Dictionary = data["crops"][move["crop"]]
 			farm["days"] -= int(work["sow"])
@@ -732,7 +788,7 @@ func _shake(n: Dictionary, farm: Dictionary, trader: Dictionary) -> Array:
 	if n["mode"] == "sell":
 		var mine: Dictionary = _own_cow(farm, n["cow"])
 		for id: String in n["concealed"]:
-			farm["lies"].append({"trader": n["trader"], "cow": mine["name"], "quirk": id})
+			farm["lies"].append({"trader": n["trader"], "farm": -1, "cow": mine["name"], "quirk": id})
 		_sold(farm, mine, price)
 		trader["wants"] -= 1
 		return [_event("COW_SOLD", {"cow": mine["name"], "trader": trader["name"], "money": price})]

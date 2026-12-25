@@ -18,7 +18,9 @@ func _scramble_secrets(state: Dictionary) -> void:
 		other["money"] = 77777
 		other["favor"] = 3
 		other["stock"]["rye"] = 555
-		other["lies"] = [{"trader": 0, "cow": "X", "quirk": "kicker"}]
+		other["memory"][2] = -50
+		other["deals"] = 1
+		other["lies"] = [{"trader": 0, "farm": -1, "cow": "X", "quirk": "kicker"}]
 		for cow: Dictionary in other["cows"]:
 			_scramble_cow(r, cow)
 	for t: Dictionary in state["traders"]:
@@ -27,6 +29,8 @@ func _scramble_secrets(state: Dictionary) -> void:
 	for cow: Dictionary in state["farms"][0]["cows"]:
 		if not cow["revealed"]:
 			_scramble_cow(r, cow)
+	if not state["deal"].is_empty():
+		state["deal"]["patience"] = maxi(6, state["deal"]["patience"])
 	if not state["negotiation"].is_empty():
 		state["negotiation"]["limit"] = 7
 

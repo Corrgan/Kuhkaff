@@ -110,7 +110,7 @@ func test_every_text_exists() -> void:
 	for file: String in sources:
 		for hit: RegExMatch in upper.search_all(sources[file]):
 			keys[hit.get_string(1)] = file
-		if file in ["core/game.gd", "core/haggle.gd"]:
+		if file in ["core/game.gd", "core/haggle.gd", "core/neighbours.gd"]:
 			for hit: RegExMatch in reasons.search_all(sources[file]):
 				keys["REASON_" + hit.get_string(1).to_upper()] = file
 	var data: Dictionary = epoch()
@@ -129,6 +129,7 @@ func test_every_text_exists() -> void:
 	for aspect: String in Cows.ASPECTS:
 		keys["ASPECT_" + aspect.to_upper()] = "Blicke"
 		keys["LOOK_" + aspect.to_upper()] = "Blicke"
+		keys["FAULT_" + aspect.to_upper()] = "Meckern beim Nachbarn"
 	for i: int in 4:
 		keys["SEASON_%d" % i] = "Jahreszeiten"
 		keys["MOOD_%d" % i] = "Laune"

@@ -38,6 +38,10 @@
     "fault": {"age": 4, "milk": 28, "health": 9, "temper": 12},
     "praise": {"age": 28, "milk": 380, "health": 75, "temper": 70}
   },
+  "neighbours": {
+    "deals_per_turn": 2, "visits_per_round": 2, "visit_days": 1, "looks": 3, "patience": 8, "wrong_cost": 2, "complain_percent": 10, "stall_places": 12,
+    "weak": {"age": 38, "milk": 320, "health": 50, "temper": 40}
+  },
   "lord": {
     "tithe_divisor": 10, "rent_per_plot": 90, "corvee_days": [0, 2, 3, 0], "corvee_day_price": 14, "corvee_skip_percent": 150,
     "favor_skip": 10, "favor_corvee": 1, "favor_paid": 3, "favor_unpaid": 12, "favor_land": 15,

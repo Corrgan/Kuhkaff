@@ -8,12 +8,13 @@ extends "res://control/controller.gd"
 const Rng := preload("res://core/rng.gd")
 const Cows := preload("res://core/cows.gd")
 const Market := preload("res://core/market.gd")
+const Neighbours := preload("res://core/neighbours.gd")
 
 const SPRING: int = 0
 const SUMMER: int = 1
 const AUTUMN: int = 2
 const WINTER: int = 3
-const STAGES: Array[String] = ["corvee", "care", "summer", "sow", "visit", "goods", "sell_cows", "buy_cows", "care", "hay", "hands", "land", "manure", "end"]
+const STAGES: Array[String] = ["corvee", "care", "summer", "sow", "visit", "goods", "sell_cows", "buy_cows", "neighbours", "care", "hay", "hands", "land", "manure", "end"]
 
 var data: Dictionary
 var character: Dictionary
@@ -21,6 +22,8 @@ var _round: int = -1
 var _stage: int = 0
 var _bought: int = 0
 var _tried: Array = []
+var _chatty: bool = false
+var _fed_up: bool = false
 var _rng: Array = []
 
 
@@ -36,6 +39,9 @@ func next_moves(view: Dictionary) -> Array:
 		_bought = 0
 		_tried = []
 		_rng = Rng.seeded(int(view["public_code"]) * 1000 + int(view["round"]) * 10 + int(view["farm"]))
+		_chatty = Rng.chance(_rng, character["near_percent"])
+	if (view["deal"] as Dictionary).is_empty():
+		_fed_up = false
 	while true:
 		var plans: Array = plaene(view)
 		var plan: Dictionary = plans[waehle(view, plans)]
@@ -43,7 +49,7 @@ func next_moves(view: Dictionary) -> Array:
 			_stage += 1
 		if plan["id"] == "shake_buy":
 			_bought += 1
-		if plan["id"].begins_with("offer_"):
+		if plan["id"].begins_with("offer_") or plan["id"] == "near_offer" or plan["id"] == "near_ask":
 			_tried.append(plan["moves"][0]["cow"])
 		if not (plan["moves"] as Array).is_empty():
 			return plan["moves"]
@@ -51,6 +57,7 @@ func next_moves(view: Dictionary) -> Array:
 
 
 func rejected(_move: Dictionary, _reason: String) -> void:
+	_fed_up = true
 	_stage = mini(_stage + 1, STAGES.size() - 1)
 
 
@@ -75,6 +82,8 @@ func waehle(_view: Dictionary, plans: Array) -> int:
 # --- Pläne ----------------------------------------------------------------------------------------
 
 func plaene(view: Dictionary) -> Array:
+	if not (view["deal"] as Dictionary).is_empty():
+		return _plans_deal(view)
 	if not (view["negotiation"] as Dictionary).is_empty():
 		return _plans_haggle(view)
 	while _stage < STAGES.size() - 1:
@@ -375,19 +384,24 @@ func _plans_sell_cows(view: Dictionary) -> Array:
 	for cow: Dictionary in view["me"]["cows"]:
 		if not cow["revealed"] or _tried.has(cow["id"]):
 			continue
-		var gain: int = 0
-		if int(cow["age"]) >= 38:
-			gain += int(cow["value"]) / 3 + 40
-		if (cow["quirks"] as Array).any(func(q: String) -> bool: return data["quirks"][q]["defect"]):
-			gain += 60
-		if spare > 0:
-			gain += 150 - int(cow["value"]) / 20
-		if character["flip"] and cow["adult"] and _adults(view) > 2:
-			gain += 70
+		var gain: int = _wish_to_sell(view, cow, spare)
 		if gain > 0:
 			var told: Array = [] if _dares_to_lie(view) else (cow["quirks"] as Array).duplicate()
 			plans.append(_plan("offer_cow", [_move(view, "haggle_sell", {"cow": cow["id"], "trader": trader, "disclose": told})], gain, 0, false, -1))
 	return plans if plans.size() > 1 else []
+
+
+func _wish_to_sell(view: Dictionary, cow: Dictionary, spare: int) -> int:
+	var gain: int = 0
+	if int(cow["age"]) >= 38:
+		gain += int(cow["value"]) / 3 + 40
+	if (cow["quirks"] as Array).any(func(q: String) -> bool: return data["quirks"][q]["defect"]):
+		gain += 60
+	if spare > 0:
+		gain += 150 - int(cow["value"]) / 20
+	if character["flip"] and cow["adult"] and _adults(view) > 2:
+		gain += 70
+	return gain
 
 
 ## Flunkern nur, solange noch genug Ansehen zum Verbrauchen da ist.
@@ -643,4 +657,166 @@ func _plans_haggle_sell(view: Dictionary, n: Dictionary) -> Array:
 	var demand: int = maxi(price + 1, value * 115 / 100) if last == 0 else last - maxi(1, (last - maxi(price, bottom)) * 40 / 100)
 	if mood >= 1 and demand > price:
 		plans.append(_plan("demand", [_move(view, "bid", {"amount": demand})], surplus + (demand - price) * 30 / 100, price * (3 - mood) / 40, false))
+	return plans
+
+
+# --- Handel mit den Nachbarn ------------------------------------------------------------------------
+
+func _plans_neighbours(view: Dictionary) -> Array:
+	var me: Dictionary = view["me"]
+	var rules: Dictionary = data["rules"]["neighbours"]
+	if not _chatty or not character["trade_cows"] or int(view["rounds"]) - int(view["round"]) <= 4 or _bad_day(view):
+		return []
+	if int(me["deals"]) >= int(rules["deals_per_turn"]) or int(me["days"]) < int(rules["visit_days"]):
+		return []
+	var plans: Array = [_plan("near_none", [])]
+	var spare: int = _adults(view) - _cow_room(view)
+	var budget: int = int(me["money"]) - _dues(view) - int(character["reserve"])
+	if spare < 0 and int(me["cows"].size()) < int(rules["stall_places"]):
+		for i: int in (view["farms"] as Array).size():
+			var cow: Dictionary = _best_of_herd(view, i)
+			if cow.is_empty():
+				continue
+			var guess: int = _typical_value(view, cow)
+			if budget >= guess * 8 / 10:
+				plans.append(_plan("near_ask", [_move(view, "ask_cow", {"cow": cow["id"], "to": i, "price": 0, "quick": false})],
+					guess * (int(character["near_buy"]) - 85) / 100 + 15 + int(view["farms"][i]["attitude"]) * 15, 0, false, 1))
+	var buyer: int = _roomiest(view)
+	if buyer >= 0 and _adults(view) > 2:
+		for cow: Dictionary in me["cows"]:
+			if not cow["revealed"] or not cow["adult"] or _tried.has(cow["id"]):
+				continue
+			var wish: int = _wish_to_sell(view, cow, spare)
+			if wish > 0:
+				plans.append(_plan("near_offer", [_move(view, "offer_cow", {"cow": cow["id"], "to": buyer, "price": _first_demand(view, cow), "disclose": _told(view, cow), "quick": false})], wish / 2, 0, false, -1))
+	return plans if plans.size() > 1 else []
+
+
+func _plain(farm: Dictionary) -> int:
+	return farm["herd"].filter(func(c: Dictionary) -> bool: return c["adult"]).size()
+
+
+## Ein Tier, nach dem sich zu fragen lohnt. Wer nur zwei Kühe hat, gibt keine her.
+func _best_of_herd(view: Dictionary, i: int) -> Dictionary:
+	var farm: Dictionary = view["farms"][i]
+	var best: Dictionary = {}
+	if i == int(view["farm"]) or not farm["alive"] or not farm["has_time"] or int(farm["grudge"]) < 0 or _plain(farm) <= 2:
+		return best
+	for cow: Dictionary in farm["herd"]:
+		if not cow["adult"] or cow["new"] or _tried.has(cow["id"]) or (character["omens"]["colors"] as Array).has(cow["color"]):
+			continue
+		if best.is_empty() or _typical_value(view, cow) > _typical_value(view, best):
+			best = cow
+	return best
+
+
+## Der Hof, bei dem am ehesten noch Platz im Stall ist.
+func _roomiest(view: Dictionary) -> int:
+	var best: int = -1
+	var best_room: int = -99
+	for i: int in (view["farms"] as Array).size():
+		var farm: Dictionary = view["farms"][i]
+		if i == int(view["farm"]) or not farm["alive"] or not farm["has_time"] or not farm["has_room"] or int(farm["attitude"]) < 0:
+			continue
+		var room: int = int(farm["meadows"]) * 2 - _plain(farm)
+		if room > best_room:
+			best_room = room
+			best = i
+	return best
+
+
+## Was man über ein fremdes Tier annimmt, solange man nur übern Zaun guckt: Durchschnitt seiner Rasse.
+func _guess(animal: Dictionary, seen: Dictionary, told: Array) -> Dictionary:
+	var breed: Dictionary = data["breeds"][animal["breed"]]
+	var out: Dictionary = {"age": 30, "weight": animal["weight"], "quirks": told.duplicate()}
+	for aspect: String in ["milk", "health", "temper"]:
+		out[aspect] = (int(breed[aspect][0]) + int(breed[aspect][1])) / 2
+	for aspect: String in Cows.ASPECTS:
+		if seen.has(aspect):
+			out[aspect] = (int(seen[aspect][0]) + int(seen[aspect][1])) / 2
+	for id: String in seen.get("quirks", []):
+		if not (out["quirks"] as Array).has(id):
+			out["quirks"].append(id)
+	return out
+
+
+func _typical_value(view: Dictionary, animal: Dictionary) -> int:
+	return Cows.value(data, _guess(animal, {}, []), view["market"]["cattle"]["level"])
+
+
+func _told(view: Dictionary, cow: Dictionary) -> Array:
+	return [] if _dares_to_lie(view) else (cow["quirks"] as Array).duplicate()
+
+
+## Verlangt wird nach dem, was der Nachbar zu hören bekommt.
+func _first_demand(view: Dictionary, cow: Dictionary) -> int:
+	var shown: Dictionary = cow.duplicate(true)
+	shown["quirks"] = _told(view, cow)
+	return maxi(12, Cows.value(data, shown, view["market"]["cattle"]["level"]) * int(character["near_sell"]) / 100 * 125 / 100)
+
+
+func _plans_deal(view: Dictionary) -> Array:
+	var d: Dictionary = view["deal"]
+	var other: int = d["buyer"] if d["seller"] == view["farm"] else d["seller"]
+	var leave: Dictionary = _plan("near_walk", [_move(view, "walk")], 0, 0, false)
+	if _fed_up or not character["trade_cows"] or int(view["farms"][other]["grudge"]) < 0 or _bad_day(view):
+		return [leave]
+	return [leave] + (_plans_deal_sell(view, d) if d["seller"] == view["farm"] else _plans_deal_buy(view, d))
+
+
+func _plans_deal_sell(view: Dictionary, d: Dictionary) -> Array:
+	var cow: Dictionary = {}
+	for c: Dictionary in view["me"]["cows"]:
+		if c["id"] == d["cow"]:
+			cow = c
+	var bottom: int = int(cow["value"]) * int(character["near_sell"]) / 100
+	var bid: int = d["bid"]
+	if _adults(view) <= 2 and d["opener"] != view["farm"]:
+		return []
+	if bid >= bottom and (d["quick"] or d["status"] == Neighbours.OPEN):
+		return [_plan("near_shake", [_move(view, "shake")], bid - bottom + 60, 0, false)]
+	if d["quick"]:
+		return []
+	if d["status"] == Neighbours.ASKED:
+		return [_plan("near_answer", [_move(view, "answer_ask", {"price": maxi(_first_demand(view, cow), maxi(bottom, bid)), "disclose": _told(view, cow)})], 60, 0, false)]
+	var floor_: int = maxi(bottom, bid)
+	var price: int = d["price"]
+	# Pfennigweise nachgeben hält nur auf. Der letzte Schritt geht gleich bis zur Untergrenze.
+	if price > floor_:
+		return [_plan("near_demand", [_move(view, "bid", {"amount": maxi(floor_, price - maxi(price / 25, (price - floor_) * 45 / 100))})], 60, 0, false)]
+	return [_plan("near_silence", [_move(view, "silence")], 40, 0, false)] if int(d["mood"]) >= 3 else []
+
+
+func _plans_deal_buy(view: Dictionary, d: Dictionary) -> Array:
+	var animal: Dictionary = d["animal"]
+	if (character["omens"]["colors"] as Array).has(animal["color"]) or _cow_room(view) - _adults(view) + (1 if character["flip"] else 0) <= 0:
+		return []
+	var seen: Dictionary = d["seen"]
+	var price: int = d["price"]
+	var level: int = view["market"]["cattle"]["level"]
+	var looked: int = (d["looked"] as Array).size()
+	var typical: int = _typical_value(view, animal)
+	var value: int = Cows.value(data, _guess(animal, seen, d["told"]), level)
+	# Aufs Doppelte hinaus lohnt kein Hinsehen. Wer viel für Kühe übrig hat, zahlt nur für gute Tiere mehr.
+	var share: int = int(character["near_buy"]) if value >= typical or int(character["near_buy"]) <= 95 else 95
+	var budget: int = int(view["me"]["money"]) - _dues(view) - int(character["reserve"]) / 2
+	var top: int = mini(value * (share - (3 - mini(looked, 3)) * int(character["risk"]) / 25) / 100, budget)
+	if price > maxi(value, typical) * 2 or budget < typical / 2:
+		return []
+	if d["quick"]:
+		return [_plan("near_shake", [_move(view, "shake")], top - price + 60, 0, false)] if price <= top else []
+	var plans: Array = []
+	if looked < mini(3, int(character["looks_per_cow"])) and int(d["looks"]) > 0:
+		return [_plan("near_look", [_move(view, "look", {"cow": d["cow"], "aspect": _next_aspect({"seen": seen})})], 80, 0, false)]
+	if character["complains"]:
+		for what: String in Cows.ASPECTS + data["quirk_list_ids"]:
+			if not (d["named"] as Array).has(what) and Neighbours.proven(data, seen, d["told"], what):
+				plans.append(_plan("near_complain", [_move(view, "complain", {"what": what})], 100 + price / 10, 0, false))
+	if price <= top:
+		plans.append(_plan("near_shake", [_move(view, "shake")], 40 + (60 if int(d["mood"]) == 0 else 0) + (top - price) / 4, 0, false))
+	var goal: int = mini(price, top)
+	var last: int = d["bid"]
+	var bid: int = mini(goal, mini(price, top) * int(character["open_percent"]) / 100 if last == 0 else last + maxi(price / 25, (goal - last) * 50 / 100))
+	if bid > last and bid < price and int(d["mood"]) >= 1:
+		plans.append(_plan("near_bid", [_move(view, "bid", {"amount": bid})], 45 + (price - bid) / 4, 0, false))
 	return plans

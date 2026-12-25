@@ -27,7 +27,8 @@ func test_all_plans_are_valid() -> void:
 						ok(got["ok"], "Plan %s: %s abgelehnt mit %s" % [plan["id"], move, got["reason"]])
 			session.step()
 		same(session.rejections, [], "Kern lehnt Züge der Computerspieler ab")
-	for id: String in ["corvee_work", "corvee_pay", "harvest_helped", "harvest_alone", "sow_rest", "sow_full", "market", "sell_all", "hold_grain", "look", "offer_buy", "offer_cow", "bid", "complain", "silence", "walk_bluff", "shake_buy", "shake_sell", "praise", "demand", "ask_land", "manure"]:
+	for id: String in ["corvee_work", "corvee_pay", "harvest_helped", "harvest_alone", "sow_rest", "sow_full", "market", "sell_all", "hold_grain", "look", "offer_buy", "offer_cow", "bid", "complain", "silence", "walk_bluff", "shake_buy", "shake_sell", "praise", "demand", "ask_land", "manure",
+			"near_offer", "near_ask", "near_answer", "near_demand", "near_look", "near_bid", "near_shake", "near_walk", "near_complain"]:
 		ok(tried.has(id), "Plan kam nie vor: " + id)
 
 
