@@ -218,7 +218,8 @@ Ein neuer Ort ist ein Eintrag in `LOCATIONS` mit Karte, Startplatz und Seiten. D
 
 `ui/hands.gd` macht aus Tasten, Sticks und Triggern einzelne Befehle, `ui/rumble.gd` ist die einzige Stelle für Vibration. Gezeichnet
 wird in Punkten: Ein Punkt ist so groß wie ein Kartenpunkt bei passendem Zoom. Rahmen, Symbole, Tasten und Schriften stehen in
-`assets/graphics_oberflaeche.json`; `python3 tools/import_ui.py <Ordner der Entwürfe>` schreibt sie neu.
+`assets/graphics_oberflaeche.json`; `python3 tools/import_ui.py <Ordner der Entwürfe>` schreibt sie neu. Wie ein neues Fenster oder ein neuer Ort
+dazukommt, steht in `docs/oberflaeche.md`.
 
 ## Befehle
 
