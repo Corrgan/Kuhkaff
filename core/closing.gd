@@ -127,9 +127,12 @@ static func start_round(data: Dictionary, state: Dictionary) -> void:
 
 static func _set_order(state: Dictionary) -> void:
 	var n: int = (state["farms"] as Array).size()
+	# Bei gerader Hofzahl rückt der Anfang jedes Jahr zusätzlich eins weiter. Sonst träfe es bei vier Höfen
+	# und vier Jahreszeiten jeden Herbst denselben, und der hätte auf dem Viehmarkt immer die erste Wahl.
+	var first: int = int(state["round"]) + (int(state["round"]) / 4 if n % 2 == 0 else 0)
 	state["order"] = []
 	for k: int in n:
-		var i: int = (int(state["round"]) + k) % n
+		var i: int = (first + k) % n
 		if state["farms"][i]["alive"]:
 			state["order"].append(i)
 	state["turn"] = 0
