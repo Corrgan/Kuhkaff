@@ -208,6 +208,7 @@ godot --path .                                           # spielen
 godot --headless --path . --script res://tests/run.gd
 godot --headless --path . --script res://tests/ui_play.gd -- --device keys   # ganze Partie nur über Eingaben: mouse, keys, pad
 godot --headless --path . --script res://tools/replay.gd -- bericht.zip      # Fehlerbericht nachspielen
+GODOT=/pfad/zu/godot tools/package.sh                    # Pakete für Linux und Windows nach out/paket/
 godot --headless --path . --script res://tools/play.gd -- --seed 7 --farms 4 --story --replay
 godot --headless --path . --script res://tools/bailiff.gd                    # lohnt sich Schummeln beim Vogt?
 godot --headless --path . --script res://tools/batch.gd -- --games 300 --farms 4 --lineup characters --out out/probe
