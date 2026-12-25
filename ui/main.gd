@@ -13,6 +13,11 @@ const Sheet := preload("res://ui/sheet.gd")
 const Look := preload("res://ui/look.gd")
 const Art := preload("res://ui/art.gd")
 const Words := preload("res://ui/words.gd")
+const Journal := preload("res://io/journal.gd")
+const Privacy := preload("res://io/privacy.gd")
+const Report := preload("res://io/report.gd")
+const Settings := preload("res://io/settings.gd")
+const DebugOverlay := preload("res://ui/debug_overlay.gd")
 
 const EPOCH: String = "res://data/lehnszeit"
 const NAME_MAX: int = 22
@@ -32,6 +37,13 @@ var _message: String = ""
 var _shown_round: int = -1
 var _dirty: bool = false
 var _from: String = ""
+## Zuletzt benutztes Eingabegerät samt Taste, für Bericht und Einblendung.
+var device: String = "–"
+var overlay: DebugOverlay
+var _bug: Dictionary = {}
+var _bug_note: String = ""
+var _bug_path: String = ""
+var _bug_from: String = ""
 
 
 func _ready() -> void:
@@ -43,13 +55,24 @@ func _ready() -> void:
 	_fit()
 	var loaded: Dictionary = Loader.load_epoch(EPOCH)
 	Texts.setup(loaded["texts"])
+	Settings.read()
+	Journal.detailed = Settings.debug
+	Journal.start("Kuhkaff %s, %s" % [Report.version(), OS.get_name()])
 	if not loaded["ok"]:
 		for e: Dictionary in loaded["errors"]:
 			add_child(Look.label(Texts.say(e["key"], e["args"]), Look.HEAD, Color.WHITE))
 		return
 	data = loaded["data"]
 	_new_setup()
+	overlay = DebugOverlay.new(self)
+	add_child(overlay)
 	show_start()
+	if Journal.crashed != "":
+		_open("crash", Texts.say("UI_CRASH_HEAD"), Vector2(560, 260))
+
+
+func _exit_tree() -> void:
+	Journal.stop()
 
 
 ## Ohne diese beiden kennt Godot am Controller nur die Richtungen.
@@ -133,6 +156,14 @@ func _fill() -> void:
 			_fill_over()
 		"handover":
 			_fill_handover()
+		"settings":
+			_fill_settings()
+		"crash":
+			_fill_crash()
+		"bug":
+			_fill_bug()
+		"bug_done":
+			_fill_bug_done()
 
 
 func _button(id: String, label: String, action: Callable, hint: String = "", reason: String = "", kind: String = "Button", into: Container = null) -> Button:
@@ -143,8 +174,12 @@ func _on_cancel() -> void:
 	match sheet_name:
 		"menu":
 			close()
-		"help", "save", "load":
+		"help", "save", "load", "settings":
 			_step_back()
+		"bug", "bug_done":
+			_bug_close()
+		"crash":
+			show_start()
 		"report":
 			_report_read()
 
@@ -173,6 +208,14 @@ func _on_wants(what: String) -> void:
 
 func _input(event: InputEvent) -> void:
 	var key: bool = event is InputEventKey and event.pressed and not event.echo
+	_note_device(event)
+	if key and event.keycode == KEY_F9:
+		get_viewport().set_input_as_handled()
+		report_bug()
+		return
+	if key and event.keycode == KEY_F3 and Settings.debug:
+		overlay.visible = not overlay.visible
+		return
 	if key and event.keycode == KEY_F11:
 		var w: Window = get_window()
 		w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
@@ -216,6 +259,7 @@ func _fill_start() -> void:
 	_button("go", Texts.say("UI_START_GO"), start_new, Texts.say("UI_START_GO_HINT"), _setup_reason(), "Main", top)
 	_button("load", Texts.say("UI_LOAD"), show_slots.bind(false, "start"), "", "", "Button", top)
 	_button("help", Texts.say("UI_HELP"), show_help.bind("start"), "", "", "Button", top)
+	_button("settings", Texts.say("UI_SETTINGS"), show_settings.bind("start"), "", "", "Button", top)
 	_button("quit", Texts.say("UI_QUIT"), get_tree().quit, "", "", "Button", top)
 	if _message != "":
 		page.text(_message, Look.RED, Look.TEXT)
@@ -278,16 +322,16 @@ func config() -> Dictionary:
 		var name: String = str(seat["name"]).strip_edges().left(NAME_MAX)
 		var human: bool = seat["who"] == "human"
 		farms.append({"name": name if name != "" else Texts.say("UI_START_SEAT", {"n": i + 1}), "control": "human" if human else "rule", "character": "" if human else seat["who"], "shirt": i})
-	return {"seed": setup["seed"], "farms": farms}
+	return {"seed": setup["seed"], "farms": farms, "debug": Settings.debug}
 
 
 func start_new() -> void:
-	var made: Dictionary = Core.create(data, config())
+	var made: Dictionary = Session.start(data, config())
 	if not made["ok"]:
 		_message = Texts.reason(made["reason"])
 		_dirty = true
 		return
-	_begin(Match.start(data, Session.for_game(made["game"])))
+	_begin(Match.start(data, made["session"]))
 
 
 func _begin(play: Match) -> void:
@@ -298,9 +342,11 @@ func _begin(play: Match) -> void:
 	if _backdrop != null:
 		_backdrop.queue_free()
 		_backdrop = null
+	play.journal_start()
 	game = Play.new(play)
 	game.wants.connect(_on_wants)
 	add_child(game)
+	overlay.move_to_front()
 	move_child(game, 0)
 
 
@@ -308,7 +354,7 @@ func _begin(play: Match) -> void:
 
 func show_menu() -> void:
 	_from = ""
-	_open("menu", Texts.say("UI_MENU"), Vector2(420, 330))
+	_open("menu", Texts.say("UI_MENU"), Vector2(420, 430))
 
 
 func _fill_menu() -> void:
@@ -316,6 +362,8 @@ func _fill_menu() -> void:
 	_button("save", Texts.say("UI_SAVE"), show_slots.bind(true, "menu"))
 	_button("load", Texts.say("UI_LOAD"), show_slots.bind(false, "menu"))
 	_button("help", Texts.say("UI_HELP"), show_help.bind("menu"))
+	_button("settings", Texts.say("UI_SETTINGS"), show_settings.bind("menu"))
+	_button("bug", Texts.say("UI_BUG"), report_bug, Texts.say("UI_BUG_HINT"))
 	_button("to_start", Texts.say("UI_TO_START"), show_start, Texts.say("UI_TO_START_HINT"))
 	_button("quit", Texts.say("UI_QUIT"), get_tree().quit, Texts.say("UI_TO_START_HINT"))
 
@@ -476,6 +524,182 @@ func _fill_handover() -> void:
 	_button("seat", Texts.say("UI_HANDOVER_GO", {"farm": name}), func() -> void:
 		game.take_seat(who)
 		close(), "", "", "Main")
+
+
+# --- Einstellungen und Fehlerbericht ----------------------------------------------------------------
+
+func show_settings(from: String) -> void:
+	_from = from
+	_open("settings", Texts.say("UI_SETTINGS"), Vector2(620, 300))
+
+
+func _fill_settings() -> void:
+	_button("back", Texts.say("UI_BACK"), _step_back, "", "", "Main")
+	var f: Container = sheet.page.card(null, Texts.say("UI_DEBUG_ON" if Settings.debug else "UI_DEBUG_OFF"), [Texts.say("UI_DEBUG_TEXT")])
+	_button("debug", Texts.say("UI_DEBUG_TURN_OFF" if Settings.debug else "UI_DEBUG_TURN_ON"), _switch_debug, "", "", "Button", f)
+
+
+func _switch_debug() -> void:
+	Settings.debug = not Settings.debug
+	Settings.write()
+	Journal.detailed = Settings.debug
+	Journal.line("Debug-Modus %s" % ("an" if Settings.debug else "aus"))
+	overlay.visible = overlay.visible and Settings.debug
+	_dirty = true
+
+
+func _note_device(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		# Was in Textfeldern getippt wird, geht niemanden etwas an.
+		device = "Tastatur" if get_viewport().gui_get_focus_owner() is LineEdit else "Tastatur, " + OS.get_keycode_string(event.keycode)
+	elif event is InputEventMouseButton and event.pressed:
+		device = "Maus, Taste %d" % event.button_index
+	elif event is InputEventJoypadButton and event.pressed:
+		device = "Controller, Knopf %d" % event.button_index
+	else:
+		return
+	if game != null or sheet_name != "start":
+		Journal.detail("Eingabe: %s bei %s" % [device, sheet_name if sheet_name != "" else game.tab if game != null else ""])
+
+
+## Alles Nötige wird festgehalten, bevor sich ein Fenster öffnet.
+func report_bug() -> void:
+	if sheet_name in ["bug", "bug_done"] or not _bug.is_empty():
+		return
+	_bug = {"journal": Journal.session}
+	_bug_from = sheet_name
+	if game != null:
+		_bug["record"] = Report.record_of(data, game.play.session) if not game.play.session.origin.is_empty() else {}
+		_bug["save"] = Report.save_of(game.play.to_data())
+	Journal.line("Fehlerbericht angefordert")
+	_bug["picture"] = await _photo()
+	_open_bug()
+
+
+## Bericht über die vorige, abgerissene Sitzung.
+func _report_crash() -> void:
+	_bug = {"journal": Journal.crashed, "record": Journal.record_of(Journal.crashed), "picture": null}
+	_bug_from = "start"
+	_open_bug()
+
+
+func _open_bug() -> void:
+	_bug_note = ""
+	_message = ""
+	_open("bug", Texts.say("UI_BUG"), Vector2(720, 480))
+
+
+## Bildschirmfoto ohne Spielernamen: Für ein Bild stehen überall die Ersatznamen.
+func _photo() -> Image:
+	if DisplayServer.get_name() == "headless":
+		return null
+	var changed: Array = []
+	for node: Node in find_children("*", "Control", true, false):
+		if (node is Label or node is Button or node is LineEdit) and node.is_visible_in_tree() and node.text != "":
+			var plain: String = Privacy.clean(node.text)
+			if plain != node.text:
+				changed.append([node, node.text])
+				node.text = plain
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var picture: Image = get_viewport().get_texture().get_image()
+	for pair: Array in changed:
+		if is_instance_valid(pair[0]):
+			pair[0].text = pair[1]
+	return picture
+
+
+func _fill_bug() -> void:
+	var page: Sheet.Page = sheet.page
+	page.text(Texts.say("UI_BUG_TEXT"), Look.INK, Look.TEXT)
+	if _message != "":
+		page.text(_message, Look.RED, Look.TEXT)
+	var edit := LineEdit.new()
+	edit.text = _bug_note
+	edit.placeholder_text = Texts.say("UI_BUG_WHAT")
+	edit.max_length = 500
+	edit.set_meta("id", "bug_note")
+	edit.text_changed.connect(func(text: String) -> void: _bug_note = text)
+	page.flow().add_child(edit)
+	edit.custom_minimum_size.x = 640
+	var f: Container = page.flow()
+	_button("bug_go", Texts.say("UI_BUG_GO"), _write_bug, "", "", "Main", f)
+	if _bug["picture"] != null:
+		_button("bug_picture", Texts.say("UI_BUG_WITHOUT_PICTURE"), func() -> void:
+			_bug["picture"] = null
+			_dirty = true, Texts.say("UI_BUG_PICTURE_HINT"), "", "Button", f)
+	_button("bug_cancel", Texts.say("UI_BUG_CANCEL"), _bug_close, "", "", "Button", f)
+	# Sonst springt der Fokus zur Seite ins breite Textfeld darüber.
+	var row: Array[Node] = f.get_children()
+	for i: int in row.size():
+		row[i].focus_neighbor_right = row[i].get_path_to(row[(i + 1) % row.size()])
+		row[i].focus_neighbor_left = row[i].get_path_to(row[i - 1])
+	edit.text_submitted.connect(func(_text: String) -> void: row[0].grab_focus())
+	if _bug["picture"] != null:
+		var small: Image = _bug["picture"].duplicate()
+		small.resize(384, 384 * small.get_height() / small.get_width(), Image.INTERPOLATE_BILINEAR)
+		page.flow().add_child(Look.picture(ImageTexture.create_from_image(small)))
+
+
+func _write_bug() -> void:
+	var about: Array = [["Was ist passiert", _bug_note.strip_edges() if _bug_note.strip_edges() != "" else "(nichts angegeben)"]] + Report.info(get_window(), device, Settings.debug)
+	var files: Dictionary = {
+		"info.txt": Privacy.clean("\n".join(about.map(func(p: Array) -> String: return "%s: %s" % p))).to_utf8_buffer(),
+		"protokoll.txt": Journal.text_of(_bug["journal"]).to_utf8_buffer(),
+	}
+	if not (_bug.get("record", {}) as Dictionary).is_empty():
+		files["zuege.json"] = Report.Canon.to_text(_bug["record"]).to_utf8_buffer()
+	if not (_bug.get("save", {}) as Dictionary).is_empty():
+		files["spielstand.json"] = Report.Canon.to_text(_bug["save"]).to_utf8_buffer()
+	if _bug["picture"] != null:
+		files["bild.png"] = _bug["picture"].save_png_to_buffer()
+	var made: Dictionary = Report.write(files)
+	if not made["ok"]:
+		_message = Texts.say("REASON_" + str(made["reason"]).to_upper(), {"path": ProjectSettings.globalize_path(Report.folder)})
+		_dirty = true
+		return
+	Journal.line("Fehlerbericht geschrieben")
+	_bug_path = made["path"]
+	_open("bug_done", Texts.say("UI_BUG_DONE"), Vector2(720, 300))
+
+
+func _fill_bug_done() -> void:
+	var where: String = ProjectSettings.globalize_path(_bug_path)
+	sheet.page.text(Texts.say("UI_BUG_DONE_TEXT"), Look.INK, Look.TEXT)
+	sheet.page.text(where.get_file(), Look.INK, Look.TEXT)
+	sheet.page.text(where.get_base_dir())
+	var f: Container = sheet.page.flow()
+	_button("bug_folder", Texts.say("UI_BUG_FOLDER"), OS.shell_open.bind(where.get_base_dir()), "", "", "Main", f)
+	_button("bug_close", Texts.say("UI_NEXT"), _bug_close, "", "", "Button", f)
+
+
+## Zurück dorthin, wo der Bericht dazwischenkam.
+func _bug_close() -> void:
+	_bug = {}
+	_message = ""
+	match _bug_from:
+		"start", "crash":
+			show_start()
+		"report":
+			show_report()
+		"handover":
+			_on_wants("handover")
+		"over":
+			_after_report()
+		"menu", "save", "load", "help", "settings":
+			if game != null:
+				show_menu()
+			else:
+				show_start()
+		_:
+			close()
+
+
+func _fill_crash() -> void:
+	sheet.page.text(Texts.say("UI_CRASH_TEXT"), Look.INK, Look.TEXT)
+	var f: Container = sheet.page.flow()
+	_button("crash_report", Texts.say("UI_CRASH_YES"), _report_crash, "", "", "Main", f)
+	_button("crash_no", Texts.say("UI_CRASH_NO"), show_start, "", "", "Button", f)
 
 
 ## Alle Knöpfe, die gerade erreichbar sind. Für Tests und Bildschirmfotos.

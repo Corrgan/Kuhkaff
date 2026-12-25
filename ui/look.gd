@@ -43,6 +43,7 @@ static func theme() -> Theme:
 	t.set_stylebox("normal", "LineEdit", box(PAPER_LIGHT, WOOD, 2, 6))
 	t.set_stylebox("focus", "LineEdit", focus_box())
 	t.set_color("font_color", "LineEdit", INK)
+	t.set_color("font_placeholder_color", "LineEdit", Color(SOFT, 0.7))
 	t.set_color("caret_color", "LineEdit", INK)
 	t.set_color("selection_color", "LineEdit", Color("#d29f5e"))
 	t.set_stylebox("scroll", "VScrollBar", box(PAPER_DARK, SOFT, 1, 5))

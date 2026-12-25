@@ -3,6 +3,10 @@ extends RefCounted
 
 const Session := preload("res://control/session.gd")
 const Human := preload("res://control/human.gd")
+const Journal := preload("res://io/journal.gd")
+const Report := preload("res://io/report.gd")
+const Privacy := preload("res://io/privacy.gd")
+const Texts := preload("res://io/texts.gd")
 
 const FEED_MAX: int = 60
 
@@ -68,8 +72,11 @@ func _step() -> bool:
 		var before: Dictionary = view(h)
 		_own_before[h] = {"things": _belongings(before), "listed": before["me"]["cows"].filter(func(c: Dictionary) -> bool: return c["revealed"] and not c["sale"].is_empty())}
 	var logged: int = session.log.size()
+	var marked: int = session.marks.size()
+	var refused: int = session.rejections.size()
 	if not session.step():
 		return false
+	_write_down(logged, marked, refused)
 	for move: Dictionary in session.log.slice(logged):
 		for h: int in humans:
 			if int(move["farm"]) == h:
@@ -82,6 +89,26 @@ func _step() -> bool:
 			reports[h] = {"round": round_before, "before": _own_before[h]["things"], "after": _belongings(now), "lines": now["report"]}
 			feed[h] = []
 	return true
+
+
+## Ab jetzt wird diese Partie mitgeschrieben.
+func journal_start() -> void:
+	var names: Array = session.game.state["farms"].map(func(f: Dictionary) -> String: return f["name"])
+	Journal.begin_game(Report.head_of(data, session), session.log, session.marks)
+	Privacy.set_names(names)
+	Journal.line("Partie: Startwert %s, %d Höfe, Runde %d, Debug %s" % [session.origin.get("seed", "?"), names.size(), int(session.game.state["round"]) + 1, "ja" if session.game.state["debug"] else "nein"])
+
+
+func _write_down(logged: int, marked: int, refused: int) -> void:
+	for move: Dictionary in session.log.slice(logged):
+		Journal.add_move(move)
+	for r: Dictionary in session.rejections.slice(refused):
+		Journal.line("Abgelehnt (%s): %s" % [r["reason"], r["move"]])
+	if Journal.detailed:
+		for e: Dictionary in session.last_result["events"]:
+			Journal.line("    " + Texts.say(e["key"], e["args"]))
+	for mark: Dictionary in session.marks.slice(marked):
+		Journal.add_mark(mark)
 
 
 ## Der Kern meldet dem Verkäufer erst beim Abschluss. Wer am Gerät sitzt, soll es gleich hören.

@@ -7,7 +7,7 @@ Er nimmt Züge an, rechnet und gibt je Hof eine Sicht heraus.
 |---|---|
 | `core/` | Regeln, Zustand, Sicht. Einstieg: `core/game.gd` |
 | `control/` | Wer einen Hof steuert: `human.gd`, `rule_ai.gd`; `session.gd` verbindet sie mit dem Kern |
-| `io/` | Daten laden (`data_loader.gd`), Texte (`texts.gd`), Spielstände auf der Platte (`saves.gd`) |
+| `io/` | Daten laden (`data_loader.gd`), Texte (`texts.gd`), Spielstände (`saves.gd`), Protokoll und Fehlerbericht (`journal.gd`, `report.gd`, `privacy.gd`; siehe [fehlerbericht.md](fehlerbericht.md)) |
 | `ui/` | die Bedienung; Einstieg `ui/main.gd`, die laufende Partie steckt in `ui/match.gd` |
 | `assets/` | Bilder und Schriften, siehe „Bilder austauschen“ |
 | `data/lehnszeit/` | alle Zahlen und Inhalte |
@@ -21,7 +21,6 @@ Eingebunden wird mit `preload`, es gibt keine globalen Klassennamen. Dadurch lä
 ```gdscript
 const Loader := preload("res://io/data_loader.gd")
 const Texts := preload("res://io/texts.gd")
-const Game := preload("res://core/game.gd")
 const Session := preload("res://control/session.gd")
 
 var loaded: Dictionary = Loader.load_epoch("res://data/lehnszeit")      # zweites Argument: Liste von Mod-Ordnern
@@ -29,7 +28,7 @@ Texts.setup(loaded["texts"])
 if not loaded["ok"]:
 	for e in loaded["errors"]: print(Texts.say(e["key"], e["args"]))
 
-var made: Dictionary = Game.create(loaded["data"], {
+var made: Dictionary = Session.start(loaded["data"], {
 	"seed": 7,
 	"farms": [                                       # 4 bis 8
 		{"name": "Hof Achterdiek", "control": "human", "shirt": 0},
@@ -39,9 +38,10 @@ var made: Dictionary = Game.create(loaded["data"], {
 	],
 	"rounds": 40,                                    # 4 bis 60
 	"goal": {"type": "estate"},                      # estate, richest, breeder, race (race braucht "target" in Pfennig)
+	"debug": false,                                  # true: Verborgenes ist über game.hidden() lesbar, die Partie bleibt gekennzeichnet
 })
-# made = {ok, reason, game}; reason als Satz: Texts.reason(made["reason"])
-var session := Session.for_game(made["game"])
+# made = {ok, reason, session}; reason als Satz: Texts.reason(made["reason"])
+var session: Session = made["session"]
 ```
 
 ## Ablauf
@@ -56,7 +56,8 @@ show(session.game.view(0))                                          # Anzeige nu
 ```
 
 Nach jedem Schritt liegt in `session.last_result` das Ergebnis: `{ok, reason, events}`. `session.log` ist das Zugprotokoll, damit
-lässt sich die ganze Partie nachspielen. Sitzen mehrere Menschen an einem Rechner, zeigt `view(n)` immer nur, was Hof n wissen darf.
+lässt sich die ganze Partie nachspielen: `control/replay.gd`, Werkzeug `tools/replay.gd`. Was eine Sitzung mit `Session.start` begonnen hat,
+steht in `session.origin`, und `session.marks` sammelt je Runde einen Prüfwert (ohne Hofnamen gerechnet). Sitzen mehrere Menschen an einem Rechner, zeigt `view(n)` immer nur, was Hof n wissen darf.
 
 **Regel:** Die Bedienung liest nie `game.state`. Dort stehen geheime niedrigste Preise und echte Kuhwerte.
 
@@ -71,6 +72,7 @@ lässt sich die ganze Partie nachspielen. Sitzen mehrere Menschen an einem Rechn
 | `game.current_farm()` | wer dran ist, -1 nach dem Ende |
 | `game.to_json()`, `Game.from_json(data, text)` | Speichern und Laden, auch mitten in einer Runde |
 | `session.to_data()`, `Session.from_data(data, stand)` | dasselbe samt Zugprotokoll und Gedächtnis der Computerhöfe |
+| `game.hidden()` | wahre Werte und geheime Preise, nur in Debug-Partien, sonst leer |
 | `game.state_hash()` | Prüfwert: gleicher Startwert und gleiche Züge ergeben denselben |
 
 Geld ist immer in Pfennig (12 = 1 Groschen), Alter in Jahreszeiten. `Texts.money(231)` ergibt „19 Groschen 3“.
@@ -167,7 +169,7 @@ Ereignisse als Satz, mit `#` Auszüge aus der Sicht.
     Rosa hat sich eingelebt. Jetzt weiß man, was man gekauft hat. Macken: 0.
     25 Kannen Milch gemolken.
     Gegessen: 6 Scheffel Roggen.
-# state_hash = 726a340f699dadfec15af593f4dfb2f4ddcb6d45b07d8bb8ec37b9804961055a
+# state_hash = 3582e75807a884c3042e15acd37c8cf18e677306cf77719d16e9b5a73cf4e3b3
 ```
 
 ## Eigene Steuerung einhängen
@@ -205,6 +207,7 @@ GODOT=/pfad/zu/godot tools/check.sh                      # alles prüfen, Pflich
 godot --path .                                           # spielen
 godot --headless --path . --script res://tests/run.gd
 godot --headless --path . --script res://tests/ui_play.gd -- --device keys   # ganze Partie nur über Eingaben: mouse, keys, pad
+godot --headless --path . --script res://tools/replay.gd -- bericht.zip      # Fehlerbericht nachspielen
 godot --headless --path . --script res://tools/play.gd -- --seed 7 --farms 4 --story --replay
 godot --headless --path . --script res://tools/bailiff.gd                    # lohnt sich Schummeln beim Vogt?
 godot --headless --path . --script res://tools/batch.gd -- --games 300 --farms 4 --lineup characters --out out/probe

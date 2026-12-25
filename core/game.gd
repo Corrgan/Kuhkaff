@@ -12,7 +12,7 @@ const StateCheck := preload("res://core/state_check.gd")
 const Trade := preload("res://core/trade.gd")
 const Bailiff := preload("res://core/bailiff.gd")
 
-const FORMAT: int = 4
+const FORMAT: int = 5
 const GOALS: Array[String] = ["estate", "richest", "breeder", "race"]
 
 ## Form jedes Zugs. „farm“ und „type“ kommen immer dazu, unbekannte Felder werden abgelehnt.
@@ -45,7 +45,7 @@ var state: Dictionary
 
 # --- Anlegen, Speichern, Laden --------------------------------------------------------------------
 
-## config: {seed, farms: [{name, control, character, shirt}], rounds?, goal?: {type, target}}
+## config: {seed, farms: [{name, control, character, shirt}], rounds?, goal?: {type, target}, debug?}
 ## Liefert {ok, reason, game}.
 static func create(epoch: Dictionary, config: Dictionary) -> Dictionary:
 	var reason: String = check_config(epoch, config)
@@ -61,6 +61,8 @@ static func check_config(epoch: Dictionary, config: Dictionary) -> String:
 	var limits: Dictionary = epoch["rules"]["game"]
 	if typeof(config.get("seed")) != TYPE_INT:
 		return "config_seed"
+	if typeof(config.get("debug", false)) != TYPE_BOOL:
+		return "config_debug"
 	if typeof(config.get("farms")) != TYPE_ARRAY:
 		return "config_farms"
 	var count: int = (config["farms"] as Array).size()
@@ -89,7 +91,7 @@ func _setup(config: Dictionary) -> void:
 		"format": FORMAT, "epoch": rules["id"], "data_hash": Canon.hash_of(data), "rng": Rng.seeded(config["seed"]), "public_code": 0,
 		"phase": "play", "round": 0, "rounds": config.get("rounds", rules["game"]["rounds"]), "goal": {"type": goal["type"], "target": goal.get("target", 0)},
 		"order": [], "turn": 0, "farms": [], "market": {}, "offers": [], "traders": [], "sales": [], "weather": "", "growth": 0, "harvest_grade": 1,
-		"laborers_hired": 0, "next_id": 1, "report": [], "rumour": {}, "ranking": [],
+		"laborers_hired": 0, "next_id": 1, "report": [], "rumour": {}, "ranking": [], "debug": config.get("debug", false),
 	}
 	var r: Array = state["rng"]
 	state["public_code"] = Rng.roll(r, 1000000)
@@ -173,6 +175,11 @@ static func from_json(epoch: Dictionary, text: String) -> Dictionary:
 
 func view(farm_id: int) -> Dictionary:
 	return View.build(data, state, farm_id)
+
+
+## Verborgene Werte aller Kühe für die Fehlersuche. Leer, außer die Partie wurde mit Debug-Modus begonnen.
+func hidden() -> Dictionary:
+	return View.hidden(data, state)
 
 
 func current_farm() -> int:

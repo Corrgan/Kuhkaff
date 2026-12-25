@@ -648,6 +648,39 @@ msgstr "Vorteil:"
 msgid "BAILIFF_TOOL_HEAD"
 msgstr "{n} Höfe, je {years} Herbste, 10 Stück Land. Gewinn gegenüber Ehrlichkeit über die ganze Zeit:"
 
+msgid "REASON_CONFIG_DEBUG"
+msgstr "Der Debug-Schalter muss ja oder nein sein."
+
+msgid "REASON_RECORD_BROKEN"
+msgstr "Der Mitschnitt ist unvollständig oder kaputt."
+
+msgid "REASON_MOVE_REFUSED"
+msgstr "Ein Zug wurde abgelehnt."
+
+msgid "REASON_REPLAY_DIFFERS"
+msgstr "Der Prüfwert weicht ab."
+
+msgid "REASON_REPORT_FOLDER"
+msgstr "In diesen Ordner lässt sich nichts schreiben: {path}"
+
+msgid "REASON_REPORT_FAILED"
+msgstr "Der Bericht ist nicht heil auf der Platte angekommen. Ist sie voll? Ordner: {path}"
+
+msgid "REPLAY_UNREADABLE"
+msgstr "Das ist kein lesbarer Fehlerbericht. Aufruf: … --script res://tools/replay.gd -- bericht.zip"
+
+msgid "REPLAY_HEAD"
+msgstr "Bericht aus Fassung {version}: {n} Züge, {marks} Prüfwerte."
+
+msgid "REPLAY_SAME"
+msgstr "Alles gleich bis Runde {round}. Prüfwert: {hash}"
+
+msgid "REPLAY_DIFFERS"
+msgstr "Erste Abweichung in Runde {round}, nach Zug {n}.\nim Bericht:   {want}\nnachgespielt: {got}"
+
+msgid "REPLAY_REFUSED"
+msgstr "Runde {round}, Zug {n} wird beim Nachspielen abgelehnt ({got}): {want}"
+
 # Bedienung
 msgid "REASON_SAVE_FAILED"
 msgstr "Speichern hat nicht geklappt. Ist die Platte voll?"
@@ -705,6 +738,96 @@ msgstr "Ansehen {n}"
 
 msgid "UI_TOP_FAVOR"
 msgstr "Gunst {n}"
+
+msgid "UI_SETTINGS"
+msgstr "Einstellungen"
+
+msgid "UI_BUG"
+msgstr "Fehlerbericht speichern"
+
+msgid "UI_BUG_HINT"
+msgstr "Geht auch jederzeit mit F9."
+
+msgid "UI_BUG_TEXT"
+msgstr "Hier entsteht eine Datei auf deinem Rechner. Verschickt wird nichts, das machst du selbst, wenn du willst. Namen von Höfen heißen darin Spieler 1, Spieler 2 und so weiter."
+
+msgid "UI_BUG_WHAT"
+msgstr "Was ist passiert? Darf leer bleiben."
+
+msgid "UI_BUG_GO"
+msgstr "Speichern"
+
+msgid "UI_BUG_CANCEL"
+msgstr "Doch nicht"
+
+msgid "UI_BUG_WITHOUT_PICTURE"
+msgstr "Bild weglassen"
+
+msgid "UI_BUG_PICTURE_HINT"
+msgstr "Guck dir das Bild an. Steht etwas Persönliches drauf, lass es weg."
+
+msgid "UI_BUG_DONE"
+msgstr "Bericht gespeichert"
+
+msgid "UI_BUG_DONE_TEXT"
+msgstr "Alles in einer Datei. Die kannst du jetzt weitergeben:"
+
+msgid "UI_BUG_FOLDER"
+msgstr "Ordner öffnen"
+
+msgid "UI_CRASH_HEAD"
+msgstr "Das war kein schönes Ende"
+
+msgid "UI_CRASH_TEXT"
+msgstr "Beim letzten Mal ist das Spiel einfach stehen geblieben oder verschwunden. Soll daraus ein Fehlerbericht werden? Er bleibt auf deinem Rechner, bis du ihn weitergibst."
+
+msgid "UI_CRASH_YES"
+msgstr "Bericht anlegen"
+
+msgid "UI_CRASH_NO"
+msgstr "Nee, lass mal"
+
+msgid "UI_DEBUG_ON"
+msgstr "Debug-Modus: an"
+
+msgid "UI_DEBUG_OFF"
+msgstr "Debug-Modus: aus"
+
+msgid "UI_DEBUG_TURN_ON"
+msgstr "Einschalten"
+
+msgid "UI_DEBUG_TURN_OFF"
+msgstr "Ausschalten"
+
+msgid "UI_DEBUG_TEXT"
+msgstr "Zum Fehlersuchen. Schreibt ein ausführliches Protokoll, und F3 blendet Zahlen ein. Partien, die damit beginnen, zeigen auch Verborgenes und werden als Debug-Partie gekennzeichnet."
+
+msgid "UI_DEBUG_FPS"
+msgstr "Bilder je Sekunde: {n}"
+
+msgid "UI_DEBUG_DEVICE"
+msgstr "Gerät: {device}"
+
+msgid "UI_DEBUG_BUTTON"
+msgstr "Knopf: {id}"
+
+msgid "UI_DEBUG_ROUND"
+msgstr "Runde {n}, {moves} Züge, Startwert {seed}"
+
+msgid "UI_DEBUG_HASH"
+msgstr "Prüfwert: {hash} …"
+
+msgid "UI_DEBUG_TILE"
+msgstr "Kachel {x}, {y}, Baustein: {art}"
+
+msgid "UI_DEBUG_GAME"
+msgstr "Debug-Partie"
+
+msgid "UI_DEBUG_COW"
+msgstr "{name}: Milch {milk}, Gesundheit {health}, Alter {age} Jahreszeiten, Gemüt {temper}, Macken: {quirks}"
+
+msgid "UI_DEBUG_PRICE"
+msgstr "Wert {value}, geheimer Preis {floor}"
 
 msgid "UI_END"
 msgstr "Runde beenden"
@@ -1580,7 +1703,7 @@ msgid "UI_LIST_GO_HINT"
 msgstr "Bleibt stehen, bis jemand kauft oder du es dir anders überlegst."
 
 msgid "HELP_KEYS_TEXT"
-msgstr "Maus: Knöpfe klicken, Karte ziehen, Mausrad für den Zoom. Häuser auf der Karte öffnen ihre Seite.\n\nTastatur: Pfeiltasten wählen, Eingabe drückt, Escape geht zurück oder ins Menü. 1 bis 6 oder Q und E wechseln die Seite. K kauft auf dem Viehmarkt, I erklärt beim Vogt die Prozente. WASD schiebt die Karte, Plus und Minus zoomen. F1 Hilfe, F11 Vollbild.\n\nController: Steuerkreuz oder linker Stick wählt, A drückt, B geht zurück, X kauft auf dem Viehmarkt und erklärt beim Vogt die Prozente. Schultertasten wechseln die Seite, rechter Stick schiebt die Karte, die Trigger zoomen. Y Hilfe, Start Menü."
+msgstr "Maus: Knöpfe klicken, Karte ziehen, Mausrad für den Zoom. Häuser auf der Karte öffnen ihre Seite.\n\nTastatur: Pfeiltasten wählen, Eingabe drückt, Escape geht zurück oder ins Menü. 1 bis 6 oder Q und E wechseln die Seite. K kauft auf dem Viehmarkt, I erklärt beim Vogt die Prozente. WASD schiebt die Karte, Plus und Minus zoomen. F1 Hilfe, F9 Fehlerbericht, F11 Vollbild.\n\nController: Steuerkreuz oder linker Stick wählt, A drückt, B geht zurück, X kauft auf dem Viehmarkt und erklärt beim Vogt die Prozente. Schultertasten wechseln die Seite, rechter Stick schiebt die Karte, die Trigger zoomen. Y Hilfe, Start Menü."
 
 msgid "HELP_SEASONS_TEXT"
 msgstr "Frühling: Hafer säen, die meisten Kälber.\nSommer: ernten, mähen, Frondienst.\nHerbst: Roggen säen, großer Viehmarkt, Frondienst, Grundzins, Knechte einstellen.\nWinter: Vieh frisst Heu, der Lehnsherr vergibt Land."

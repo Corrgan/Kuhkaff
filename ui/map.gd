@@ -101,6 +101,7 @@ func _place(art: String, at: Vector2, role: String = "") -> Array[Node]:
 	var e: Dictionary = Art.entry(art)
 	var s: Sprite2D = _sprite(art, at)
 	_things.add_child(s)
+	s.set_meta("art", art)
 	var made: Array[Node] = [s]
 	if e.has("shadow"):
 		var dark := Sprite2D.new()
@@ -154,6 +155,7 @@ func show_view(v: Dictionary) -> void:
 
 func _ground(art: String, at: Vector2) -> void:
 	var s: Sprite2D = _sprite(art, at)
+	s.set_meta("art", art)
 	_fields.add_child(s)
 	_own.append(s)
 	_spots.append({"node": s, "role": "fields"})
@@ -339,6 +341,17 @@ func _point_at(at: Vector2) -> void:
 	_tip.visible = _tip.get_child(0).text != ""
 	_tip.reset_size()
 	_tip.position = (at + Vector2(16, 18)).clamp(Vector2.ZERO, size - _tip.size)
+
+
+## Für die Fehlersuche: Kachel und Baustein unter dem Zeiger.
+func under_pointer() -> Dictionary:
+	var at: Vector2 = to_map(get_local_mouse_position())
+	var art: String = ""
+	for s: Node in _fields.get_children() + _things.get_children():
+		var sprite := s as Sprite2D
+		if sprite != null and sprite.is_pixel_opaque(sprite.to_local(get_global_mouse_position())):
+			art = sprite.get_meta("art", "")
+	return {"tile": Vector2i(floori(at.x / 32 + at.y / 16), floori(at.y / 16 - at.x / 32)), "art": art}
 
 
 func _notification(what: int) -> void:

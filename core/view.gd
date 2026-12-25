@@ -108,3 +108,21 @@ static func _traders(state: Dictionary, farm_id: int) -> Array:
 	for t: Dictionary in state["traders"]:
 		out.append({"name": t["name"], "type": t["type"], "attitude": Trade.feeling(t["memory"][farm_id])})
 	return out
+
+
+## Nur für Debug-Partien, sonst leer: {Kuh: wahre Werte und geheimer Preis}.
+static func hidden(data: Dictionary, state: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	if not state["debug"]:
+		return out
+	for o: Dictionary in state["offers"]:
+		out[o["cow"]["id"]] = _truth(data, state, o["cow"], o["floor"])
+	for farm: Dictionary in state["farms"]:
+		for cow: Dictionary in farm["cows"]:
+			out[cow["id"]] = _truth(data, state, cow, cow["sale"].get("floor", 0))
+	return out
+
+
+static func _truth(data: Dictionary, state: Dictionary, cow: Dictionary, floor_: int) -> Dictionary:
+	return {"name": cow["name"], "age": cow["age"], "milk": cow["milk"], "health": cow["health"], "temper": cow["temper"], "quirks": cow["quirks"].duplicate(),
+		"value": Cows.value(data, cow, state["market"]["cattle"]["level"]), "floor": floor_}

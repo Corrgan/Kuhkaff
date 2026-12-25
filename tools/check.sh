@@ -50,7 +50,7 @@ fi
 echo $? > "$logs/import.code"
 clean import
 say $? "Projekt lädt ohne Fehlermeldung"
-names=(import partie start bedienung)
+names=(import partie start bedienung bericht)
 suites=()
 for f in tests/test_*.gd; do
 	f=${f#tests/test_}
@@ -62,6 +62,7 @@ jobs_of() {
 	echo "partie --script res://tools/play.gd -- --seed 4711 --farms 5 --replay"
 	echo "start --quit-after 90"
 	echo "bedienung --script res://tests/ui_play.gd -- --device keys --seed 11 --farms 4 --rounds 3"
+	echo "bericht --script res://tests/ui_report.gd"
 }
 export godot logs
 export -f run
@@ -77,6 +78,8 @@ clean start
 say $? "Spiel startet ohne Fehlermeldung"
 grep -q "^BESTANDEN" "$logs/bedienung" && clean bedienung
 say $? "Drei Runden nur über die Tastatur, gleiche Züge wie ohne Oberfläche"
+grep -q "^BESTANDEN" "$logs/bericht" && clean bericht
+say $? "Fehlerbericht an jeder Stelle: keine Namen, nachgespielt mit gleichem Prüfwert"
 
 # Shader übersetzt Godot nur, wenn es ein Bild gibt.
 if command -v xvfb-run > /dev/null; then

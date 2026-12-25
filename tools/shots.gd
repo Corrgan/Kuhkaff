@@ -10,6 +10,9 @@ const Human := preload("res://control/human.gd")
 const RuleAi := preload("res://control/rule_ai.gd")
 const Match := preload("res://ui/match.gd")
 const Saves := preload("res://io/saves.gd")
+const Journal := preload("res://io/journal.gd")
+const Report := preload("res://io/report.gd")
+const Settings := preload("res://io/settings.gd")
 const Main := preload("res://ui/main.tscn")
 
 var main: Control
@@ -30,6 +33,9 @@ func _go() -> void:
 	folder = args["out"]
 	DirAccess.make_dir_recursive_absolute(folder)
 	Saves.folder = folder.path_join("spielstaende")
+	Journal.folder = Saves.folder.path_join("protokolle")
+	Report.folder = Saves.folder.path_join("berichte")
+	Settings.path = Saves.folder.path_join("einstellungen.json")
 	seed(3)
 	main = Main.instantiate()
 	root.add_child(main)
@@ -120,8 +126,33 @@ func _go() -> void:
 	await shot("abschluss-ende")
 	await hand.press("next")
 	await shot("endstand")
+	await hand.press("again")
+	await _reports()
 	print("%d Bilder in %s %s" % [taken, folder, hand.trouble])
 	quit(0 if hand.trouble == "" else 1)
+
+
+## Einstellungen, Debug-Einblendung und Fehlerbericht.
+func _reports() -> void:
+	await hand.press("settings")
+	await hand.press("debug")
+	await shot("einstellungen")
+	await hand.press("back")
+	await hand.press("go")
+	await _until_free()
+	await hand.to_tab("cows")
+	main.overlay.visible = true
+	hand._mouse(hand.find("care:1").get_global_rect().get_center())
+	await create_timer(0.5).timeout
+	await shot("debug-einblendung")
+	main.report_bug()
+	await _until("bug")
+	await shot("fehlerbericht")
+	await hand.press("bug_go")
+	await shot("fehlerbericht-fertig")
+	await hand.press("bug_close")
+	main._open("crash", preload("res://io/texts.gd").say("UI_CRASH_HEAD"), Vector2(560, 260))
+	await shot("nach-absturz")
 
 
 ## Der Vogt: Auftritt, Auswahl mit Aufschlüsselung und alle drei Ausgänge, jeweils wenn der Betrag aufsteigt.
