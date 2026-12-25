@@ -1,0 +1,4 @@
+{
+  "cows": ["Alma", "Antje", "Berta", "Bleß", "Dörte", "Elsbe", "Frauke", "Geeske", "Gesine", "Grete", "Heilke", "Herta", "Hilke", "Imke", "Inge", "Jule", "Karla", "Lotte", "Luzie", "Magda", "Mareike", "Meta", "Minna", "Mine", "Nele", "Olga", "Paula", "Rieke", "Rosa", "Silke", "Stine", "Swantje", "Telse", "Tomma", "Trudel", "Ulla", "Wiebke", "Wilma", "Zilla"],
+  "farms": ["Hof Achterdiek", "Hof Moorkamp", "Hof Windschief", "Hof Kiek-in-de-Köök", "Hof Suurbeer", "Hof Plietsch", "Hof Nebenan", "Hof Dröge"]
+}

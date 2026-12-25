@@ -1,0 +1,11 @@
+[
+  {"id": "kicker", "weight": 12, "defect": true, "hint": "temper", "find_percent": 60, "value_percent": 85, "milk_percent": 88, "hay_percent": 100, "care_extra": 0, "trouble_percent": [0, 0, 0, 0], "reputation": 0, "favor": 0},
+  {"id": "runaway", "weight": 12, "defect": true, "hint": "health", "find_percent": 50, "value_percent": 88, "milk_percent": 100, "hay_percent": 100, "care_extra": 0, "trouble_percent": [15, 35, 20, 0], "reputation": -2, "favor": 0},
+  {"id": "glutton", "weight": 12, "defect": true, "hint": "age", "find_percent": 55, "value_percent": 78, "milk_percent": 100, "hay_percent": 200, "care_extra": 0, "trouble_percent": [0, 0, 0, 0], "reputation": 0, "favor": 0},
+  {"id": "singer", "weight": 10, "defect": true, "hint": "milk", "find_percent": 60, "value_percent": 82, "milk_percent": 100, "hay_percent": 100, "care_extra": 1, "trouble_percent": [0, 0, 0, 0], "reputation": 0, "favor": 0},
+  {"id": "no_parsons", "weight": 8, "defect": true, "hint": "temper", "find_percent": 35, "value_percent": 92, "milk_percent": 100, "hay_percent": 100, "care_extra": 0, "trouble_percent": [20, 30, 20, 10], "reputation": -1, "favor": -2},
+  {"id": "sour_milk", "weight": 8, "defect": true, "hint": "milk", "find_percent": 65, "value_percent": 72, "milk_percent": 70, "hay_percent": 100, "care_extra": 0, "trouble_percent": [0, 0, 0, 0], "reputation": 0, "favor": 0},
+  {"id": "lap_cow", "weight": 7, "defect": false, "hint": "temper", "find_percent": 70, "value_percent": 108, "milk_percent": 105, "hay_percent": 100, "care_extra": 0, "trouble_percent": [10, 10, 10, 10], "reputation": 1, "favor": 0},
+  {"id": "bailiff_face", "weight": 6, "defect": false, "hint": "age", "find_percent": 90, "value_percent": 100, "milk_percent": 100, "hay_percent": 100, "care_extra": 0, "trouble_percent": [0, 0, 25, 0], "reputation": 1, "favor": -1},
+  {"id": "frugal", "weight": 6, "defect": false, "hint": "health", "find_percent": 50, "value_percent": 112, "milk_percent": 100, "hay_percent": 70, "care_extra": 0, "trouble_percent": [0, 0, 0, 0], "reputation": 0, "favor": 0}
+]

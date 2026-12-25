@@ -1,0 +1,44 @@
+extends RefCounted
+## Macht aus {key, args} einen deutschen Satz. Alle Sätze stehen in locale/de.po.
+
+
+static func setup(extra: Dictionary = {}) -> void:
+	TranslationServer.set_locale("de")
+	if TranslationServer.translate("GAME_NAME") == &"GAME_NAME":
+		TranslationServer.add_translation(load("res://locale/de.po"))
+	if not extra.is_empty():
+		var t := Translation.new()
+		t.locale = "de"
+		for key: String in extra:
+			t.add_message(key, extra[key])
+		TranslationServer.add_translation(t)
+
+
+static func has_key(key: String) -> bool:
+	return String(TranslationServer.translate(key)) != key
+
+
+## Argumente, die selbst Schlüssel sind (GOOD_RYE), werden mit übersetzt. „money“ kommt in Pfennig.
+static func say(key: String, args: Dictionary = {}) -> String:
+	var filled: Dictionary = {}
+	for name: String in args:
+		var value: Variant = args[name]
+		if name == "money":
+			filled[name] = money(value)
+		elif typeof(value) == TYPE_STRING:
+			filled[name] = String(TranslationServer.translate(value))
+		else:
+			filled[name] = str(value)
+	return String(TranslationServer.translate(key)).format(filled)
+
+
+static func reason(key: String) -> String:
+	return say("REASON_" + key.to_upper())
+
+
+static func money(pfennig: int) -> String:
+	var sign_: String = "-" if pfennig < 0 else ""
+	var p: int = absi(pfennig)
+	if p % 12 == 0:
+		return sign_ + say("MONEY_GROSCHEN", {"g": p / 12})
+	return sign_ + say("MONEY_BOTH", {"g": p / 12, "p": p % 12})
