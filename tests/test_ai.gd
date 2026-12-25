@@ -26,9 +26,48 @@ func test_all_plans_are_valid() -> void:
 						var got: Dictionary = twin.apply(move)
 						ok(got["ok"], "Plan %s: %s abgelehnt mit %s" % [plan["id"], move, got["reason"]])
 			session.step()
-		ok(session.rejections.size() <= 2, "Kern lehnt Züge der Computerspieler ab: %s" % [session.rejections])
+		same(session.rejections, [], "Kern lehnt Züge der Computerspieler ab")
 	for id: String in ["corvee_work", "corvee_pay", "harvest_helped", "harvest_alone", "sow_rest", "sow_full", "market", "sell_all", "hold_grain", "look", "offer_buy", "offer_cow", "bid", "complain", "silence", "walk_bluff", "shake_buy", "shake_sell", "praise", "demand", "ask_land", "manure"]:
 		ok(tried.has(id), "Plan kam nie vor: " + id)
+
+
+## Wer zweimal nachkauft, zahlt beim zweiten Mal mehr. Bei jedem Geldbetrag muss der ganze Saatplan bezahlbar sein.
+func test_seed_plan_is_affordable() -> void:
+	var bought: int = 0
+	for money: int in range(0, 700, 7):
+		var game: Game = new_game(3, 4, "rule")
+		var farm: Dictionary = game.state["farms"][0]
+		farm["money"] = money
+		farm["stock"]["oats"] = 0
+		for field: Dictionary in farm["fields"]:
+			field["crop"] = ""
+		var ai := RuleAi.new(game.data, game.data["characters"]["zocker"])
+		for plan: Dictionary in ai._plans_sow(game.view(0)):
+			var twin: Game = copy_of(game)
+			for move: Dictionary in plan["moves"]:
+				bought += 1 if move["type"] == "buy_good" else 0
+				same(twin.apply(move)["reason"], "", "mit %d Pfennig: %s" % [money, move])
+	ok(bought > 100, "Test hat kaum Käufe gesehen: %d" % bought)
+
+
+func test_hay_plan_is_affordable() -> void:
+	var some: int = 0
+	for money: int in range(0, 2500, 25):
+		var game: Game = new_game(3, 8, "rule")
+		game.state["round"] = 3
+		var farm: Dictionary = game.state["farms"][0]
+		farm["money"] = money
+		for i: int in 10:
+			var cow: Dictionary = farm["cows"][0].duplicate(true)
+			cow["id"] = 900 + i
+			farm["cows"].append(cow)
+		var ai := RuleAi.new(game.data, game.data["characters"]["kuhnaerrin"])
+		for plan: Dictionary in ai._plans_hay(game.view(0)):
+			some += 1 if plan["id"] == "buy_some_hay" else 0
+			var twin: Game = copy_of(game)
+			for move: Dictionary in plan["moves"]:
+				same(twin.apply(move)["reason"], "", "mit %d Pfennig: %s" % [money, move])
+	ok(some > 10, "Test hat kaum Teilkäufe gesehen: %d" % some)
 
 
 ## Die Charaktere müssen sich im Verhalten unterscheiden, nicht nur im Namen.

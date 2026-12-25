@@ -7,6 +7,7 @@ extends "res://control/controller.gd"
 
 const Rng := preload("res://core/rng.gd")
 const Cows := preload("res://core/cows.gd")
+const Market := preload("res://core/market.gd")
 
 const SPRING: int = 0
 const SUMMER: int = 1
@@ -100,6 +101,11 @@ func _work(name: String) -> int:
 
 func _price(view: Dictionary, good: String) -> int:
 	return maxi(1, view["market"][good]["price"])
+
+
+## Genauer Kaufpreis samt neuem Preisstand. Schätzen reicht nicht: Schon der eigene Kauf davor hebt den Preis.
+func _buy_quote(view: Dictionary, good: String, qty: int, level: int) -> Dictionary:
+	return Market.quote(data, {"market": {good: {"level": level}}, "farms": view["farms"]}, good, qty, true, view["market"][good]["buy_percent"])
 
 
 func _eaters(me: Dictionary) -> int:
@@ -243,17 +249,19 @@ func _sow_plan(view: Dictionary, crop_id: String, free: Array, count: int) -> Di
 	var stock: int = me["stock"][crop["good"]]
 	var money: int = int(me["money"]) - _dues(view)
 	var days: int = me["days"]
+	var level: int = view["market"][crop["good"]]["level"]
 	var moves: Array = []
 	for k: int in mini(count, free.size()):
 		if days < _work("sow"):
 			break
 		if stock < seed_:
 			var lack: int = seed_ - stock
-			var cost: int = lack * _price(view, crop["good"]) * 5 / 4 + 2
-			if money < cost:
+			var quote: Dictionary = _buy_quote(view, crop["good"], lack, level)
+			if money < int(quote["total"]):
 				break
 			moves.append(_move(view, "buy_good", {"good": crop["good"], "qty": lack}))
-			money -= cost
+			money -= int(quote["total"])
+			level = quote["level"]
 			stock += lack
 		stock -= seed_
 		days -= _work("sow")
@@ -471,14 +479,18 @@ func _plans_hay(view: Dictionary) -> Array:
 	var lack: int = _hay_need(view) - int(me["stock"]["hay"])
 	if lack <= 0:
 		return []
-	var price: int = _price(view, "hay") * 13 / 10 + 1
-	var cost: int = lack * price
+	var level: int = view["market"]["hay"]["level"]
+	var cost: int = _buy_quote(view, "hay", lack, level)["total"]
 	var spare_money: int = int(me["money"]) - _dues(view)
 	var plans: Array = [_plan("hope_for_hay", [], -cost * (12 if view["season"] == AUTUMN else 30) / 10)]
 	if spare_money >= cost:
 		plans.append(_plan("buy_hay", [_move(view, "buy_good", {"good": "hay", "qty": lack})], -cost, 0, true, 1))
-	elif view["season"] == WINTER and spare_money >= price:
-		plans.append(_plan("buy_some_hay", [_move(view, "buy_good", {"good": "hay", "qty": spare_money / price})], -cost * 2, 0, true, 1))
+	elif view["season"] == WINTER:
+		var some: int = lack - 1
+		while some > 0 and int(_buy_quote(view, "hay", some, level)["total"]) > spare_money:
+			some -= 1
+		if some > 0:
+			plans.append(_plan("buy_some_hay", [_move(view, "buy_good", {"good": "hay", "qty": some})], -cost * 2, 0, true, 1))
 	# Lieber die schlechteste Kuh verkaufen als alle hungern lassen.
 	var worst: Dictionary = {}
 	for cow: Dictionary in me["cows"]:
