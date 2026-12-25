@@ -56,6 +56,27 @@ func next_moves(view: Dictionary) -> Array:
 	return []
 
 
+func to_data() -> Dictionary:
+	return {"round": _round, "stage": _stage, "bought": _bought, "tried": _tried.duplicate(), "chatty": _chatty, "fed_up": _fed_up, "rng": _rng.duplicate()}
+
+
+## Passt etwas nicht, denkt der Computerspieler die Runde einfach neu durch.
+func from_data(saved: Dictionary) -> void:
+	var now: Dictionary = to_data()
+	for key: String in now:
+		if typeof(saved.get(key)) != typeof(now[key]):
+			return
+	if int(saved["stage"]) < 0 or int(saved["stage"]) >= STAGES.size() or not [0, 4].has((saved["rng"] as Array).size()) or (saved["rng"] as Array).any(func(x: Variant) -> bool: return typeof(x) != TYPE_INT):
+		return
+	_round = saved["round"] if (saved["rng"] as Array).size() == 4 else -1
+	_stage = saved["stage"]
+	_bought = saved["bought"]
+	_tried = saved["tried"]
+	_chatty = saved["chatty"]
+	_fed_up = saved["fed_up"]
+	_rng = saved["rng"]
+
+
 func rejected(_move: Dictionary, _reason: String) -> void:
 	_fed_up = true
 	_stage = mini(_stage + 1, STAGES.size() - 1)

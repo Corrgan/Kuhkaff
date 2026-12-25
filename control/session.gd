@@ -4,6 +4,7 @@ extends RefCounted
 const Game := preload("res://core/game.gd")
 const Human := preload("res://control/human.gd")
 const RuleAi := preload("res://control/rule_ai.gd")
+const Canon := preload("res://core/canon.gd")
 
 ## Schutz gegen eine Steuerung, die nie „Zug beenden“ sagt.
 const MAX_MOVES_PER_TURN: int = 400
@@ -59,6 +60,26 @@ func step() -> bool:
 
 func _way_out(farm_id: int) -> Dictionary:
 	return {"farm": farm_id, "type": "end_turn" if (game.state["negotiation"] as Dictionary).is_empty() and (game.state["deal"] as Dictionary).is_empty() else "walk"}
+
+
+## Für Spielstände: Zustand, Protokoll und was sich die Computerspieler innerhalb der Runde gemerkt haben.
+func to_data() -> Dictionary:
+	return {"state": game.state.duplicate(true), "log": log.duplicate(true), "minds": controllers.map(func(c: RefCounted) -> Dictionary: return c.to_data())}
+
+
+## Liefert {ok, reason, session}.
+static func from_data(epoch: Dictionary, saved: Dictionary) -> Dictionary:
+	if typeof(saved.get("state")) != TYPE_DICTIONARY or typeof(saved.get("log")) != TYPE_ARRAY or typeof(saved.get("minds")) != TYPE_ARRAY:
+		return {"ok": false, "reason": "save_broken", "session": null}
+	var loaded: Dictionary = Game.from_json(epoch, Canon.to_text(saved["state"]))
+	if not loaded["ok"]:
+		return {"ok": false, "reason": loaded["reason"], "session": null}
+	var session: RefCounted = for_game(loaded["game"])
+	session.log = saved["log"]
+	for i: int in mini(session.controllers.size(), (saved["minds"] as Array).size()):
+		if typeof(saved["minds"][i]) == TYPE_DICTIONARY:
+			session.controllers[i].from_data(saved["minds"][i])
+	return {"ok": true, "reason": "", "session": session}
 
 
 func run_to_end() -> void:

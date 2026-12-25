@@ -279,12 +279,14 @@ static func _herd(data: Dictionary, state: Dictionary, i: int, farm: Dictionary,
 	var milk_kg: int = 0
 	var keep: Array = []
 	var born: Array = []
+	var fed: int = 0
 	for cow: Dictionary in farm["cows"]:
 		var adult: bool = Cows.is_adult(data, cow)
 		var hungry: bool = false
 		if s == WINTER:
 			var need: int = Cows.hay_need(data, cow, hay_percent)
 			hungry = int(farm["stock"]["hay"]) < need
+			fed += mini(need, farm["stock"]["hay"])
 			farm["stock"]["hay"] -= mini(need, farm["stock"]["hay"])
 		var neglected: bool = adult and not cow["cared"]
 		if adult:
@@ -323,6 +325,8 @@ static func _herd(data: Dictionary, state: Dictionary, i: int, farm: Dictionary,
 		if s == WINTER:
 			cow["calved"] = false
 		keep.append(cow)
+	if fed > 0:
+		tell(state, i, "CLOSE_FED", {"n": fed})
 	farm["cows"] = keep + born
 	farm["stock"]["milk"] += milk_kg / 10
 	if milk_kg >= 10:
@@ -359,6 +363,8 @@ static func _eat(data: Dictionary, state: Dictionary, i: int, farm: Dictionary) 
 		var n: int = mini(need, farm["stock"][good])
 		farm["stock"][good] -= n
 		need -= n
+		if n > 0:
+			tell(state, i, "CLOSE_EATEN", {"good": "GOOD_" + good.to_upper(), "unit": "UNIT_" + good.to_upper(), "n": n})
 	if need <= 0:
 		return
 	var q: Dictionary = Market.quote(data, state, "rye", need, true, data["rules"]["food"]["emergency_percent"])
@@ -483,7 +489,7 @@ static func _give_land(data: Dictionary, state: Dictionary) -> void:
 			farm["fields"].append(new_field(data["rules"]["start"]["soil"]))
 		else:
 			farm["meadows"].append({"mowed": false})
-		tell(state, -1, "CLOSE_LAND", {"farm": farm["name"], "kind": "LAND_" + str(farm["land_bid"]).to_upper()})
+		tell(state, -1, "CLOSE_LAND", {"farm": farm["name"], "kind": "LAND_" + str(farm["land_bid"]).to_upper(), "money": lord["land_price"]})
 
 
 static func new_field(soil: int) -> Dictionary:

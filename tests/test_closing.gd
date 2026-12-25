@@ -177,3 +177,49 @@ func test_prices_recover_and_stay_in_bounds() -> void:
 	m["level"] = 10000
 	var one: int = Market.quote(game.data, game.state, "rye", 10, false, 100)["total"]
 	ok(Market.quote(game.data, game.state, "rye", 100, false, 100)["total"] < one * 10, "Verkaufen drückt den Preis")
+
+
+## Die Bedienung erklärt den Abschluss aus den Meldungen. Also muss jede Änderung bei Geld und Vorräten darin stehen.
+func test_report_explains_every_change() -> void:
+	var minus: Array = ["CLOSE_CORVEE_SKIPPED", "CLOSE_FOOD_BOUGHT", "CLOSE_WAGES", "CLOSE_RENT", "CLOSE_RENT_UNPAID", "CLOSE_LAND"]
+	var plus: Array = ["CLOSE_BULL_CALF", "CLOSE_EMERGENCY_SALE"]
+	var closings: int = 0
+	for start: int in [61, 62]:
+		var session: Session = Session.for_game(new_game(start, 4, "rule"))
+		var game: Game = session.game
+		while not game.is_over():
+			var before: Array = game.state["farms"].duplicate(true)
+			var round_: int = game.state["round"]
+			session.step()
+			if int(game.state["round"]) == round_:
+				continue
+			closings += 1
+			for i: int in before.size():
+				var farm: Dictionary = game.state["farms"][i]
+				if int(farm["bust"]) != int(before[i]["bust"]):
+					continue
+				var money: int = before[i]["money"]
+				var stock: Dictionary = before[i]["stock"].duplicate()
+				for e: Dictionary in game.state["report"]:
+					var args: Dictionary = e["args"]
+					if int(e["to"]) != i and not (e["key"] == "CLOSE_LAND" and args["farm"] == farm["name"]):
+						continue
+					if minus.has(e["key"]):
+						money -= int(args["money"])
+					elif plus.has(e["key"]):
+						money += int(args["money"])
+					var good: String = str(args.get("good", "")).trim_prefix("GOOD_").to_lower()
+					match e["key"]:
+						"CLOSE_SPOIL", "CLOSE_EATEN", "CLOSE_EMERGENCY_SALE":
+							stock[good] -= int(args["n"])
+						"CLOSE_HARVEST":
+							stock[good] += int(args["n"]) - int(args["tithe"])
+						"CLOSE_HAY":
+							stock["hay"] += int(args["n"])
+						"CLOSE_FED":
+							stock["hay"] -= int(args["n"])
+						"CLOSE_MILK":
+							stock["milk"] += int(args["n"])
+				same(farm["money"], money, "Geld von Hof %d, Runde %d" % [i, round_ + 1])
+				same(farm["stock"], stock, "Vorräte von Hof %d, Runde %d" % [i, round_ + 1])
+	ok(closings > 60, "zu wenige Abschlüsse")

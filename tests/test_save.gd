@@ -54,3 +54,29 @@ func test_refuses_broken_saves() -> void:
 	var other: Dictionary = epoch()
 	other["rules"]["start"]["money"] = 9999
 	same(Game.from_json(other, text)["reason"], "save_other_data", "andere Daten")
+
+
+## Die Bedienung speichert mitten in der Runde. Danach müssen auch die Computerspieler weitermachen, als wäre nichts gewesen.
+func test_session_goes_on_the_same() -> void:
+	for stop: int in [137, 612, 1203]:
+		var session: Session = Session.for_game(new_game(17, 5, "rule"))
+		for i: int in stop:
+			session.step()
+		var text: String = JSON.stringify(session.to_data())
+		var got: Dictionary = Session.from_data(session.game.data, Canon.parse(text)["value"])
+		ok(got["ok"], "lädt nicht: " + got["reason"])
+		session.run_to_end()
+		got["session"].run_to_end()
+		same(got["session"].game.state_hash(), session.game.state_hash(), "nach Schritt %d" % stop)
+		same(got["session"].log.size(), session.log.size(), "Protokoll")
+
+
+func test_session_refuses_junk() -> void:
+	var data: Dictionary = epoch()
+	same(Session.from_data(data, {})["reason"], "save_broken", "leer")
+	var saved: Dictionary = Session.for_game(new_game(17, 4, "rule")).to_data()
+	saved["minds"] = [{"round": "x"}, 5, {"stage": 99}, null]
+	var got: Dictionary = Session.from_data(data, saved)
+	ok(got["ok"], "Unsinn im Gedächtnis ist kein Grund zum Abbruch")
+	got["session"].run_to_end()
+	ok(got["session"].game.is_over(), "läuft durch")

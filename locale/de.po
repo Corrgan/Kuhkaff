@@ -406,7 +406,7 @@ msgid "CLOSE_FARM_LOST"
 msgstr "{farm} fällt an den Lehnsherrn. Die Nachbarn haben es immer gesagt."
 
 msgid "CLOSE_LAND"
-msgstr "{farm} bekommt vom Lehnsherrn {kind}."
+msgstr "{farm} bekommt vom Lehnsherrn {kind}, für {money}."
 
 msgid "REASON_MOVE_SHAPE"
 msgstr "Dieser Zug ist unvollständig oder verdreht."
@@ -722,3 +722,9 @@ msgstr "Du hast genug geguckt. Der Nachbar guckt schon zurück."
 
 msgid "REASON_ONLY_BUYER"
 msgstr "Über die eigene Kuh meckert man nicht."
+
+msgid "CLOSE_EATEN"
+msgstr "Gegessen: {n} {unit} {good}."
+
+msgid "CLOSE_FED"
+msgstr "Das Vieh hat {n} Fuder Heu gefressen."
