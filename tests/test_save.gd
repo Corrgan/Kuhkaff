@@ -81,3 +81,23 @@ func test_session_refuses_junk() -> void:
 	ok(got["ok"], "Unsinn im Gedächtnis ist kein Grund zum Abbruch")
 	got["session"].run_to_end()
 	ok(got["session"].game.is_over(), "läuft durch")
+
+
+## Im Stall heißt jede Kuh anders, auch Startkühe und Kälber aus derselben Nacht.
+func test_cow_names_are_unique_on_a_farm() -> void:
+	for start: int in 150:
+		var game: Game = new_game(start, 8)
+		for i: int in 8:
+			_expect_names(game.state["farms"][i]["cows"], "Start %d, Hof %d" % [start, i])
+		var farm: Dictionary = game.state["farms"][0]
+		var born: Array = []
+		for k: int in 8:
+			born.append(Cows.newborn(game.data, game.state, farm["cows"][0], farm["cows"] + born))
+		_expect_names(farm["cows"] + born, "Start %d, Kälber" % start)
+
+
+func _expect_names(cows: Array, where: String) -> void:
+	var names: Dictionary = {}
+	for cow: Dictionary in cows:
+		names[cow["name"]] = true
+	same(names.size(), cows.size(), "%s: doppelter Name" % where)

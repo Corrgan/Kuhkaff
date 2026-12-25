@@ -47,6 +47,21 @@ func test_broken_values_are_named() -> void:
 	raw["goods"].remove_at(3)
 	_expect(raw, "DATA_ERR_NEEDED", "goods")
 	raw = _raw()
+	raw["tools"][1]["work"] = "melken"
+	_expect(raw, "DATA_ERR_LINK", "tools[1].work")
+	raw = _raw()
+	raw["buildings"][0]["levels"][0]["effects"][0]["on"] = "laune"
+	_expect(raw, "DATA_ERR_LINK", "buildings[0].levels")
+	raw = _raw()
+	raw["buildings"][3]["levels"][0]["days"] = "drei"
+	_expect(raw, "DATA_ERR_INT", "buildings[3].levels[0].days")
+	raw = _raw()
+	raw["contracts"][3]["due"] = [0, 1]
+	_expect(raw, "DATA_ERR_DUE", "contracts[3].due")
+	raw = _raw()
+	raw["characters"][0]["wish"]["pferd"] = 5
+	_expect(raw, "DATA_ERR_LINK", "characters[0].wish")
+	raw = _raw()
 	raw["breeds"] = {}
 	_expect(raw, "DATA_ERR_LIST", "breeds")
 
@@ -110,11 +125,11 @@ func test_every_text_exists() -> void:
 	for file: String in sources:
 		for hit: RegExMatch in upper.search_all(sources[file]):
 			keys[hit.get_string(1)] = file
-		if file in ["core/game.gd", "core/trade.gd"]:
+		if file in ["core/game.gd", "core/trade.gd", "core/smith.gd", "core/carpenter.gd", "core/office.gd"]:
 			for hit: RegExMatch in reasons.search_all(sources[file]):
 				keys["REASON_" + hit.get_string(1).to_upper()] = file
 	var data: Dictionary = epoch()
-	for pair: Array in [["GOOD_", "goods"], ["CROP_", "crops"], ["BREED_", "breeds"], ["QUIRK_", "quirks"], ["TRADER_", "traders"], ["CHARACTER_", "characters"], ["WEATHER_", "weather_by_id"]]:
+	for pair: Array in [["GOOD_", "goods"], ["CROP_", "crops"], ["BREED_", "breeds"], ["QUIRK_", "quirks"], ["TRADER_", "traders"], ["CHARACTER_", "characters"], ["WEATHER_", "weather_by_id"], ["TOOL_", "tools"], ["BUILDING_", "buildings"], ["CONDITION_", "conditions"]]:
 		for id: String in data[pair[1]]:
 			keys[pair[0] + id.to_upper()] = pair[1]
 			if pair[1] == "quirks":
@@ -124,6 +139,9 @@ func test_every_text_exists() -> void:
 			keys[color] = "breeds"
 	for good: String in data["rules"]["start"]["stock"]:
 		keys["UNIT_" + good.to_upper()] = "goods"
+	for tool: Dictionary in data["tools"].values():
+		for part: String in ["DAYS", "BATCH"]:
+			keys["EFFECT_%s_%s" % [part, str(tool["work"]).to_upper()]] = "tools"
 	for goal: String in Game.GOALS:
 		keys["GOAL_" + goal.to_upper()] = "Ziele"
 	for aspect: String in Cows.ASPECTS:

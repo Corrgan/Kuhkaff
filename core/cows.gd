@@ -45,12 +45,13 @@ static func value(data: Dictionary, cow: Dictionary, level: int) -> int:
 	return maxi(12, total * level / 10000)
 
 
-static func generate(data: Dictionary, state: Dictionary, age_lo: int, age_hi: int, quirk_load: int) -> Dictionary:
+## stable: Kühe desselben Hofs, die noch nicht im Zustand stehen, damit der Name dort nicht zweimal vorkommt.
+static func generate(data: Dictionary, state: Dictionary, age_lo: int, age_hi: int, quirk_load: int, stable: Array = []) -> Dictionary:
 	var r: Array = state["rng"]
 	var breed: Dictionary = data["breeds"][Rng.pick_weighted(r, data["breed_list"])["id"]]
 	var cow: Dictionary = {
 		"id": state["next_id"],
-		"name": _free_name(data, state),
+		"name": _free_name(data, state, stable),
 		"color": Rng.pick(r, breed["colors"]),
 		"breed": breed["id"],
 		"age": Rng.between(r, age_lo, age_hi),
@@ -70,25 +71,29 @@ static func generate(data: Dictionary, state: Dictionary, age_lo: int, age_hi: i
 	return cow
 
 
-## Gleiche Namen verwirren. Ist alles vergeben, bleibt es beim zuletzt gezogenen.
-static func _free_name(data: Dictionary, state: Dictionary) -> String:
+## Gleiche Namen verwirren. Sind im Dorf alle vergeben, soll der Name wenigstens in diesem Stall neu sein.
+static func _free_name(data: Dictionary, state: Dictionary, stable: Array) -> String:
 	var used: Dictionary = {}
+	var here: Dictionary = {}
+	for cow: Dictionary in stable:
+		used[cow["name"]] = true
+		here[cow["name"]] = true
 	for farm: Dictionary in state["farms"]:
 		for cow: Dictionary in farm["cows"]:
 			used[cow["name"]] = true
 	for offer: Dictionary in state["offers"]:
 		used[offer["cow"]["name"]] = true
-	var name: String = ""
-	for i: int in 8:
-		name = Rng.pick(state["rng"], data["names"]["cows"])
-		if not used.has(name):
-			break
-	return name
+	var names: Array = data["names"]["cows"]
+	for taken: Dictionary in [used, here]:
+		var free: Array = names.filter(func(n: String) -> bool: return not taken.has(n))
+		if not free.is_empty():
+			return Rng.pick(state["rng"], free)
+	return Rng.pick(state["rng"], names)
 
 
-static func newborn(data: Dictionary, state: Dictionary, mother: Dictionary) -> Dictionary:
+static func newborn(data: Dictionary, state: Dictionary, mother: Dictionary, stable: Array) -> Dictionary:
 	var r: Array = state["rng"]
-	var calf: Dictionary = generate(data, state, 0, 0, data["rules"]["cow"]["calf_quirk_percent"])
+	var calf: Dictionary = generate(data, state, 0, 0, data["rules"]["cow"]["calf_quirk_percent"], stable)
 	var breed: Dictionary = data["breeds"][mother["breed"]]
 	calf["breed"] = mother["breed"]
 	calf["color"] = mother["color"] if Rng.chance(r, 70) else Rng.pick(r, breed["colors"])

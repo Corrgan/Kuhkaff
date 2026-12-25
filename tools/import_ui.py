@@ -54,6 +54,12 @@ q 4 .#### #...# #...# #...# #...# .#### ....# ....#
 … 9 #..#..#
 """
 
+# In der kleinen Schrift fehlt der Pfeil, mit dem Werkzeug und Gebäude „vorher → nachher“ nennen.
+MORE_TEXT = r"""
+→ 6 ....#.. .....#. ####### .....#. ....#..
+− 8 #####
+"""
+
 table = {}
 
 
@@ -235,7 +241,7 @@ def main():
     symbols()
     portraits()
     cowshed()
-    letters("schrift_klein", schrift.TEXT, 2)
+    letters("schrift_klein", schrift.TEXT | schrift._lies(MORE_TEXT, 16, 0), 2)
     letters("schrift_gross", schrift.TITEL | schrift._lies(MORE_TITLE, 13, 1), 1)
     with open(os.path.join(ROOT, "assets/graphics_oberflaeche.json"), "w", encoding="utf-8") as f:
         f.write("{\n" + ",\n".join("%s: %s" % (json.dumps(k), json.dumps(v, ensure_ascii=False)) for k, v in table.items()) + "\n}\n")

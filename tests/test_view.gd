@@ -20,9 +20,14 @@ func _scramble_secrets(state: Dictionary) -> void:
 		other["stock"]["rye"] = 555
 		other["memory"][2] = -50
 		other["bids"] = [1]
+		other["tools"] = ["scythe"]
+		other["stats"]["contracts_done"] = 99
 		other["lies"] = [{"farm": 0, "cow": "X", "quirk": "kicker"}]
 		for cow: Dictionary in other["cows"]:
 			_scramble_cow(r, cow)
+	for farm: Dictionary in state["farms"]:
+		for b: Dictionary in farm["buildings"].values():
+			b["wear"] = 1
 	for t: Dictionary in state["traders"]:
 		for i: int in range(1, (t["memory"] as Array).size()):
 			t["memory"][i] = -90
@@ -83,7 +88,7 @@ func _poison(v: Variant) -> void:
 func test_no_secret_words() -> void:
 	var game: Game = new_game(8)
 	var text: String = Canon.to_text(game.view(0))
-	for word: String in ["\"floor\"", "\"rng\"", "\"shock\"", "\"memory\"", "\"lies\"", "\"growth\"", "\"sales\""]:
+	for word: String in ["\"floor\"", "\"rng\"", "\"shock\"", "\"memory\"", "\"lies\"", "\"growth\"", "\"sales\"", "\"wear\"", "\"taker\""]:
 		ok(not text.contains(word), "Sicht enthält " + word)
 	ok(not game.view(1)["farms"][0].has("money"), "fremdes Geld")
 	same(game.view(0)["harvest_grade"], -1, "Ernte schon im Frühling bekannt")

@@ -27,7 +27,7 @@ func test_all_plans_are_valid() -> void:
 						ok(got["ok"], "Plan %s: %s abgelehnt mit %s" % [plan["id"], move, got["reason"]])
 			session.step()
 		same(session.rejections, [], "Kern lehnt Züge der Computerspieler ab")
-	for id: String in ["corvee_work", "corvee_pay", "harvest_helped", "harvest_alone", "sow_rest", "sow_full", "sell_all", "hold_grain", "look", "bid", "buy", "list_cow", "unlist_cow", "sell_market", "ask_land", "manure"]:
+	for id: String in ["corvee_work", "corvee_pay", "harvest_helped", "harvest_alone", "sow_rest", "sow_full", "sell_all", "hold_grain", "look", "bid", "buy", "list_cow", "unlist_cow", "sell_market", "ask_land", "manure", "buy_tool", "build", "repair", "take_deliver", "bet", "hunt_cow", "deliver", "deliver_part"]:
 		ok(tried.has(id), "Plan kam nie vor: " + id)
 
 
@@ -73,7 +73,8 @@ func test_hay_plan_is_affordable() -> void:
 ## Die Charaktere müssen sich im Verhalten unterscheiden, nicht nur im Namen.
 func test_characters_differ() -> void:
 	var sums: Dictionary = {}
-	for start: int in range(50, 62):
+	# Mit nur zwölf Partien entscheidet beim Handeln in jedem vierten Fall der Zufall.
+	for start: int in range(50, 98):
 		var session: Session = Session.for_game(new_game(start, 4, "rule"))
 		session.run_to_end()
 		for farm: Dictionary in session.game.state["farms"]:
@@ -103,6 +104,24 @@ func test_superstition_shows() -> void:
 					others += 1
 	ok(others > 0, "es gab gar keine schwarzen Kühe zu kaufen")
 	same(black, 0, "Der Abergläubische kauft keine schwarze Kuh")
+
+
+## Schmied, Zimmerei und Kontor: Jeder geht anders damit um.
+func test_characters_differ_in_town() -> void:
+	var sums: Dictionary = {}
+	for start: int in range(50, 62):
+		var session: Session = Session.for_game(new_game(start, 4, "rule"))
+		session.run_to_end()
+		for move: Dictionary in session.log:
+			var s: Dictionary = sums.get_or_add(session.game.state["farms"][move["farm"]]["character"], {"house": 0, "repairs": 0, "buys": 0, "taken": 0})
+			s["house"] += 1 if move.get("building", "") == "house" else 0
+			s["repairs"] += (move["buildings"] as Array).size() if move["type"] == "repair" else 0
+			s["buys"] += 1 if move["type"] == "buy_tool" else 0
+			s["taken"] += 1 if move["type"] == "take_contract" else 0
+	for who: String in sums:
+		ok(sums[who]["buys"] > 0 and sums[who]["taken"] > 0 and sums[who]["repairs"] > 0, "%s geht nie ins Dorf: %s" % [who, sums[who]])
+	ok(sums["zocker"]["house"] > 0 and sums["geizhals"]["house"] == 0, "Der Zocker zeigt, was er hat, der Geizhals nicht: %s" % [sums])
+	ok(sums["geizhals"]["repairs"] > sums["zocker"]["repairs"], "Der Geizhals flickt früh, der Zocker spät: %s" % [sums])
 
 
 func test_human_waits() -> void:

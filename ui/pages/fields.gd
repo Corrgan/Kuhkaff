@@ -79,22 +79,30 @@ static func _open(ui: Object, moves: Array) -> Array:
 	return moves.filter(func(m: Dictionary) -> bool: return not ui.key_for(m) in ["already_done", "field_taken", "field_empty"])
 
 
+## Arbeitstage für so viele Felder oder Wiesen. Mit Werkzeug reicht ein Arbeitsgang für mehrere, und ein angefangener geht noch umsonst weiter.
+static func _cost(v: Dictionary, kind: String, n: int) -> int:
+	var w: Dictionary = v["me"]["work"][kind]
+	if int(w["next"]) == 0:
+		n -= 1
+	return ceili(maxi(0, n) / float(w["batch"])) * int(w["days"])
+
+
 static func _work_all(ui: Object, v: Dictionary) -> Dictionary:
 	var kind: String = "harvest" if int(v["season"]) == 1 else "sow"
 	var moves: Array = _open(ui, range(v["me"]["fields"].size()).map(func(i: int) -> Dictionary: return _work(ui, v, i)))
-	return Places.bulk(ui, "work_all", "ui_sichel" if kind == "harvest" else "ui_acker", _work_label(ui, v, true), moves, int(ui.data["rules"]["work"][kind]) * moves.size(), Texts.say("UI_BULK_HINT"))
+	return Places.bulk(ui, "work_all", "ui_sichel" if kind == "harvest" else "ui_acker", _work_label(ui, v, true), moves, _cost(v, kind, moves.size()), Texts.say("UI_BULK_HINT"))
 
 
 static func _mow_all(ui: Object, v: Dictionary) -> Dictionary:
 	var moves: Array = _open(ui, range(v["me"]["meadows"].size()).map(func(i: int) -> Dictionary: return {"type": "mow", "meadow": i}))
-	return Places.bulk(ui, "mow_all", "ui_fron", Texts.say("UI_ALL_MOW"), moves, int(ui.data["rules"]["work"]["mow"]) * moves.size(), Texts.say("UI_BULK_HINT"))
+	return Places.bulk(ui, "mow_all", "ui_fron", Texts.say("UI_ALL_MOW"), moves, _cost(v, "mow", moves.size()), Texts.say("UI_BULK_HINT"))
 
 
 static func _manure_all(ui: Object, v: Dictionary) -> Dictionary:
 	var moves: Array = _open(ui, range(v["me"]["fields"].size()).map(func(i: int) -> Dictionary: return {"type": "manure", "field": i}))
 	# So weit der Mist reicht. Was darüber hinausgeht, gehört auch nicht in den Preis.
 	moves = moves.slice(0, maxi(1, int(v["me"]["manure"]) / int(ui.data["rules"]["field"]["manure_per_field"])))
-	return Places.bulk(ui, "manure_all", "ui_mist", Texts.say("UI_ALL_MANURE"), moves, int(ui.data["rules"]["work"]["manure"]) * moves.size(), Texts.say("UI_BULK_HINT"))
+	return Places.bulk(ui, "manure_all", "ui_mist", Texts.say("UI_ALL_MANURE"), moves, _cost(v, "manure", moves.size()), Texts.say("UI_BULK_HINT"))
 
 
 static func tiles(ui: Object, v: Dictionary, list: String) -> Dictionary:
@@ -111,23 +119,22 @@ static func _field_tiles(ui: Object, v: Dictionary, manure: bool) -> Dictionary:
 			"badge": not manure and int(v["season"]) == 1 and field["crop"] != "" and not field["harvested"],
 			"rows": [["", _state(field)], ["ui_haken" if field["manured"] else "", Texts.say("UI_SOIL", {"soil": field["soil"]})]],
 			"details": [Texts.say("UI_FIELD_TITLE", {"n": i + 1, "state": _state(field)}) + ". " + Texts.say("UI_FIELD_SOIL", {"soil": field["soil"]}) + (", " + Texts.say("UI_FIELD_MANURED") if field["manured"] else "") + ".", _field_hint(ui.data, v, field, move)],
-			"act": Places.option("do", "", Texts.say("UI_MANURE") if manure else _work_label(ui, v, false), {"moves": [move]}, {"days": ui.data["rules"]["work"][move["type"]]})}))
+			"act": Places.option("do", "", Texts.say("UI_MANURE") if manure else _work_label(ui, v, false), {"moves": [move]}, {"days": v["me"]["work"][move["type"]]["next"]})}))
 	return out
 
 
 static func _field_hint(data: Dictionary, v: Dictionary, field: Dictionary, move: Dictionary) -> String:
-	var work: Dictionary = data["rules"]["work"]
 	match move["type"]:
 		"manure":
 			var rules: Dictionary = data["rules"]["field"]
-			return Texts.say("UI_MANURE_HINT", {"days": work["manure"], "n": rules["manure_per_field"], "have": v["me"]["manure"], "gain": rules["manure_gain"], "soil": field["soil"]})
+			return Texts.say("UI_MANURE_HINT", {"days": v["me"]["work"]["manure"]["days"], "n": rules["manure_per_field"], "have": v["me"]["manure"], "gain": rules["manure_gain"], "soil": field["soil"]})
 		"harvest":
 			if field["crop"] == "" or field["harvested"]:
 				return ""
-			return Texts.say("UI_HARVEST_HINT", {"days": work["harvest"], "n": Words.yields(data, field["crop"], field["soil"])[v["harvest_grade"]], "good": "CROP_" + str(field["crop"]).to_upper()})
+			return Texts.say("UI_HARVEST_HINT", {"days": v["me"]["work"]["harvest"]["days"], "n": Words.yields(data, field["crop"], field["soil"])[v["harvest_grade"]], "good": "CROP_" + str(field["crop"]).to_upper()})
 	var c: Dictionary = data["crops"][move["crop"]]
 	var y: Array = Words.yields(data, move["crop"], field["soil"])
-	return Texts.say("UI_SOW_HINT", {"days": work["sow"], "seed": c["seed"], "good": "GOOD_" + str(c["good"]).to_upper(), "low": y[0], "mid": y[1], "high": y[2]})
+	return Texts.say("UI_SOW_HINT", {"days": v["me"]["work"]["sow"]["days"], "seed": c["seed"], "good": "GOOD_" + str(c["good"]).to_upper(), "low": y[0], "mid": y[1], "high": y[2]})
 
 
 static func _meadow_tiles(ui: Object, v: Dictionary) -> Dictionary:
@@ -138,8 +145,8 @@ static func _meadow_tiles(ui: Object, v: Dictionary) -> Dictionary:
 		var mowed: bool = v["me"]["meadows"][i]["mowed"]
 		var move: Dictionary = {"type": "mow", "meadow": i}
 		out["tiles"].append(Places.tile(str(i), Texts.say("UI_MEADOW_TITLE", {"n": i + 1}), "plain", {"art": Map.meadow_art(v["me"]["meadows"][i], v["season"]), "reason": ui.reason_for(move),
-			"badge": int(v["season"]) == 1 and not mowed, "rows": [["", Texts.say("UI_MEADOW_DONE" if mowed else "UI_MEADOW_OPEN")]], "details": [Texts.say("UI_MOW_HINT", {"days": rules["work"]["mow"], "n": hay})],
-			"act": Places.option("do", "", Texts.say("UI_MOW"), {"moves": [move]}, {"days": rules["work"]["mow"]})}))
+			"badge": int(v["season"]) == 1 and not mowed, "rows": [["", Texts.say("UI_MEADOW_DONE" if mowed else "UI_MEADOW_OPEN")]], "details": [Texts.say("UI_MOW_HINT", {"days": v["me"]["work"]["mow"]["days"], "n": hay})],
+			"act": Places.option("do", "", Texts.say("UI_MOW"), {"moves": [move]}, {"days": v["me"]["work"]["mow"]["next"]})}))
 	return out
 
 

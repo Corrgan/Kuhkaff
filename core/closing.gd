@@ -6,6 +6,9 @@ const Cows := preload("res://core/cows.gd")
 const Market := preload("res://core/market.gd")
 const Trade := preload("res://core/trade.gd")
 const Bailiff := preload("res://core/bailiff.gd")
+const Smith := preload("res://core/smith.gd")
+const Carpenter := preload("res://core/carpenter.gd")
+const Office := preload("res://core/office.gd")
 
 const SPRING: int = 0
 const SUMMER: int = 1
@@ -50,6 +53,9 @@ static func wealth(data: Dictionary, state: Dictionary, farm: Dictionary) -> int
 	if not farm["alive"]:
 		return 0
 	var sum: int = farm["money"]
+	for i: int in (state["farms"] as Array).size():
+		if is_same(state["farms"][i], farm):
+			sum += Office.deposit(state, i)
 	for good: String in farm["stock"]:
 		sum += int(farm["stock"][good]) * int(data["goods"][good]["base"]) * int(data["rules"]["score"]["stock_percent"]) / 100
 	for cow: Dictionary in farm["cows"]:
@@ -112,6 +118,7 @@ static func start_round(data: Dictionary, state: Dictionary) -> void:
 		var farm: Dictionary = state["farms"][i]
 		farm["days"] = int(farm["people"]) * int(labor["days_per_person"]) + int(farm["hands"]) * int(labor["hand_days"])
 		farm["laborers"] = 0
+		farm["work_left"] = Smith.no_work_left()
 		farm["land_bid"] = ""
 		farm["bids"] = []
 		farm["blocked"] = []
@@ -125,6 +132,7 @@ static func start_round(data: Dictionary, state: Dictionary) -> void:
 				cow["sale"]["seen"] = Trade.empty_seen(state)
 	_set_order(state)
 	_set_traders(data, state)
+	Office.hang_out(data, state, s)
 
 
 static func _set_order(state: Dictionary) -> void:
@@ -174,6 +182,7 @@ static func close_round(data: Dictionary, state: Dictionary) -> void:
 	state["offers"] = []
 	if s == SUMMER:
 		tell(state, -1, "NEWS_HARVEST_%d" % int(state["harvest_grade"]))
+	state["report"].append_array(Office.close(data, state))
 	for i: int in state["order"]:
 		var farm: Dictionary = state["farms"][i]
 		_spoil(data, state, i, farm)
@@ -186,6 +195,9 @@ static func close_round(data: Dictionary, state: Dictionary) -> void:
 		_lies(data, state, i, farm)
 		_drift(state, i, farm)
 		_insolvency(data, state, i, farm)
+		if farm["alive"]:
+			for e: Dictionary in Carpenter.close(data, state, farm, s):
+				tell(state, i, e["key"], e["args"])
 	if s == WINTER:
 		_give_land(data, state)
 	_rumour(data, state)
@@ -198,7 +210,7 @@ static func _spoil(data: Dictionary, state: Dictionary, i: int, farm: Dictionary
 	for good: String in data["goods_list"]:
 		if not farm["stock"].has(good):
 			continue
-		var lost: int = int(farm["stock"][good]) * int(data["goods"][good]["spoil_percent"]) / 100
+		var lost: int = int(farm["stock"][good]) * Carpenter.spoil_permille(data, farm, good) / 1000
 		if lost > 0:
 			farm["stock"][good] -= lost
 			tell(state, i, "CLOSE_SPOIL", {"good": "GOOD_" + good.to_upper(), "unit": "UNIT_" + good.to_upper(), "n": lost})
@@ -237,6 +249,7 @@ static func _harvest(data: Dictionary, state: Dictionary, i: int, farm: Dictiona
 		field["harvested"] = false
 		field["manured"] = false
 	for good: String in got:
+		got[good] = int(got[good]) * Carpenter.percent(data, farm, "harvest") / 100
 		var tithe: int = int(got[good]) / int(data["rules"]["lord"]["tithe_divisor"])
 		farm["stock"][good] += int(got[good]) - tithe
 		tell(state, i, "CLOSE_HARVEST", {"good": "GOOD_" + good.to_upper(), "n": got[good], "tithe": tithe})
@@ -260,6 +273,7 @@ static func _herd(data: Dictionary, state: Dictionary, i: int, farm: Dictionary,
 	var keep: Array = []
 	var born: Array = []
 	var fed: int = 0
+	var ill_percent: int = int(c["health"]["ill_percent"]) * Carpenter.percent(data, farm, "ill") / 100
 	for cow: Dictionary in farm["cows"]:
 		var adult: bool = Cows.is_adult(data, cow)
 		var hungry: bool = false
@@ -276,7 +290,7 @@ static func _herd(data: Dictionary, state: Dictionary, i: int, farm: Dictionary,
 			if not cow["calved"] and int(cow["age"]) / 4 <= int(c["calving_max_years"]) and int(cow["health"]) >= int(c["calving_min_health"]) and Rng.chance(r, c["calving_percent"][s]):
 				cow["calved"] = true
 				if Rng.chance(r, 50):
-					var calf: Dictionary = Cows.newborn(data, state, cow)
+					var calf: Dictionary = Cows.newborn(data, state, cow, farm["cows"] + born)
 					born.append(calf)
 					tell(state, i, "CLOSE_CALF", {"cow": cow["name"], "calf": calf["name"]})
 				else:
@@ -284,7 +298,7 @@ static func _herd(data: Dictionary, state: Dictionary, i: int, farm: Dictionary,
 					tell(state, i, "CLOSE_BULL_CALF", {"cow": cow["name"], "money": c["bull_calf_price"]})
 		else:
 			cow["weight"] += (int(c["adult_weight"]) - int(c["calf_weight"])) / int(c["adult_age"])
-		_health(data, state, cow, hungry, neglected)
+		_health(data, state, cow, hungry, neglected, ill_percent)
 		if hungry:
 			tell(state, i, "CLOSE_HUNGRY", {"cow": cow["name"]})
 		if not cow["revealed"]:
@@ -308,19 +322,20 @@ static func _herd(data: Dictionary, state: Dictionary, i: int, farm: Dictionary,
 	if fed > 0:
 		tell(state, i, "CLOSE_FED", {"n": fed})
 	farm["cows"] = keep + born
+	milk_kg = milk_kg * Carpenter.milk_percent(data, farm) / 100
 	farm["stock"]["milk"] += milk_kg / 10
 	if milk_kg >= 10:
 		tell(state, i, "CLOSE_MILK", {"n": milk_kg / 10})
 
 
-static func _health(data: Dictionary, state: Dictionary, cow: Dictionary, hungry: bool, neglected: bool) -> void:
+static func _health(data: Dictionary, state: Dictionary, cow: Dictionary, hungry: bool, neglected: bool, ill_percent: int) -> void:
 	var h: Dictionary = data["rules"]["cow"]["health"]
 	var change: int = int(h["cared"])
 	if neglected:
 		change = -int(h["neglected"])
 	if hungry:
 		change -= int(h["hungry"])
-	if Rng.chance(state["rng"], h["ill_percent"]):
+	if Rng.chance(state["rng"], ill_percent):
 		change -= int(h["ill"])
 	cow["health"] = clampi(int(cow["health"]) + change, 0, Cows.health_cap(data, cow["age"]))
 
@@ -411,6 +426,7 @@ static func _drift(state: Dictionary, i: int, farm: Dictionary) -> void:
 static func _insolvency(data: Dictionary, state: Dictionary, i: int, farm: Dictionary) -> void:
 	if int(farm["money"]) >= 0:
 		return
+	state["report"].append_array(Office.pull_when_broke(state, i))
 	var b: Dictionary = data["rules"]["bankruptcy"]
 	for good: String in ["milk", "hay", "oats", "rye"]:
 		var n: int = farm["stock"][good]
@@ -443,6 +459,7 @@ static func _insolvency(data: Dictionary, state: Dictionary, i: int, farm: Dicti
 		farm["money"] = 0
 		farm["cows"] = []
 		tell(state, -1, "CLOSE_FARM_LOST", {"farm": farm["name"]})
+		state["report"].append_array(Office.leave(data, state, i))
 
 
 ## Neues Land geht nach Gunst. Der Zufallsanteil verhindert, dass ein Punkt Gunst alles entscheidet.

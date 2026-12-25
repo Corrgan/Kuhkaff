@@ -194,12 +194,13 @@ func _herd() -> void:
 	var worst: int = me()["cows"].map(func(c: Dictionary) -> int: return c["health"]).min()
 	var chosen: Dictionary = me()["cows"].filter(func(c: Dictionary) -> bool: return str(c["id"]) == yard().tile_id())[0]
 	same(chosen["health"], worst, "schlechteste Gesundheit vorgewählt")
+	var herd: int = me()["cows"].size()
 	await hand.command("a")
 	same(yard().mode, "ask", "Rückfrage")
 	same(moves().size(), 1, "noch nicht verkauft")
 	var asked: int = hand.presses
 	await hand.command("b")
-	same([yard().mode, moves().size(), me()["cows"].size()], ["tiles", 1, 4], "Abbruch verkauft nichts")
+	same([yard().mode, moves().size(), me()["cows"].size()], ["tiles", 1, herd], "Abbruch verkauft nichts")
 	felt(0, "Rückfrage und Abbruch")
 	from += hand.presses - asked + 1
 	await hand.command("a")
