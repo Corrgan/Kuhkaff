@@ -191,7 +191,13 @@ Beim Laden wird alles gegen `core/schema.gd` geprüft. Skripte, `.tres` und `.pc
 
 `assets/graphics.json` ordnet jedem Namen seine Dateien in `assets/art/` zu. Größe, Fußpunkt, Vergrößerung und Bewegungen stehen dort
 und nicht im Programm. Wer ein PNG ersetzt, ändert nur diesen Eintrag. Die Felder erklärt der Kopf von `ui/art.gd`.
-`assets/map.json` legt fest, was wo auf der Karte steht; `things` darf beliebig lang werden.
+`assets/map.json` legt fest, was wo auf der Karte steht; `things` darf beliebig lang werden, `in` begrenzt etwas auf Jahreszeiten (0 bis 3).
+
+Häuser, Pflanzen, Tiere, Boden und Wetter kommen aus den Bausteinen der Zeichner. `python3 tools/import_art.py <Ordner>` holt alles, was
+die Karte nennt, nach `assets/art/lehnszeit/` und schreibt `assets/graphics_lehnszeit.json` neu. Beides nicht von Hand ändern. Wege und Wasser
+stehen in `land` als Rasterpunkte (x = 16 · (i − j), y = 8 · (i + j)). Das Werkzeug bricht ab, wenn ein Weg am Wasser liegt, ein Feld
+den Weg berührt oder ein Bild nicht zu seinen Maßen passt.
+
 Filme wie der Besuch des Vogts sind Bilderbögen (`vogt_*`): Bilder nebeneinander, `columns` je Zeile, `count` insgesamt. Dort steht auch,
 wann wer spricht (`says`) und wann welcher Betrag aufsteigt (`pays`).
 Das Karo des Vogts bleibt am Bildschirm stehen. Im Bild steht dafür nur Merkfarbe, das Muster zeichnet `ui/plaid.gdshader` nach dem

@@ -1,8 +1,11 @@
 extends RefCounted
-## Bilder und Schriften über Namen. Was zu einem Namen gehört, steht nur in assets/graphics.json:
+## Bilder und Schriften über Namen. Was zu einem Namen gehört, steht nur in assets/graphics.json (von Hand) und
+## assets/graphics_lehnszeit.json (schreibt tools/import_art.py):
 ##   files          Einzelbilder        size    Größe eines Bilds      anchor  Fußpunkt im Bild
 ##   scale          ganzzahlige Vergrößerung. Das Spiel zeichnet im Raster 32 × 16, dafür steht hier 1
 ##   moves          Bewegungen: {name: {frames: [Bildnummern], fps}}; ohne Eintrag steht das erste Bild still
+##   parts          bewegte Teile, die am Bild hängen: [{art: Name, at: Lage zum Fußpunkt}]
+##   seasons        statt allem anderen: ein Name je Jahreszeit, null = dann nicht da (siehe look)
 ##   columns, count, at, fps, says   Bilderbogen für Filme: Bilder nebeneinander je Zeile, Anzahl, Platz in der Szene, Takt, Sprechtexte
 ##   pays           bei welchem Bild des Films welcher Posten den Besitzer wechselt; pays_at Startpunkt der Beträge,
 ##                  pays_between linke und rechte Grenze
@@ -13,7 +16,7 @@ extends RefCounted
 ## Gelesen werden die rohen Dateien, damit ein ausgetauschtes PNG ohne Editor sofort gilt.
 
 const FOLDER: String = "res://assets/art"
-const TABLE: String = "res://assets/graphics.json"
+const TABLES: Array[String] = ["res://assets/graphics.json", "res://assets/graphics_lehnszeit.json"]
 const Plaid := preload("res://ui/plaid.gdshader")
 
 static var _table: Dictionary = {}
@@ -23,15 +26,25 @@ static var _fonts: Dictionary = {}
 
 static func table() -> Dictionary:
 	if _table.is_empty():
-		_table = JSON.parse_string(FileAccess.get_file_as_string(TABLE))
+		for file: String in TABLES:
+			_table.merge(JSON.parse_string(FileAccess.get_file_as_string(file)))
 	return _table
 
 
 static func entry(name: String) -> Dictionary:
 	if not table().has(name):
-		push_error("Kein Eintrag in graphics.json: " + name)
-		return table()["feld_brache"]
+		push_error("Kein Eintrag für das Bild: " + name)
+		return table()["hof_0"]
 	return table()[name]
+
+
+## Unter welchem Namen etwas in dieser Jahreszeit aussieht, wie es aussieht. "" = ist dann nicht da.
+static func look(name: String, season: int) -> String:
+	var e: Dictionary = entry(name)
+	if not e.has("seasons"):
+		return name
+	var found: Variant = e["seasons"][season]
+	return "" if found == null else found
 
 
 static func vec(pair: Array) -> Vector2:
@@ -80,7 +93,7 @@ static func frame_at(name: String, move: String, msec: int) -> int:
 	if m.is_empty():
 		return 0
 	var frames: Array = m["frames"]
-	return int(frames[(msec * int(m["fps"]) / 1000) % frames.size()])
+	return int(frames[int(msec * float(m["fps"]) / 1000.0) % frames.size()])
 
 
 static func farmer(shirt: int) -> String:

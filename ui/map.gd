@@ -1,6 +1,6 @@
 extends Control
 ## Dorfkarte hinter der Bedienung. Verschieben: ziehen, WASD, rechter Stick. Zoom nur ganzzahlig (map.json: zoom), damit kein Pixel krumm wird.
-## Was wo steht, kommt aus assets/map.json, wie es aussieht, aus assets/graphics.json.
+## Was wo steht, kommt aus assets/map.json, wie es aussieht, aus den Tabellen in assets/ (siehe art.gd).
 
 const Art := preload("res://ui/art.gd")
 const Look := preload("res://ui/look.gd")
@@ -22,6 +22,11 @@ var _shadows: CanvasGroup
 var _things: Node2D
 var _fields: Node2D
 var _own: Array[Node] = []
+## Boden und alles, was immer da steht. Wechselt nur mit der Jahreszeit.
+var _stock: Array[Node] = []
+var _season: int = -1
+var _sky: Sprite2D
+var _weather: String = ""
 var _moving: Array = []
 ## Stoffe, deren Karo am Bildschirm feststeht.
 var _plaids: Array[ShaderMaterial] = []
@@ -55,8 +60,6 @@ func _ready() -> void:
 	_world = Node2D.new()
 	_world.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_world)
-	var ground: Sprite2D = _sprite(plan["ground"], Vector2.ZERO)
-	_world.add_child(ground)
 	_fields = Node2D.new()
 	_world.add_child(_fields)
 	# Alle Schatten in einer Gruppe, sonst würden sie doppelt dunkel, wo sie sich treffen.
@@ -66,8 +69,14 @@ func _ready() -> void:
 	_things = Node2D.new()
 	_things.y_sort_enabled = true
 	_world.add_child(_things)
-	for t: Dictionary in plan["things"]:
-		_place(t["art"], Art.vec(t["at"]), t.get("role", ""))
+	_sky = Sprite2D.new()
+	_sky.centered = false
+	_sky.region_enabled = true
+	_sky.region_rect = Rect2(Vector2.ZERO, Art.vec(plan["size"]))
+	_sky.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	_sky.visible = false
+	_world.add_child(_sky)
+	_dress(0)
 	if get_window().size.x - (covered.x + covered.z) * _factor() < MIN_WIDE * zoom:
 		zoom /= 2
 	_tip = _panel(Look.PAPER_LIGHT)
@@ -97,7 +106,46 @@ func _sprite(art: String, at: Vector2) -> Sprite2D:
 	return s
 
 
-func _place(art: String, at: Vector2, role: String = "") -> Array[Node]:
+## Stellt Boden, Häuser, Bäume und Tiere für eine Jahreszeit hin.
+func _dress(season: int) -> void:
+	if season == _season:
+		return
+	_season = season
+	_clear(_stock)
+	var ground: Sprite2D = _sprite(Art.look(plan["ground"], season), Vector2.ZERO)
+	_world.add_child(ground)
+	_world.move_child(ground, 0)
+	_stock.append(ground)
+	_stock.append_array(_hang_parts(ground, Art.look(plan["ground"], season)))
+	for t: Dictionary in plan["things"]:
+		if not t.has("in") or (t["in"] as Array).has(float(season)):
+			_stock.append_array(_place(t["art"], Art.vec(t["at"]), t.get("role", "")))
+
+
+func _set_weather(id: String) -> void:
+	if id == _weather:
+		return
+	_weather = id
+	_moving = _moving.filter(func(m: Array) -> bool: return m[0] != _sky)
+	_sky.visible = (plan["weather"] as Dictionary).has(id)
+	if _sky.visible:
+		_sky.texture = Art.frame(plan["weather"][id])
+		_animate(_sky, plan["weather"][id])
+
+
+func _clear(nodes: Array[Node]) -> void:
+	_moving = _moving.filter(func(m: Array) -> bool: return not nodes.has(m[0]))
+	_spots = _spots.filter(func(s: Dictionary) -> bool: return not nodes.has(s["node"]))
+	for n: Node in nodes:
+		n.queue_free()
+	nodes.clear()
+	_hover = {}
+
+
+func _place(name: String, at: Vector2, role: String = "") -> Array[Node]:
+	var art: String = Art.look(name, _season)
+	if art == "":
+		return []
 	var e: Dictionary = Art.entry(art)
 	var s: Sprite2D = _sprite(art, at)
 	_things.add_child(s)
@@ -110,37 +158,48 @@ func _place(art: String, at: Vector2, role: String = "") -> Array[Node]:
 		dark.offset = Art.vec(e["shadow_offset"]) - Art.vec(e["anchor"])
 		dark.scale = s.scale
 		dark.position = at
-		dark.modulate = Color("#2b1c30")
 		_shadows.add_child(dark)
 		made.append(dark)
 	if e.has("plaid"):
 		s.material = Art.plaid(art)
 		s.material.set_meta("at", at)
 		_plaids.append(s.material)
-	if e.has("moves"):
-		_moving.append([s, art, randi() % 4000])
+	_animate(s, art)
+	made.append_array(_hang_parts(s, art))
 	if role != "":
 		_spots.append({"node": s, "role": role})
 	return made
 
 
+## Bewegte Teile hängen am Bild und liegen über ihm.
+func _hang_parts(s: Sprite2D, art: String) -> Array[Node]:
+	var made: Array[Node] = []
+	for part: Dictionary in Art.entry(art).get("parts", []):
+		var p: Sprite2D = _sprite(part["art"], Art.vec(part["at"]))
+		s.add_child(p)
+		_animate(p, part["art"])
+		made.append(p)
+	return made
+
+
+func _animate(s: Sprite2D, art: String) -> void:
+	if Art.entry(art).has("moves"):
+		_moving.append([s, art, randi() % 4000])
+
+
 ## Zeigt eigenes Land und Vieh und die Leute der Nachbarhöfe.
 func show_view(v: Dictionary) -> void:
-	for n: Node in _own:
-		_moving = _moving.filter(func(m: Array) -> bool: return m[0] != n)
-		_spots = _spots.filter(func(s: Dictionary) -> bool: return s["node"] != n)
-		n.queue_free()
-	_own.clear()
-	_hover = {}
+	_clear(_own)
+	_dress(v["season"])
+	_set_weather(v["weather"])
 	var me: Dictionary = v["me"]
-	_world.modulate = Color(plan["season_tint"][v["season"]])
 	for i: int in mini(me["fields"].size(), plan["fields"].size()):
 		_ground(_field_art(me["fields"][i], v["season"]), Art.vec(plan["fields"][i]))
 	for i: int in mini(me["meadows"].size(), plan["meadows"].size()):
 		_ground("wiese_gemaeht" if me["meadows"][i]["mowed"] or int(v["season"]) >= 2 else "wiese", Art.vec(plan["meadows"][i]))
 	for i: int in mini(me["cows"].size(), plan["cows"].size()):
 		_own.append_array(_place("kuh_" + str(me["cows"][i]["color"]).trim_prefix("COLOR_").to_lower(), Art.vec(plan["cows"][i]), "cows"))
-	_names = {"cows": "UI_TAB_COWS", "goods": "UI_TAB_GOODS", "fields": "UI_TAB_FIELDS"}
+	_names = {"cows": "UI_TAB_COWS", "goods": "UI_TAB_GOODS", "fields": "UI_TAB_FIELDS", "people": "UI_TAB_PEOPLE", "market": "UI_TAB_MARKET"}
 	var slot: int = 0
 	for i: int in (v["farms"] as Array).size():
 		var farm: Dictionary = v["farms"][i]
@@ -153,7 +212,8 @@ func show_view(v: Dictionary) -> void:
 			_own.append_array(_place(Art.farmer(farm["shirt"]), Art.vec(plan["figures"][key]), key))
 
 
-func _ground(art: String, at: Vector2) -> void:
+func _ground(name: String, at: Vector2) -> void:
+	var art: String = Art.look(name, _season)
 	var s: Sprite2D = _sprite(art, at)
 	s.set_meta("art", art)
 	_fields.add_child(s)
@@ -166,9 +226,10 @@ static func _field_art(field: Dictionary, season: int) -> String:
 		return "feld_brache"
 	if field["harvested"]:
 		return "feld_stoppel"
+	var crop: String = "feld_hafer" if field["crop"] == "oats" else "feld_roggen"
 	if season == 1:
-		return "feld_reif"
-	return "feld_saat" if (field["crop"] == "oats" and season == 0) or season == 2 else "feld_" + {"rye": "roggen", "oats": "hafer"}.get(field["crop"], "roggen")
+		return crop + "_reif"
+	return "feld_gesaet" if field["crop"] == "oats" or season == 2 else crop
 
 
 # --- Ausschnitt -------------------------------------------------------------------------------------
@@ -325,18 +386,21 @@ func _trigger(axis: int, value: float) -> void:
 func _point_at(at: Vector2) -> void:
 	var best: Dictionary = {}
 	for s: Dictionary in _spots:
+		# Bei wenigen Höfen steht manches Haus leer.
+		if not _names.has(s["role"]):
+			continue
 		var node: Sprite2D = s["node"]
 		if node.is_pixel_opaque(node.to_local(get_global_transform() * at)):
 			# Stehendes liegt über Feldern, weiter vorn über weiter hinten.
 			if best.is_empty() or best["node"].get_parent() == _fields or (node.get_parent() != _fields and node.position.y > best["node"].position.y):
 				best = s
 	if not _hover.is_empty() and is_instance_valid(_hover["node"]):
-		_hover["node"].self_modulate = Color.WHITE
+		_hover["node"].modulate = Color.WHITE
 	_hover = best
 	_tip.visible = not best.is_empty()
 	if best.is_empty():
 		return
-	best["node"].self_modulate = Color(1.25, 1.22, 1.1)
+	best["node"].modulate = Color(1.25, 1.22, 1.1)
 	_tip.get_child(0).text = tr(_names.get(best["role"], ""))
 	_tip.visible = _tip.get_child(0).text != ""
 	_tip.reset_size()
@@ -358,7 +422,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_MOUSE_EXIT and _tip != null:
 		_tip.visible = false
 		if not _hover.is_empty() and is_instance_valid(_hover["node"]):
-			_hover["node"].self_modulate = Color.WHITE
+			_hover["node"].modulate = Color.WHITE
 		_hover = {}
 	elif what == NOTIFICATION_RESIZED and _world != null:
 		_clamp()

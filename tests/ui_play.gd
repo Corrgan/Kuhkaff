@@ -35,8 +35,8 @@ func _go() -> void:
 	seed(int(args["seed"]))
 	var main: Control = Main.instantiate()
 	root.add_child(main)
-	await process_frame
 	var hand := Driver.new(self, main, args["device"])
+	await hand.arrive()
 	# Ausgangslage: Startwert knapp daneben, den Rest stellt das Gerät selbst ein.
 	main.setup["seed"] = int(args["seed"]) + 11
 	main._dirty = true

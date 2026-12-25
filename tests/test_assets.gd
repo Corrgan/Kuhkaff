@@ -18,14 +18,29 @@ func _whole(value: Variant, from: int, to: int) -> bool:
 
 func test_pictures_match_their_table() -> void:
 	var used: Dictionary = {}
-	var table: Dictionary = _json(Art.TABLE)
+	var table: Dictionary = Art.table()
+	var listed: int = 0
+	for path: String in Art.TABLES:
+		listed += (_json(path) as Dictionary).size()
+	ok(listed == table.size(), "Ein Name steht in zwei Tabellen")
+	var hung: Array = []
+	for e: Dictionary in table.values():
+		for part: Dictionary in e.get("parts", []):
+			ok(table.has(part["art"]) and (part["at"] as Array).size() == 2, "Unbekanntes Teil: %s" % [part])
+			hung.append(part["art"])
 	for name: String in table:
 		var e: Dictionary = table[name]
+		if e.has("seasons"):
+			var looks: Array = e["seasons"]
+			ok(looks.size() == 4 and looks.any(func(n: Variant) -> bool: return n != null), name + ": Jahreszeiten")
+			ok(looks.all(func(n: Variant) -> bool: return n == null or table.has(n) and table[n].has("files")), "%s: unbekanntes Bild in %s" % [name, looks])
+			continue
 		var size: Array = e["size"]
 		var files: Array = e["files"].duplicate()
 		ok(not files.is_empty(), name + ": kein Bild")
 		ok(_whole(e["scale"], 1, 8), name + ": Vergrößerung")
-		ok(_whole(e["anchor"][0], 0, size[0]) and _whole(e["anchor"][1], 0, size[1]), "%s: Anker %s außerhalb von %s" % [name, e["anchor"], size])
+		# Teile haben denselben Fußpunkt wie ihr Haus, der liegt meist neben dem Teil.
+		ok(hung.has(name) or _whole(e["anchor"][0], 0, size[0]) and _whole(e["anchor"][1], 0, size[1]), "%s: Anker %s außerhalb von %s" % [name, e["anchor"], size])
 		if e.has("shadow"):
 			used[e["shadow"]] = true
 			ok(_read(e["shadow"]) != null and (e["shadow_offset"] as Array).size() == 2, "%s: Schatten %s fehlt oder ist kaputt" % [name, e["shadow"]])
@@ -42,7 +57,7 @@ func test_pictures_match_their_table() -> void:
 			ok(not img.is_invisible(), "%s: %s ist leer" % [name, file])
 		for move: String in e.get("moves", {}):
 			var m: Dictionary = e["moves"][move]
-			ok(_whole(m["fps"], 1, 60) and not (m["frames"] as Array).is_empty(), "%s: Bewegung %s" % [name, move])
+			ok(float(m["fps"]) >= 1 and float(m["fps"]) <= 60 and not (m["frames"] as Array).is_empty(), "%s: Bewegung %s" % [name, move])
 			ok((m["frames"] as Array).all(func(n: Variant) -> bool: return _whole(n, 0, files.size() - 1)), "%s: Bewegung %s nennt Bilder, die es nicht gibt" % [name, move])
 		if e.has("columns"):
 			ok(_whole(e["count"], 1, 1000) and _whole(e["columns"], 1, 64) and _whole(e["fps"], 1, 60) and (e["at"] as Array).size() == 2, name + ": Angaben zum Bilderbogen")
@@ -62,9 +77,9 @@ func test_pictures_match_their_table() -> void:
 				ok(Color.html_is_valid(color), "%s: Farbe %s" % [name, color])
 		for color: String in (e.get("swap", {}) as Dictionary).keys() + (e.get("swap", {}) as Dictionary).values() + ([e["shirt"]] if e.has("shirt") else []):
 			ok(Color.html_is_valid(color), "%s: Farbe %s" % [name, color])
-	for file: String in DirAccess.get_files_at(Art.FOLDER):
+	for file: String in _files(Art.FOLDER):
 		if file.ends_with(".png"):
-			ok(used.has(file), "Bild ohne Eintrag: " + file)
+			ok(used.has(file.trim_prefix(Art.FOLDER + "/")), "Bild ohne Eintrag: " + file)
 
 
 ## Bild aus den rohen Bytes, ohne Fehlermeldung von Godot bei falscher Kennung. null = fehlt oder kaputt.
@@ -80,10 +95,16 @@ func _read(file: String) -> Image:
 
 
 func test_map_fits() -> void:
-	var table: Dictionary = _json(Art.TABLE)
+	var table: Dictionary = Art.table()
 	var m: Dictionary = _json("res://assets/map.json")
 	var area := Rect2(Vector2(-64, -64), Vector2(m["size"][0], m["size"][1]) + Vector2(128, 128))
-	ok(table.has(m["ground"]), "Boden")
+	for season: int in 4:
+		var ground: String = Art.look(m["ground"], season)
+		ok(ground != "" and table[ground]["size"] == m["size"], "Boden so groß wie die Karte, Jahreszeit %d" % season)
+	for name: String in ["feld_brache", "feld_stoppel", "feld_gesaet", "feld_roggen", "feld_roggen_reif", "feld_hafer_reif", "wiese", "wiese_gemaeht"]:
+		ok(table.has(name), "Land ohne Bild: " + name)
+	for id: String in m["weather"]:
+		ok(epoch()["weather_by_id"].has(id) and table.has(m["weather"][id]), "Wetter auf der Karte: " + id)
 	for t: Dictionary in m["things"]:
 		ok(table.has(t["art"]), "Karte nennt unbekanntes Bild: %s" % [t["art"]])
 		ok(area.has_point(Art.vec(t["at"])), "%s liegt außerhalb: %s" % [t["art"], t["at"]])
@@ -100,21 +121,23 @@ func test_map_fits() -> void:
 
 ## Ohne diese Beizettel würde Godot die Bilder umwandeln, und im fertigen Paket fehlten die rohen Dateien.
 func test_assets_go_into_the_package_unchanged() -> void:
-	for folder: String in [Art.FOLDER, "res://assets/fonts"]:
-		for file: String in DirAccess.get_files_at(folder):
-			if file.get_extension() in ["png", "ttf"]:
-				var note := ConfigFile.new()
-				ok(note.load(folder.path_join(file) + ".import") == OK and note.get_value("remap", "importer", "") == "keep", "Beizettel fehlt: " + file)
+	for file: String in _files("res://assets"):
+		if file.get_extension() in ["png", "ttf"]:
+			var note := ConfigFile.new()
+			ok(note.load(file + ".import") == OK and note.get_value("remap", "importer", "") == "keep", "Beizettel fehlt: " + file)
+
+
+func _files(folder: String) -> Array:
+	var out: Array = []
+	for file: String in DirAccess.get_files_at(folder):
+		out.append(folder.path_join(file))
+	for sub: String in DirAccess.get_directories_at(folder):
+		out.append_array(_files(folder.path_join(sub)))
+	return out
 
 
 func _scripts(folder: String) -> Array:
-	var out: Array = []
-	for file: String in DirAccess.get_files_at(folder):
-		if file.ends_with(".gd"):
-			out.append(folder.path_join(file))
-	for sub: String in DirAccess.get_directories_at(folder):
-		out.append_array(_scripts(folder.path_join(sub)))
-	return out
+	return _files(folder).filter(func(file: String) -> bool: return file.ends_with(".gd"))
 
 
 ## Jeder Text, den die Bedienung nennt, steht in de.po, und jeder Bedienungstext wird gebraucht.
@@ -138,7 +161,7 @@ func test_texts_of_the_interface() -> void:
 				used[key] = true
 				ok(have.has(key), "Text fehlt: %s (%s)" % [key, path.get_file()])
 	# Sprechtexte stehen nicht im Programm, sondern beim Bilderbogen.
-	var table: Dictionary = _json(Art.TABLE)
+	var table: Dictionary = Art.table()
 	for name: String in table:
 		for s: Dictionary in table[name].get("says", []):
 			used[s["text"]] = true

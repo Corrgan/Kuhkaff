@@ -25,6 +25,20 @@ func frames(n: int = 1) -> void:
 		await tree.process_frame
 
 
+## Wartet auf das Startbild. Nach einem abgebrochenen Lauf fragt das Spiel dort zuerst nach dem Absturz.
+func arrive() -> void:
+	await frames(5)
+	if main.sheet_name == "crash":
+		await press("crash_no")
+
+
+## Überspringt den Film des Vogts. Auf langsamen Rechnern kann er schon zu Ende sein.
+func skip_film() -> void:
+	await frames(2)
+	if find("bailiff_skip") != null:
+		await press("bailiff_skip")
+
+
 func find(id: String) -> Button:
 	for b: Button in main.every_button():
 		if is_instance_valid(b) and b.get_meta("id", "") == id and b.is_visible_in_tree():
@@ -274,9 +288,9 @@ func perform(m: Dictionary) -> bool:
 			await press("unlist")
 		"bailiff":
 			await _to_bailiff()
-			await press("bailiff_skip")
+			await skip_film()
 			await press("answer:" + m["answer"])
-			await press("bailiff_skip")
+			await skip_film()
 			await press("bailiff_close")
 		"end_turn":
 			await press("end_turn")

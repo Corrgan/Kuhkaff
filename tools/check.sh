@@ -33,7 +33,7 @@ if [ "$1" != --lose ]; then
 	lost=$(git ls-files --others --exclude-standard)
 	[ -z "$lost" ]
 	say $? "Keine vergessenen Dateien ${lost//$'\n'/, }"
-	allowed='^(core|control|io|ui|tests|tools)/[a-z0-9_/]+\.(gd|gd\.uid|tscn|sh|py|json|gdshader|gdshader\.uid)$|^data/[a-z0-9_/]+\.json$|^locale/[a-z]+\.po$|^docs/[a-z-]+\.md$|^assets/(graphics|map)\.json$|^assets/art/[a-z0-9_-]+\.png(\.import)?$|^assets/fonts/[A-Za-z-]+\.(ttf|ttf\.import|txt)$|^(README|CONTRIBUTING|LIZENZEN)\.md$|^LICENSE[A-Za-z0-9.-]*$|^project\.godot$|^export_presets\.cfg$|^\.git(ignore|attributes)$|^\.editorconfig$'
+	allowed='^(core|control|io|ui|tests|tools)/[a-z0-9_/]+\.(gd|gd\.uid|tscn|sh|py|json|gdshader|gdshader\.uid)$|^data/[a-z0-9_/]+\.json$|^locale/[a-z]+\.po$|^docs/[a-z-]+\.md$|^assets/(graphics|graphics_[a-z]+|map)\.json$|^assets/art/([a-z]+/)?[a-z0-9_-]+\.png(\.import)?$|^assets/fonts/[A-Za-z-]+\.(ttf|ttf\.import|txt)$|^(README|CONTRIBUTING|LIZENZEN)\.md$|^LICENSE[A-Za-z0-9.-]*$|^project\.godot$|^export_presets\.cfg$|^\.git(ignore|attributes)$|^\.editorconfig$'
 	strange=$(git ls-files | grep -vE "$allowed")
 	[ -z "$strange" ]
 	say $? "Keine Fremddateien ${strange//$'\n'/, }"

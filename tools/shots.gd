@@ -40,7 +40,7 @@ func _go() -> void:
 	main = Main.instantiate()
 	root.add_child(main)
 	hand = Driver.new(self, main, "mouse")
-	await hand.frames(5)
+	await hand.arrive()
 	main.setup["seed"] = args["seed"]
 	main._dirty = true
 	await shot("start")
@@ -167,7 +167,7 @@ func _bailiff() -> void:
 			await shot("vogt-auftritt")
 		else:
 			main.game.visit_bailiff()
-		await hand.press("bailiff_skip")
+		await hand.skip_film()
 		if want == "ehrlich":
 			main.game.bailiff.buttons[1].grab_focus()
 			await shot("vogt-auswahl")
