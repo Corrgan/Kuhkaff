@@ -1,0 +1,338 @@
+extends Control
+## Dorfkarte hinter der Bedienung. Verschieben: ziehen, WASD, rechter Stick. Zoom nur ganzzahlig (map.json: zoom), damit kein Pixel krumm wird.
+## Was wo steht, kommt aus assets/map.json, wie es aussieht, aus assets/graphics.json.
+
+const Art := preload("res://ui/art.gd")
+const Look := preload("res://ui/look.gd")
+
+const PAN_SPEED: float = 700.0
+const BUBBLE_MSEC: int = 8000
+## So viele Kartenpixel müssen im freien Teil mindestens nebeneinander passen, sonst beginnt es eine Stufe weiter weg.
+const MIN_WIDE: float = 250.0
+
+signal picked(role: String)
+
+## Platz, den die Bedienung verdeckt: links, oben, rechts, unten.
+var covered: Vector4 = Vector4(0, 46, 500, 0)
+var zoom: int = 4
+var center: Vector2
+var plan: Dictionary
+var _world: Node2D
+var _shadows: CanvasGroup
+var _things: Node2D
+var _fields: Node2D
+var _own: Array[Node] = []
+var _moving: Array = []
+var _spots: Array = []
+var _names: Dictionary = {}
+var _hover: Dictionary = {}
+var _tip: PanelContainer
+var _bubble: PanelContainer
+var _bubble_at: Vector2
+var _bubble_until: int = 0
+var _dragged: float = 0.0
+var _pad_pan: Vector2
+var _goal: Vector2 = Vector2.INF
+
+
+func _init() -> void:
+	plan = JSON.parse_string(FileAccess.get_file_as_string("res://assets/map.json"))
+	zoom = int(plan["start_zoom"])
+	center = Art.vec(plan["home"])
+	clip_contents = true
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+
+
+func _ready() -> void:
+	var back := ColorRect.new()
+	back.color = Color(plan["background"])
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(back)
+	_world = Node2D.new()
+	_world.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(_world)
+	var ground: Sprite2D = _sprite(plan["ground"], Vector2.ZERO)
+	_world.add_child(ground)
+	_fields = Node2D.new()
+	_world.add_child(_fields)
+	# Alle Schatten in einer Gruppe, sonst würden sie doppelt dunkel, wo sie sich treffen.
+	_shadows = CanvasGroup.new()
+	_shadows.self_modulate = Color(1, 1, 1, 0.3)
+	_world.add_child(_shadows)
+	_things = Node2D.new()
+	_things.y_sort_enabled = true
+	_world.add_child(_things)
+	for t: Dictionary in plan["things"]:
+		_place(t["art"], Art.vec(t["at"]), t.get("role", ""))
+	if get_window().size.x - (covered.x + covered.z) * _factor() < MIN_WIDE * zoom:
+		zoom /= 2
+	_tip = _panel(Look.PAPER_LIGHT)
+	_bubble = _panel(Look.PAPER_LIGHT)
+
+
+func _panel(fill: Color) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Look.box(fill, Look.INK, 2, 8))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.visible = false
+	var l: Label = Look.label("", Look.TEXT)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	p.add_child(l)
+	add_child(p)
+	return p
+
+
+func _sprite(art: String, at: Vector2) -> Sprite2D:
+	var e: Dictionary = Art.entry(art)
+	var s := Sprite2D.new()
+	s.texture = Art.frame(art)
+	s.centered = false
+	s.offset = -Art.vec(e["anchor"])
+	s.scale = Vector2.ONE * int(e["scale"])
+	s.position = at
+	return s
+
+
+func _place(art: String, at: Vector2, role: String = "") -> Array[Node]:
+	var e: Dictionary = Art.entry(art)
+	var s: Sprite2D = _sprite(art, at)
+	_things.add_child(s)
+	var made: Array[Node] = [s]
+	if e.has("shadow"):
+		var dark := Sprite2D.new()
+		dark.texture = Art.shadow(art)
+		dark.centered = false
+		dark.offset = Art.vec(e["shadow_offset"]) - Art.vec(e["anchor"])
+		dark.scale = s.scale
+		dark.position = at
+		dark.modulate = Color("#2b1c30")
+		_shadows.add_child(dark)
+		made.append(dark)
+	if e.has("moves"):
+		_moving.append([s, art, randi() % 4000])
+	if role != "":
+		_spots.append({"node": s, "role": role})
+	return made
+
+
+## Zeigt eigenes Land und Vieh und die Leute der Nachbarhöfe.
+func show_view(v: Dictionary) -> void:
+	for n: Node in _own:
+		_moving = _moving.filter(func(m: Array) -> bool: return m[0] != n)
+		_spots = _spots.filter(func(s: Dictionary) -> bool: return s["node"] != n)
+		n.queue_free()
+	_own.clear()
+	_hover = {}
+	var me: Dictionary = v["me"]
+	_world.modulate = Color(plan["season_tint"][v["season"]])
+	for i: int in mini(me["fields"].size(), plan["fields"].size()):
+		_ground(_field_art(me["fields"][i], v["season"]), Art.vec(plan["fields"][i]))
+	for i: int in mini(me["meadows"].size(), plan["meadows"].size()):
+		_ground("wiese_gemaeht" if me["meadows"][i]["mowed"] or int(v["season"]) >= 2 else "wiese", Art.vec(plan["meadows"][i]))
+	for i: int in mini(me["cows"].size(), plan["cows"].size()):
+		_own.append_array(_place("kuh_" + str(me["cows"][i]["color"]).trim_prefix("COLOR_").to_lower(), Art.vec(plan["cows"][i]), "cows"))
+	_names = {"cows": "UI_TAB_COWS", "goods": "UI_TAB_GOODS", "fields": "UI_TAB_FIELDS"}
+	var slot: int = 0
+	for i: int in (v["farms"] as Array).size():
+		var farm: Dictionary = v["farms"][i]
+		var key: String = "home"
+		if i != int(v["farm"]):
+			key = "farm:%d" % slot
+			slot += 1
+		_names[key] = farm["name"]
+		if farm["alive"]:
+			_own.append_array(_place(Art.farmer(farm["shirt"]), Art.vec(plan["figures"][key]), key))
+
+
+func _ground(art: String, at: Vector2) -> void:
+	var s: Sprite2D = _sprite(art, at)
+	_fields.add_child(s)
+	_own.append(s)
+	_spots.append({"node": s, "role": "fields"})
+
+
+static func _field_art(field: Dictionary, season: int) -> String:
+	if field["crop"] == "":
+		return "feld_brache"
+	if field["harvested"]:
+		return "feld_stoppel"
+	if season == 1:
+		return "feld_reif"
+	return "feld_saat" if (field["crop"] == "oats" and season == 0) or season == 2 else "feld_" + {"rye": "roggen", "oats": "hafer"}.get(field["crop"], "roggen")
+
+
+# --- Ausschnitt -------------------------------------------------------------------------------------
+
+func _factor() -> float:
+	return get_window().content_scale_factor
+
+
+func _middle() -> Vector2:
+	return Vector2((covered.x + size.x - covered.z) / 2, (covered.y + size.y - covered.w) / 2)
+
+
+func set_zoom(level: int, around: Vector2 = Vector2.INF) -> void:
+	var levels: Array = plan["zoom"].map(func(z: float) -> int: return int(z))
+	if not levels.has(level):
+		return
+	if around != Vector2.INF:
+		var point: Vector2 = to_map(around)
+		center = point + (center - point) * zoom / level
+	zoom = level
+	_clamp()
+
+
+func step_zoom(direction: int, around: Vector2 = Vector2.INF) -> void:
+	set_zoom(zoom * 2 if direction > 0 else zoom / 2, around)
+
+
+## Gleitet zu einem Ort aus map.json (look_at).
+func look_at(place: String) -> void:
+	if (plan["look_at"] as Dictionary).has(place):
+		_goal = Art.vec(plan["look_at"][place])
+
+
+func pan(by: Vector2) -> void:
+	_goal = Vector2.INF
+	center += by * _factor() / zoom
+	_clamp()
+
+
+## Der freie Teil des Bilds bleibt auf der Karte, solange die Karte groß genug ist.
+func _clamp() -> void:
+	var free: Vector2 = Vector2(size.x - covered.x - covered.z, size.y - covered.y - covered.w) * _factor() / zoom
+	var whole: Vector2 = Art.vec(plan["size"])
+	for axis: int in 2:
+		var half: float = free[axis] / 2
+		center[axis] = whole[axis] / 2 if half * 2 >= whole[axis] else clampf(center[axis], half, whole[axis] - half)
+
+
+func to_screen(at: Vector2) -> Vector2:
+	return _world.position + at * _world.scale
+
+
+func to_map(at: Vector2) -> Vector2:
+	return (at - _world.position) / _world.scale
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
+	var way: Vector2 = _pad_pan
+	if get_viewport().gui_get_focus_owner() is not LineEdit and mouse_behavior_recursive != Control.MOUSE_BEHAVIOR_DISABLED:
+		way += Vector2(float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
+	if way != Vector2.ZERO:
+		pan(way * PAN_SPEED * delta)
+	if _goal != Vector2.INF:
+		var from: Vector2 = center
+		center = center.lerp(_goal, minf(1.0, delta * 9.0))
+		_clamp()
+		if center.distance_to(from) < 0.2:
+			_goal = Vector2.INF
+	_clamp()
+	var f: float = _factor()
+	_world.scale = Vector2.ONE * zoom / f
+	_world.position = ((_middle() - center * _world.scale) * f).round() / f
+	var now: int = Time.get_ticks_msec()
+	for m: Array in _moving:
+		m[0].texture = Art.frame(m[1], Art.frame_at(m[1], "idle", now + int(m[2])))
+	if _bubble.visible:
+		_bubble.visible = now < _bubble_until
+		var spot: Vector2 = to_screen(_bubble_at) - Vector2(_bubble.size.x / 2, _bubble.size.y + 36.0 * zoom / f)
+		_bubble.position = spot.clamp(Vector2(covered.x + 6, covered.y + 6), (size - Vector2(covered.z, covered.w) - _bubble.size - Vector2(6, 6)).max(Vector2(covered.x + 6, covered.y + 6)))
+
+
+## Sprechblase über dem Kopf eines Hofs. slot: „home“ oder „farm:n“.
+func say(slot: String, text: String) -> void:
+	_bubble.get_child(0).text = "%s:\n%s" % [tr(_names.get(slot, "")), text]
+	_bubble.reset_size()
+	_bubble_at = Art.vec(plan["figures"][slot])
+	_bubble_until = Time.get_ticks_msec() + BUBBLE_MSEC
+	_bubble.visible = true
+
+
+func hush() -> void:
+	_bubble.visible = false
+
+
+# --- Eingaben ---------------------------------------------------------------------------------------
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		if event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			step_zoom(1, event.position)
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			step_zoom(-1, event.position)
+		elif event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				_dragged = 0.0
+			elif _dragged < 6.0 and not _hover.is_empty():
+				picked.emit(_hover["role"])
+	elif event is InputEventMouseMotion:
+		if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			_dragged += event.relative.length()
+			pan(-event.relative)
+		_point_at(event.position)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode in [KEY_PLUS, KEY_KP_ADD, KEY_EQUAL]:
+			step_zoom(1)
+		elif event.keycode in [KEY_MINUS, KEY_KP_SUBTRACT]:
+			step_zoom(-1)
+	elif event is InputEventJoypadMotion:
+		var value: float = event.axis_value if absf(event.axis_value) > 0.25 else 0.0
+		match event.axis:
+			JOY_AXIS_RIGHT_X:
+				_pad_pan.x = value
+			JOY_AXIS_RIGHT_Y:
+				_pad_pan.y = value
+			JOY_AXIS_TRIGGER_RIGHT, JOY_AXIS_TRIGGER_LEFT:
+				_trigger(event.axis, event.axis_value)
+
+
+var _held: Dictionary = {}
+
+
+func _trigger(axis: int, value: float) -> void:
+	if value > 0.6 and not _held.get(axis, false):
+		_held[axis] = true
+		step_zoom(1 if axis == JOY_AXIS_TRIGGER_RIGHT else -1)
+	elif value < 0.3:
+		_held[axis] = false
+
+
+func _point_at(at: Vector2) -> void:
+	var best: Dictionary = {}
+	for s: Dictionary in _spots:
+		var node: Sprite2D = s["node"]
+		if node.is_pixel_opaque(node.to_local(get_global_transform() * at)):
+			# Stehendes liegt über Feldern, weiter vorn über weiter hinten.
+			if best.is_empty() or best["node"].get_parent() == _fields or (node.get_parent() != _fields and node.position.y > best["node"].position.y):
+				best = s
+	if not _hover.is_empty() and is_instance_valid(_hover["node"]):
+		_hover["node"].self_modulate = Color.WHITE
+	_hover = best
+	_tip.visible = not best.is_empty()
+	if best.is_empty():
+		return
+	best["node"].self_modulate = Color(1.25, 1.22, 1.1)
+	_tip.get_child(0).text = tr(_names.get(best["role"], ""))
+	_tip.visible = _tip.get_child(0).text != ""
+	_tip.reset_size()
+	_tip.position = (at + Vector2(16, 18)).clamp(Vector2.ZERO, size - _tip.size)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_MOUSE_EXIT and _tip != null:
+		_tip.visible = false
+		if not _hover.is_empty() and is_instance_valid(_hover["node"]):
+			_hover["node"].self_modulate = Color.WHITE
+		_hover = {}
+	elif what == NOTIFICATION_RESIZED and _world != null:
+		_clamp()

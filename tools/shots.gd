@@ -1,0 +1,175 @@
+extends SceneTree
+## Bildschirmfotos aller Bereiche. Braucht ein Bild, also echten Bildschirm oder Xvfb.
+## Aufruf: godot --path . --resolution 1280x720 --script res://tools/shots.gd -- --out out/bilder/1280
+
+const Args := preload("res://tools/args.gd")
+const Driver := preload("res://tests/ui_driver.gd")
+const Core := preload("res://core/game.gd")
+const Session := preload("res://control/session.gd")
+const Human := preload("res://control/human.gd")
+const RuleAi := preload("res://control/rule_ai.gd")
+const Match := preload("res://ui/match.gd")
+const Saves := preload("res://io/saves.gd")
+const Main := preload("res://ui/main.tscn")
+
+var main: Control
+var hand: Driver
+var folder: String
+var taken: int = 0
+
+
+func _initialize() -> void:
+	_go()
+
+
+func _go() -> void:
+	var args: Dictionary = Args.parse({"out": "out/bilder", "seed": 7})
+	if args.is_empty():
+		quit(2)
+		return
+	folder = args["out"]
+	DirAccess.make_dir_recursive_absolute(folder)
+	Saves.folder = folder.path_join("spielstaende")
+	seed(3)
+	main = Main.instantiate()
+	root.add_child(main)
+	hand = Driver.new(self, main, "mouse")
+	await hand.frames(5)
+	main.setup["seed"] = args["seed"]
+	main._dirty = true
+	await shot("start")
+	await hand.press("count:8")
+	await shot("start-acht-hoefe")
+	await hand.press("help")
+	await hand.press("term:TITHE")
+	await shot("hilfe")
+	await hand.press("back")
+	await hand.press("go")
+	await hand.frames(5)
+	await _until_free()
+	await shot("hof-anfang")
+
+	await _begin(17, 1, 8)
+	await shot("acker-sommer")
+	await hand.press("end_turn")
+	await shot("beenden-warnung")
+	await hand.press("end_turn")
+	await _until("report")
+	await shot("abschluss-sommer")
+	await hand.press("next")
+	await _until_free()
+	for tab: String in ["fields", "cows", "goods", "people", "market", "near"]:
+		await hand.press("tab:" + tab)
+		await shot("reiter-" + tab)
+	await hand.press("tab:goods")
+	await hand.press("sell:rye" if _view()["me"]["stock"]["rye"] > 0 else "buy:rye")
+	await hand.press("qty:+1")
+	await shot("ware-handeln")
+	await hand.press("tab:market")
+	await hand.press("market_day")
+	var offers: Array = _view()["offers"]
+	await hand.press("look:%d:age" % offers[0]["id"])
+	await hand.press("look:%d:milk" % offers[0]["id"])
+	await shot("viehmarkt-geguckt")
+	await hand.press("tab:cows")
+	var own: Array = _view()["me"]["cows"].filter(func(c: Dictionary) -> bool: return c["adult"] and c["revealed"])
+	if not own.is_empty():
+		await hand.press("sell:%d" % own[0]["id"])
+		await shot("kuh-verkaufen")
+	await hand.press("tab:near")
+	await hand.press("herd:1")
+	await shot("nachbar-herde")
+	await hand.press("back")
+	main.game.chatter()
+	await shot("sprechblase")
+	main.game.map.set_zoom(2)
+	await shot("zoom-2")
+	main.game.map.set_zoom(4)
+	await shot("zoom-4")
+	main.game.map.set_zoom(8)
+	await shot("zoom-8")
+	main.game.map.set_zoom(4)
+	await hand.press("menu")
+	await shot("menue")
+	await hand.press("save")
+	await hand.press("slot:1")
+	await shot("speichern")
+
+	await _begin(18, 2, 4, 2)
+	await _until("handover")
+	await shot("geraet-weitergeben")
+
+	await _begin(19, 39, 8)
+	await shot("winter-letzte-runde")
+	await hand.press("end_turn")
+	if main.game._sure:
+		await hand.press("end_turn")
+	await _until("report")
+	await shot("abschluss-ende")
+	await hand.press("next")
+	await shot("endstand")
+	print("%d Bilder in %s %s" % [taken, folder, hand.trouble])
+	quit(0 if hand.trouble == "" else 1)
+
+
+## Beginnt mitten in einer Partie: Bis dahin spielt eine Regel-KI den eigenen Hof.
+func _begin(start: int, round_: int, count: int, humans: int = 1) -> void:
+	var farms: Array = []
+	for i: int in count:
+		farms.append({"name": main.data["names"]["farms"][i], "control": "human" if i < humans else "rule", "character": "" if i < humans else main.data["character_list"][i % 4], "shirt": i})
+	var session: Session = Session.for_game(Core.create(main.data, {"seed": start, "farms": farms})["game"])
+	for i: int in humans:
+		session.controllers[i] = RuleAi.new(main.data, main.data["characters"]["kuhnaerrin"])
+	while session.game.state["round"] < round_:
+		session.step()
+	for i: int in humans:
+		session.controllers[i] = Human.new()
+	main._begin(Match.start(main.data, session))
+	if humans == 1:
+		await _until_free()
+
+
+func _view() -> Dictionary:
+	return main.game.play.view(0)
+
+
+func _until(sheet: String) -> void:
+	for i: int in 2000:
+		if main.sheet_name == sheet:
+			break
+		await process_frame
+	await hand.frames(3)
+
+
+func _until_free() -> void:
+	for i: int in 2000:
+		if main.sheet_name == "report":
+			await hand.press("next")
+		elif main.sheet_name == "" and main.game.play.actor() == main.game.viewer and main.game._side.visible and not main.game._dirty:
+			break
+		await process_frame
+	await hand.frames(3)
+
+
+func shot(name: String) -> void:
+	await hand.frames(4)
+	await RenderingServer.frame_post_draw
+	taken += 1
+	root.get_texture().get_image().save_png("%s/%02d-%s.png" % [folder, taken, name])
+	_check(name)
+
+
+## Meldet abgeschnittene Texte und Knöpfe, die über ihren Rahmen ragen.
+func _check(name: String) -> void:
+	var screen := Rect2(Vector2.ZERO, main.size)
+	for node: Node in main.find_children("*", "Control", true, false):
+		var c := node as Control
+		if not c.is_visible_in_tree() or not (c is Label or c is Button or c is PanelContainer):
+			continue
+		var r: Rect2 = c.get_global_rect()
+		var box: Node = c.get_parent()
+		while box != null and not box is ScrollContainer:
+			box = box.get_parent()
+		var frame: Rect2 = box.get_global_rect() if box != null else screen
+		if r.position.x < frame.position.x - 1 or r.end.x > frame.end.x + 1 or (box == null and (r.position.y < -1 or r.end.y > frame.end.y + 1)):
+			print("RAGT RAUS  ", name, ": ", c.get("text") if not c is PanelContainer else c.name, " ", r, " in ", frame)

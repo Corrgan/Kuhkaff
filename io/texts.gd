@@ -39,6 +39,8 @@ static func reason(key: String) -> String:
 static func money(pfennig: int) -> String:
 	var sign_: String = "-" if pfennig < 0 else ""
 	var p: int = absi(pfennig)
+	if p < 12 and p > 0:
+		return sign_ + say("MONEY_PFENNIG", {"p": p})
 	if p % 12 == 0:
 		return sign_ + say("MONEY_GROSCHEN", {"g": p / 12})
 	return sign_ + say("MONEY_BOTH", {"g": p / 12, "p": p % 12})

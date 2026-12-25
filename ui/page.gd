@@ -1,0 +1,166 @@
+extends ScrollContainer
+## Scrollbare Seite aus Überschriften, Karten und Knöpfen. Wird nach jedem Zug neu aufgebaut.
+## Jeder Knopf trägt eine Kennung (id). Nach dem Neuaufbau bleibt die Auswahl beim Knopf mit derselben Kennung.
+
+const Look := preload("res://ui/look.gd")
+const Texts := preload("res://io/texts.gd")
+
+const MONEY_STEPS: Array[int] = [-1200, -120, -12, -1, 1, 12, 120, 1200]
+const COUNT_STEPS: Array[int] = [-50, -10, -1, 1, 10, 50]
+
+signal hinted(button: Button)
+
+var buttons: Array[Button] = []
+var amounts: Dictionary = {}
+var _list: VBoxContainer
+var _refresh: Callable
+
+
+func _init(refresh: Callable = Callable()) -> void:
+	_refresh = refresh
+	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	follow_focus = true
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side: String in ["left", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 4)
+	margin.add_theme_constant_override("margin_right", 10)
+	add_child(margin)
+	_list = VBoxContainer.new()
+	margin.add_child(_list)
+
+
+func clear() -> void:
+	buttons.clear()
+	for child: Node in _list.get_children():
+		_list.remove_child(child)
+		child.queue_free()
+
+
+func head(text: String) -> void:
+	_list.add_child(Look.label(text, Look.HEAD, Look.INK, "title"))
+
+
+func text(line: String, color: Color = Look.SOFT, size: int = Look.SMALL) -> void:
+	_list.add_child(Look.label(line, size, color))
+
+
+## Knöpfe ohne Karte drumherum.
+func flow() -> HFlowContainer:
+	var f := HFlowContainer.new()
+	_list.add_child(f)
+	return f
+
+
+## Karte mit Bild, Titel und Zeilen. Zeilen mit Farbe als [Text, Farbe]. Liefert den Platz für die Knöpfe.
+func card(icon: Texture2D, title: String, lines: Array = []) -> HFlowContainer:
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", Look.box(Color("#eccf9b"), Look.SOFT, 1, 7))
+	_list.add_child(frame)
+	var row := HBoxContainer.new()
+	frame.add_child(row)
+	if icon != null:
+		row.add_child(Look.picture(icon))
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 3)
+	row.add_child(box)
+	box.add_child(Look.label(title, Look.TEXT, Look.INK, "bold"))
+	for line: Variant in lines:
+		if typeof(line) == TYPE_ARRAY:
+			box.add_child(Look.label(line[0], Look.SMALL, line[1]))
+		elif line != "":
+			box.add_child(Look.label(line, Look.SMALL, Look.SOFT))
+	var f := HFlowContainer.new()
+	box.add_child(f)
+	return f
+
+
+## reason gesetzt = gesperrt: Der Knopf bleibt anwählbar und sagt, warum es nicht geht.
+func button(into: Container, id: String, label: String, hint: String, reason: String, action: Callable, kind: String = "Button") -> Button:
+	var b := Button.new()
+	b.text = label
+	b.theme_type_variation = "Locked" if reason != "" else kind
+	b.set_meta("id", id)
+	b.set_meta("hint", hint)
+	b.set_meta("reason", reason)
+	b.focus_entered.connect(hinted.emit.bind(b))
+	b.mouse_entered.connect(hinted.emit.bind(b))
+	b.pressed.connect(func() -> void:
+		hinted.emit(b)
+		if reason == "":
+			action.call())
+	into.add_child(b)
+	buttons.append(b)
+	return b
+
+
+## Zahl mit Schrittknöpfen. Bedienbar mit jedem Eingabegerät, ohne Tippen.
+func stepper(key: String, lo: int, hi: int, start: int, money: bool, first_label: String) -> int:
+	var value: int = clampi(amounts.get(key, start), lo, maxi(lo, hi))
+	amounts[key] = value
+	var shown: String = first_label if first_label != "" and value == lo else Texts.money(value) if money else str(value)
+	var number: Label = Look.label(shown, Look.HEAD, Look.INK, "bold")
+	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_list.add_child(number)
+	var row := HFlowContainer.new()
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
+	_list.add_child(row)
+	var steps: Array[int] = MONEY_STEPS if money else COUNT_STEPS
+	for by: int in steps:
+		if (hi - lo) < absi(by) and absi(by) > 1:
+			continue
+		var label: String = "%+d" % by
+		if money:
+			label = Texts.say("UI_STEP_GROSCHEN" if absi(by) >= 12 else "UI_STEP_PFENNIG", {"n": "%+d" % (by / 12 if absi(by) >= 12 else by)})
+		var next: int = clampi(value + by, lo, hi)
+		button(row, "%s:%+d" % [key, by], label, Texts.say("UI_STEP_HINT", {"min": Texts.money(lo) if money else str(lo), "max": Texts.money(hi) if money else str(hi)}),
+			"" if next != value else Texts.say("UI_STEP_END"), set_amount.bind(key, next))
+	return value
+
+
+func set_amount(key: String, value: int) -> void:
+	amounts[key] = value
+	_refresh.call()
+
+
+func find(id: String) -> Button:
+	for b: Button in buttons:
+		if b.get_meta("id") == id:
+			return b
+	return null
+
+
+func focused_id() -> String:
+	for b: Button in buttons:
+		if b.has_focus():
+			return b.get_meta("id")
+	return ""
+
+
+func focused_index() -> int:
+	for i: int in buttons.size():
+		if buttons[i].has_focus():
+			return i
+	return -1
+
+
+## Wählt den ersten Knopf, der etwas tut. skip = der erste ist „Zurück“ und zählt nur, wenn es sonst nichts gibt.
+func first(skip: bool) -> void:
+	for b: Button in buttons.slice(1 if skip else 0):
+		if b.get_meta("reason") == "":
+			b.grab_focus()
+			return
+	restore("", 0)
+
+
+## Setzt die Auswahl wieder dorthin, wo sie vor dem Neuaufbau war, sonst so nah wie möglich.
+func restore(id: String, index: int) -> void:
+	if buttons.is_empty():
+		return
+	var b: Button = find(id)
+	if b == null:
+		b = buttons[clampi(index, 0, buttons.size() - 1)]
+	b.grab_focus()

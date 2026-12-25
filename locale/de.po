@@ -15,6 +15,9 @@ msgstr "{g} Groschen"
 msgid "MONEY_BOTH"
 msgstr "{g} Groschen {p}"
 
+msgid "MONEY_PFENNIG"
+msgstr "{p} Pfennig"
+
 msgid "SEASON_0"
 msgstr "Frühling"
 
@@ -728,3 +731,1072 @@ msgstr "Gegessen: {n} {unit} {good}."
 
 msgid "CLOSE_FED"
 msgstr "Das Vieh hat {n} Fuder Heu gefressen."
+
+# Bedienung
+msgid "REASON_SAVE_FAILED"
+msgstr "Speichern hat nicht geklappt. Ist die Platte voll?"
+
+msgid "REASON_SAVE_MISSING"
+msgstr "Hier liegt kein Spielstand."
+
+msgid "UI_TAB_FIELDS"
+msgstr "Acker"
+
+msgid "UI_TAB_COWS"
+msgstr "Stall"
+
+msgid "UI_TAB_GOODS"
+msgstr "Speicher"
+
+msgid "UI_TAB_PEOPLE"
+msgstr "Leute"
+
+msgid "UI_TAB_MARKET"
+msgstr "Viehmarkt"
+
+msgid "UI_TAB_NEAR"
+msgstr "Nachbarn"
+
+msgid "UI_TAB_HINT"
+msgstr "Wechseln: Tasten 1 bis 6, Q und E oder die Schultertasten."
+
+msgid "UI_BACK"
+msgstr "Zurück"
+
+msgid "UI_BACK_HINT"
+msgstr "Geht auch mit Escape oder B."
+
+msgid "UI_HELP"
+msgstr "Hilfe (F1)"
+
+msgid "UI_MENU"
+msgstr "Menü"
+
+msgid "UI_BUSY"
+msgstr "Die Nachbarn sind dran …"
+
+msgid "UI_MONEY"
+msgstr "Geld"
+
+msgid "UI_TOP_TIME"
+msgstr "{season}, Jahr {year} (Runde {round}/{rounds})"
+
+msgid "UI_TOP_DAYS"
+msgstr "Tage: {n}"
+
+msgid "UI_TOP_REPUTATION"
+msgstr "Ansehen {n}"
+
+msgid "UI_TOP_FAVOR"
+msgstr "Gunst {n}"
+
+msgid "UI_END"
+msgstr "Runde beenden"
+
+msgid "UI_END_SURE"
+msgstr "Trotzdem beenden"
+
+msgid "UI_END_HINT"
+msgstr "Der nächste Hof ist dran. Nach dem letzten kommt der Abschluss."
+
+msgid "UI_END_OPEN"
+msgstr "Noch offen: {list}."
+
+msgid "UI_OPEN_CORVEE"
+msgstr "Frondienst"
+
+msgid "UI_OPEN_COWS"
+msgstr "unversorgte Kühe ({n})"
+
+msgid "UI_OPEN_FIELDS"
+msgstr "reife Felder ({n})"
+
+msgid "UI_OPEN_MILK"
+msgstr "Milch im Speicher ({n} Kannen, wird sauer)"
+
+msgid "UI_STEP_GROSCHEN"
+msgstr "{n} Gr"
+
+msgid "UI_STEP_PFENNIG"
+msgstr "{n} Pf"
+
+msgid "UI_STEP_HINT"
+msgstr "Möglich: {min} bis {max}."
+
+msgid "UI_STEP_END"
+msgstr "Weiter geht es hier nicht."
+
+msgid "UI_BULK_HINT"
+msgstr "Macht der Reihe nach so viel, wie Tage und Vorrat hergeben."
+
+msgid "UI_COW_TITLE"
+msgstr "{cow}, {breed}, {color}"
+
+msgid "UI_COW_VALUES"
+msgstr "{years} Jahre, {milk} kg Milch im Jahr, Gesundheit {health}, Gemüt {temper}"
+
+msgid "UI_COW_WORTH"
+msgstr "Wert heute: {money}"
+
+msgid "UI_COW_QUIRKS"
+msgstr "Macken: {list}"
+
+msgid "UI_COW_NEW"
+msgstr "Neu im Stall. Was sie wirklich taugt, zeigt sich beim Abschluss."
+
+msgid "UI_CALF"
+msgstr "Kalb. Gibt erst mit 2 Jahren Milch."
+
+msgid "UI_CLAIMS"
+msgstr "Laut Verkäufer: {list}"
+
+msgid "UI_ADMITS"
+msgstr "Zugegeben: {list}"
+
+msgid "UI_ADMITS_NONE"
+msgstr "Macken? Davon wurde nichts gesagt."
+
+msgid "UI_ADMITS_QUICK"
+msgstr "Schnellhandel: keine Auskunft, kein Ansehen."
+
+msgid "UI_SEEN"
+msgstr "Selbst gesehen: {list}"
+
+msgid "UI_SEEN_AGE"
+msgstr "{from} bis {to} Jahre"
+
+msgid "UI_SEEN_MILK"
+msgstr "{from} bis {to} kg Milch"
+
+msgid "UI_SEEN_HEALTH"
+msgstr "Gesundheit {from} bis {to}"
+
+msgid "UI_SEEN_TEMPER"
+msgstr "Gemüt {from} bis {to}"
+
+msgid "UI_LOOK_AGE"
+msgstr "Zähne von {cow}: zwischen {from} und {to} Jahre alt."
+
+msgid "UI_GUESS"
+msgstr "Stimmt das alles, wäre sie {money} wert."
+
+msgid "UI_TYPICAL"
+msgstr "So ein Tier kostet meist um {money}."
+
+msgid "UI_WEIGHT"
+msgstr "Gut {n} Kilo, nach Augenmaß"
+
+msgid "UI_FIELDS_HEAD"
+msgstr "Felder und Wiesen"
+
+msgid "UI_FIELDS_SEASON_0"
+msgstr "Frühling: Hafer säen. Geerntet wird im Sommer."
+
+msgid "UI_FIELDS_SEASON_1"
+msgstr "Sommer: Korn ernten, Wiesen mähen. Was stehen bleibt, verfault."
+
+msgid "UI_FIELDS_SEASON_2"
+msgstr "Herbst: Roggen säen, für den nächsten Sommer."
+
+msgid "UI_FIELDS_SEASON_3"
+msgstr "Winter: Der Acker hat Pause. Mist fahren geht immer."
+
+msgid "UI_ALL_SOW"
+msgstr "Überall {crop} säen"
+
+msgid "UI_ALL_HARVEST"
+msgstr "Alles ernten"
+
+msgid "UI_ALL_MOW"
+msgstr "Alles mähen"
+
+msgid "UI_FIELD_TITLE"
+msgstr "Feld {n}: {state}"
+
+msgid "UI_FIELD_EMPTY"
+msgstr "leer"
+
+msgid "UI_FIELD_CROP"
+msgstr "{crop} steht"
+
+msgid "UI_FIELD_HARVESTED"
+msgstr "{crop} geerntet"
+
+msgid "UI_FIELD_SOIL"
+msgstr "Boden {soil} von 75"
+
+msgid "UI_FIELD_MANURED"
+msgstr "gedüngt"
+
+msgid "UI_SOW"
+msgstr "{crop} säen"
+
+msgid "UI_SOW_NONE"
+msgstr "Säen"
+
+msgid "UI_SOW_HINT"
+msgstr "Kostet {days} Tage und {seed} Scheffel {good}. Bringt im Sommer {low}, {mid} oder {high} Scheffel, je nach Wetter. Ein Zehntel nimmt der Zehnte. Ein leeres Feld erholt sich."
+
+msgid "UI_HARVEST"
+msgstr "Ernten"
+
+msgid "UI_HARVEST_HINT"
+msgstr "Kostet {days} Tage. Bringt {n} Scheffel {good}, davon geht der Zehnte ab. Im Speicher liegt es nach dem Abschluss."
+
+msgid "UI_MANURE"
+msgstr "Düngen"
+
+msgid "UI_MANURE_HINT"
+msgstr "Kostet {days} Tag und {n} Fuhren Mist (da: {have}). Boden {soil} wird um {gain} besser, höchstens 75."
+
+msgid "UI_MEADOW_TITLE"
+msgstr "Wiese {n}"
+
+msgid "UI_MEADOW_DONE"
+msgstr "gemäht"
+
+msgid "UI_MEADOW_OPEN"
+msgstr "steht"
+
+msgid "UI_MOW"
+msgstr "Mähen"
+
+msgid "UI_MOW_HINT"
+msgstr "Kostet {days} Tage. Bringt {n} Fuder Heu fürs Vieh im Winter."
+
+msgid "UI_COWS_HEAD"
+msgstr "Stall ({n} Stück Vieh)"
+
+msgid "UI_COWS_HAY"
+msgstr "Für den Winter brauchen sie etwa {n} Fuder Heu. Im Speicher: {have}."
+
+msgid "UI_ALL_CARE"
+msgstr "Alle versorgen"
+
+msgid "UI_CARE"
+msgstr "Versorgen"
+
+msgid "UI_CARE_DONE"
+msgstr "Versorgt"
+
+msgid "UI_CARE_HINT"
+msgstr "Kostet {days} Arbeitstage. Unversorgt gibt sie nur ein Drittel der Milch und wird krank."
+
+msgid "UI_SELL_COW"
+msgstr "Verkaufen …"
+
+msgid "UI_SELL_COW_HINT"
+msgstr "Preis ansehen, dann entscheiden."
+
+msgid "UI_SELL_HEAD"
+msgstr "{cow} verkaufen"
+
+msgid "UI_QUICK_HEAD"
+msgstr "Schnellhandel"
+
+msgid "UI_QUICK_TEXT"
+msgstr "Geld sofort, kein Gerede. Dafür wenig."
+
+msgid "UI_QUICK_SELL"
+msgstr "Weg damit für {money}"
+
+msgid "UI_QUICK_HINT"
+msgstr "Kostet keine Tage. Keiner fragt nach Macken."
+
+msgid "UI_SELL_TRADER"
+msgstr "Beim Händler feilschen"
+
+msgid "UI_SELL_TRADER_TEXT"
+msgstr "Er macht ein Angebot, du treibst es hoch."
+
+msgid "UI_SELL_NEAR"
+msgstr "Einem Nachbarn anbieten"
+
+msgid "UI_SELL_NEAR_TEXT"
+msgstr "Kostet 1 Tag je Besuch. Besuche in diesem Zug: {used} von {n}."
+
+msgid "UI_ATTITUDE_0"
+msgstr "Ist nicht gut auf dich zu sprechen."
+
+msgid "UI_ATTITUDE_1"
+msgstr "Sagt Moin. Mehr nicht."
+
+msgid "UI_ATTITUDE_2"
+msgstr "Mag dich. Würde er nie zugeben."
+
+msgid "UI_TELL_HEAD"
+msgstr "Was sagst du über ihre Macken?"
+
+msgid "UI_TELL_TEXT"
+msgstr "Verschweigen bringt mehr Geld. Fliegt es auf, kostet es Ansehen, und der andere merkt es sich."
+
+msgid "UI_TELL_YES"
+msgstr "Wird gesagt: {quirk}"
+
+msgid "UI_TELL_NO"
+msgstr "Wird verschwiegen: {quirk}"
+
+msgid "UI_TELL_HINT"
+msgstr "Drücken wechselt zwischen sagen und verschweigen."
+
+msgid "UI_OFFER_HEAD"
+msgstr "{cow} für {farm}"
+
+msgid "UI_OFFER_PRICE"
+msgstr "Was soll sie kosten?"
+
+msgid "UI_OFFER_GO"
+msgstr "Für {money} anbieten"
+
+msgid "UI_VISIT_HINT"
+msgstr "Kostet {days} Arbeitstag für den Weg."
+
+msgid "UI_QUICK_ON"
+msgstr "Art: Ja oder Nein, ohne Gerede"
+
+msgid "UI_QUICK_OFF"
+msgstr "Art: mit Ansehen und Feilschen"
+
+msgid "UI_QUICK_SWITCH_HINT"
+msgstr "Drücken wechselt. Beim Schnellhandel gibt es keine Auskunft, also auch keine Lüge."
+
+msgid "UI_GOODS_HEAD"
+msgstr "Speicher und Warenhandel"
+
+msgid "UI_GOODS_MARKET"
+msgstr "Du bist auf dem Markt: Verkauf zu {sell} %, Kauf zu {buy} % des Preises."
+
+msgid "UI_GOODS_QUICK"
+msgstr "Schnellhandel ab Hof: Verkauf zu {sell} %, Kauf zu {buy} % des Preises. Am Markttag ist es besser."
+
+msgid "UI_LEVEL"
+msgstr "Preisstand Vieh: {percent} % vom Üblichen"
+
+msgid "UI_STOCK"
+msgstr "{good}: {n} {unit}"
+
+msgid "UI_PRICE"
+msgstr "Preis {money} das Stück, {percent} % vom Üblichen"
+
+msgid "UI_USE_RYE"
+msgstr "Zum Essen und als Saat im Herbst. Kostet jede Runde etwas Schwund."
+
+msgid "UI_USE_OATS"
+msgstr "Als Saat im Frühling, zur Not zum Essen."
+
+msgid "UI_USE_HAY"
+msgstr "Futter im Winter. Ohne Heu hungert das Vieh."
+
+msgid "UI_USE_MILK"
+msgstr "Gleich verkaufen. Beim Abschluss wird sie sauer."
+
+msgid "UI_SELL"
+msgstr "Verkaufen …"
+
+msgid "UI_SELL_HINT"
+msgstr "Menge wählen und Erlös ansehen."
+
+msgid "UI_BUY"
+msgstr "Kaufen …"
+
+msgid "UI_BUY_HINT"
+msgstr "Menge wählen und Kosten ansehen."
+
+msgid "UI_BUY_HEAD"
+msgstr "{good} kaufen"
+
+msgid "UI_SELL_GOOD_HEAD"
+msgstr "{good} verkaufen"
+
+msgid "UI_TRADE_HAVE"
+msgstr "Im Speicher: {n} {unit}. Im Beutel: {money}."
+
+msgid "UI_TRADE_AFTER"
+msgstr "Preisstand danach {to} % statt {from} %. Große Mengen bewegen den Preis."
+
+msgid "UI_TRADE_HINT"
+msgstr "Kostet keine Arbeitstage."
+
+msgid "UI_QTY_MAX"
+msgstr "So viel wie geht ({n})"
+
+msgid "UI_QTY_MAX_HINT"
+msgstr "Setzt die Menge auf das Höchste."
+
+msgid "UI_SELL_GO"
+msgstr "{n} {unit} verkaufen für {money}"
+
+msgid "UI_BUY_GO"
+msgstr "{n} {unit} kaufen für {money}"
+
+msgid "UI_PEOPLE_HEAD"
+msgstr "Leute und Lehnsherr"
+
+msgid "UI_PEOPLE"
+msgstr "Auf dem Hof: {n} Leute, {hands} Knechte"
+
+msgid "UI_PEOPLE_EAT"
+msgstr "Sie essen {n} Scheffel Korn je Runde."
+
+msgid "UI_PEOPLE_WAGE"
+msgstr "Lohn je Runde: {money}"
+
+msgid "UI_CORVEE_HEAD"
+msgstr "Frondienst"
+
+msgid "UI_CORVEE_NONE"
+msgstr "In dieser Jahreszeit will der Lehnsherr nichts."
+
+msgid "UI_CORVEE_OPEN"
+msgstr "Der Vogt wartet. Arbeitstage: {days}. Vergessen wird teurer als Freikaufen."
+
+msgid "UI_CORVEE_WORK"
+msgstr "Abgearbeitet. Der Vogt hat genickt."
+
+msgid "UI_CORVEE_PAY"
+msgstr "Freigekauft. Der Vogt zählt nach."
+
+msgid "UI_CORVEE_GO"
+msgstr "Hingehen"
+
+msgid "UI_CORVEE_GO_HINT"
+msgstr "Kostet {days} Arbeitstage. Bringt {favor} Gunst."
+
+msgid "UI_CORVEE_BUY"
+msgstr "Freikaufen"
+
+msgid "UI_CORVEE_BUY_HINT"
+msgstr "Kostet {money}, spart die Tage."
+
+msgid "UI_HIRE_HEAD"
+msgstr "Arbeitskräfte"
+
+msgid "UI_HIRE_TEXT"
+msgstr "Tagelöhner in dieser Runde: {n}. Knechte fürs nächste Jahr: {next}."
+
+msgid "UI_LABORER"
+msgstr "Tagelöhner holen"
+
+msgid "UI_LABORER_HINT"
+msgstr "Kostet {money}, bringt sofort {days} Arbeitstage. Jeder weitere wird teurer, auch wenn ihn der Nachbar holt."
+
+msgid "UI_HAND"
+msgstr "Knecht einstellen"
+
+msgid "UI_HAND_HINT"
+msgstr "Arbeitet ab Winter ein Jahr. Bringt {days} Arbeitstage je Runde, kostet {money} Lohn je Runde und isst {n} Scheffel mit."
+
+msgid "UI_LORD_HEAD"
+msgstr "Lehnsherr (Gunst {favor})"
+
+msgid "UI_LORD_RENT"
+msgstr "Grundzins im Herbst: {money}."
+
+msgid "UI_LORD_LAND"
+msgstr "Im Winter vergibt er Land. Wer in Gunst steht, bekommt es."
+
+msgid "UI_LORD_ASKED"
+msgstr "Du hast gefragt. Antwort gibt es beim Abschluss."
+
+msgid "UI_LAND_ASK"
+msgstr "Um {kind} bitten"
+
+msgid "UI_LAND_HINT"
+msgstr "Kostet {money} und {favor} Gunst, aber nur, wenn du das Land bekommst."
+
+msgid "UI_MARKET_HEAD"
+msgstr "Viehmarkt"
+
+msgid "UI_MARKET_GO"
+msgstr "Zum Markt gehen ({days} Tage)"
+
+msgid "UI_MARKET_GO_HINT"
+msgstr "Kostet {days} Arbeitstage. Bringt {n} Blicke auf Kühe und vollen Preis für Waren ({sell} statt {quick} %)."
+
+msgid "UI_MARKET_LOOKS"
+msgstr "Freie Blicke: {n}. Danach kostet jeder Blick Arbeitstage: {days}."
+
+msgid "UI_MARKET_EMPTY"
+msgstr "Heute steht hier keine Kuh. Viel los ist im Frühling und im Herbst."
+
+msgid "UI_OFFER_AT"
+msgstr "{trader} ({place}) will {money}."
+
+msgid "UI_PLACE_YARD"
+msgstr "bei dir auf dem Hof"
+
+msgid "UI_PLACE_MARKET"
+msgstr "auf dem Markt"
+
+msgid "UI_HAGGLE"
+msgstr "Feilschen"
+
+msgid "UI_HAGGLE_HINT"
+msgstr "Kostet keine Tage, nur Nerven."
+
+msgid "UI_TAKE"
+msgstr "Nehmen für {money}"
+
+msgid "UI_TAKE_HINT"
+msgstr "Schnellhandel: Handschlag zum geforderten Preis. Umtausch gibt es nicht."
+
+msgid "UI_LOOK_HINT_AGE"
+msgstr "Zähne zeigen das Alter und manchmal einen Vielfraß."
+
+msgid "UI_LOOK_HINT_MILK"
+msgstr "Das Euter zeigt, wie viel Milch sie gibt und ob damit etwas nicht stimmt."
+
+msgid "UI_LOOK_HINT_HEALTH"
+msgstr "Am Gang sieht man die Gesundheit."
+
+msgid "UI_LOOK_HINT_TEMPER"
+msgstr "Die Augen verraten das Gemüt. Und wer tritt."
+
+msgid "UI_LOOK_FREE"
+msgstr "Freie Blicke übrig: {n}."
+
+msgid "UI_LOOK_DAY"
+msgstr "Kostet Arbeitstage: {n}."
+
+msgid "UI_LOOK_AGAIN"
+msgstr "Noch mal hinsehen"
+
+msgid "UI_HAGGLE_BUY_HEAD"
+msgstr "{trader} verkauft {cow}"
+
+msgid "UI_HAGGLE_SELL_HEAD"
+msgstr "{trader} will {cow} kaufen"
+
+msgid "UI_MOOD"
+msgstr "Laune: {mood}"
+
+msgid "UI_SHAKE"
+msgstr "Hand drauf: {money}"
+
+msgid "UI_SHAKE_NONE"
+msgstr "Hand drauf"
+
+msgid "UI_SHAKE_BUY_HINT"
+msgstr "Kauft sie für {money}. Umtausch gibt es nicht."
+
+msgid "UI_SHAKE_SELL_HINT"
+msgstr "Verkauft sie für {money}."
+
+msgid "UI_SHAKE_NEAR_HINT"
+msgstr "Nimmt das Gebot des Nachbarn an."
+
+msgid "UI_SILENCE"
+msgstr "Hm."
+
+msgid "UI_SILENCE_HINT"
+msgstr "Schweigen. Manche halten das nicht aus und gehen mit dem Preis runter oder rauf."
+
+msgid "UI_SILENCE_NEAR"
+msgstr "Schweigen. Dann ist der andere wieder dran."
+
+msgid "UI_WALK"
+msgstr "Weggehen"
+
+msgid "UI_WALK_HINT"
+msgstr "Vielleicht ruft er hinterher. Vielleicht auch nicht."
+
+msgid "UI_NO"
+msgstr "Nee"
+
+msgid "UI_NO_HINT"
+msgstr "Beendet das Gespräch. Diese Kuh ist für heute durch."
+
+msgid "UI_AGREED"
+msgstr "Ihr seid euch einig. Fehlt nur die Hand."
+
+msgid "UI_BID_FIRST_BUY"
+msgstr "Was bietest du?"
+
+msgid "UI_BID_FIRST_SELL"
+msgstr "Was verlangst du?"
+
+msgid "UI_BID_LAST_BUY"
+msgstr "Dein letztes Gebot: {money}. Es darf nur steigen."
+
+msgid "UI_BID_LAST_SELL"
+msgstr "Deine letzte Forderung: {money}. Sie darf nur fallen."
+
+msgid "UI_BID"
+msgstr "{money} bieten"
+
+msgid "UI_DEMAND"
+msgstr "{money} verlangen"
+
+msgid "UI_BID_HINT"
+msgstr "Zu frech kostet Geduld. Zu nett kostet Geld."
+
+msgid "UI_BID_NEAR_HINT"
+msgstr "Danach ist der Nachbar wieder dran. Gleicher Preis heißt Handschlag."
+
+msgid "UI_BID_NONE"
+msgstr "Mehr zu sagen gibt es beim Preis nicht."
+
+msgid "UI_COMPLAIN_HEAD"
+msgstr "Meckern"
+
+msgid "UI_COMPLAIN_TEXT"
+msgstr "Stimmt der Mangel, wird sie billiger. Stimmt er nicht, sinkt die Laune."
+
+msgid "UI_COMPLAIN_NEAR_TEXT"
+msgstr "Zählt nur, wenn du es selbst gesehen hast."
+
+msgid "UI_PRAISE_HEAD"
+msgstr "Loben"
+
+msgid "UI_PRAISE_TEXT"
+msgstr "Ist sie da wirklich gut, zahlt er mehr. Sonst sinkt die Laune."
+
+msgid "UI_COMPLAIN_HINT"
+msgstr "Jeden Punkt kann man nur einmal nennen."
+
+msgid "UI_MORE"
+msgstr "Andere Macke behaupten …"
+
+msgid "UI_MORE_HINT"
+msgstr "Raten geht auch. Meistens daneben."
+
+msgid "UI_NEAR_HEAD"
+msgstr "Nachbarn"
+
+msgid "UI_NEAR_TEXT"
+msgstr "Kuhhandel übern Zaun, 1 Tag je Besuch. Besuche in diesem Zug: {used} von {n}."
+
+msgid "UI_NEAR_LATER"
+msgstr "Kuhhandel übern Zaun ist noch in Arbeit. Fragt ein Nachbar, sagt dein Hof von allein Nee."
+
+msgid "UI_NEAR_LINE"
+msgstr "Land {plots}, Vieh {cows}, Knechte {hands}, Ansehen {reputation}"
+
+msgid "UI_NEAR_GONE"
+msgstr "Hof aufgegeben. Der Lehnsherr hat ihn."
+
+msgid "UI_NEAR_LOOKS"
+msgstr "{farm} guckt genau hin: {what}."
+
+msgid "UI_GRUDGE"
+msgstr "Hat dich mal übers Ohr gehauen."
+
+msgid "UI_HERD"
+msgstr "Kühe ansehen …"
+
+msgid "UI_HERD_HINT"
+msgstr "Was übern Zaun so zu sehen ist."
+
+msgid "UI_HERD_NONE"
+msgstr "Da steht kein Vieh."
+
+msgid "UI_HERD_HEAD"
+msgstr "Vieh auf {farm}"
+
+msgid "UI_HERD_TEXT"
+msgstr "Von hier sieht man Rasse, Farbe und Größe. Den Rest muss man erfragen."
+
+msgid "UI_PICK"
+msgstr "Kuh anbieten …"
+
+msgid "UI_PICK_HINT"
+msgstr "Eine eigene Kuh für diesen Nachbarn aussuchen."
+
+msgid "UI_PICK_NONE"
+msgstr "Du hast kein Vieh."
+
+msgid "UI_PICK_HEAD"
+msgstr "Welche Kuh für {farm}?"
+
+msgid "UI_PICK_THIS"
+msgstr "Diese"
+
+msgid "UI_ASK"
+msgstr "Ansprechen …"
+
+msgid "UI_ASK_HINT"
+msgstr "Nach dem Preis fragen oder gleich bieten."
+
+msgid "UI_ASK_HEAD"
+msgstr "{cow} von {farm}"
+
+msgid "UI_ASK_PRICE"
+msgstr "Gleich etwas bieten oder erst mal fragen?"
+
+msgid "UI_ASK_QUICK"
+msgstr "Was bietest du? Er sagt Ja oder Nein."
+
+msgid "UI_ASK_ONLY"
+msgstr "nur fragen"
+
+msgid "UI_ASK_GO"
+msgstr "Nach dem Preis fragen"
+
+msgid "UI_ASK_BID"
+msgstr "{money} bieten"
+
+msgid "UI_DEAL_BUY_HEAD"
+msgstr "{cow} von {farm}"
+
+msgid "UI_DEAL_SELL_HEAD"
+msgstr "{farm} will {cow}"
+
+msgid "UI_DEAL_STAND"
+msgstr "Gefordert: {price}. Geboten: {bid}."
+
+msgid "UI_DEAL_NO_BID"
+msgstr "noch nichts"
+
+msgid "UI_MOOD_NEAR_0"
+msgstr "Es wird dunkel. Noch ein Wort, und beide gehen heim."
+
+msgid "UI_MOOD_NEAR_1"
+msgstr "Die Füße werden kalt."
+
+msgid "UI_MOOD_NEAR_2"
+msgstr "Man steht schon eine Weile am Zaun."
+
+msgid "UI_MOOD_NEAR_3"
+msgstr "Der Abend ist noch lang."
+
+msgid "UI_LOOK_NEAR"
+msgstr "Hinsehen (übrig: {n})"
+
+msgid "UI_LOOKED"
+msgstr "Er hat angesehen: {list}"
+
+msgid "UI_ANSWER_TEXT"
+msgstr "Er wartet. Was soll sie kosten?"
+
+msgid "UI_ANSWER_GO"
+msgstr "{money} verlangen"
+
+msgid "UI_ANSWER_HINT"
+msgstr "Danach darf er gucken, meckern und bieten."
+
+msgid "UI_NEXT"
+msgstr "Weiter"
+
+msgid "UI_REPORT_HEAD"
+msgstr "Abschluss: {season}, Jahr {year}"
+
+msgid "UI_REPORT_WHAT"
+msgstr "Was sich geändert hat"
+
+msgid "UI_REPORT_WHY"
+msgstr "Warum"
+
+msgid "UI_REPORT_NEWS"
+msgstr "Was jetzt kommt"
+
+msgid "UI_CHANGE_COWS"
+msgstr "Vieh"
+
+msgid "UI_CHANGE_PLOTS"
+msgstr "Land"
+
+msgid "UI_CHANGE_MANURE"
+msgstr "Mist"
+
+msgid "UI_CHANGE_REPUTATION"
+msgstr "Ansehen"
+
+msgid "UI_CHANGE_FAVOR"
+msgstr "Gunst"
+
+msgid "UI_OVER_HEAD"
+msgstr "Schluss für diese Generation"
+
+msgid "UI_OVER_LINE"
+msgstr "{rank}. {farm}: {score} Punkte"
+
+msgid "UI_OVER_TEXT"
+msgstr "Punkte sind Geld, Vorräte, Vieh und Land in Pfennig. Dazu kommt das Ansehen."
+
+msgid "UI_HANDOVER_HEAD"
+msgstr "Gerät weitergeben"
+
+msgid "UI_HANDOVER_TEXT"
+msgstr "Jetzt ist {farm} dran. Alle anderen gucken aus dem Fenster."
+
+msgid "UI_HANDOVER_GO"
+msgstr "Hier sitzt {farm}"
+
+msgid "UI_CONTINUE"
+msgstr "Weiterspielen"
+
+msgid "UI_SAVE"
+msgstr "Speichern"
+
+msgid "UI_LOAD"
+msgstr "Laden"
+
+msgid "UI_QUIT"
+msgstr "Beenden"
+
+msgid "UI_TO_START"
+msgstr "Zum Startbild"
+
+msgid "UI_TO_START_HINT"
+msgstr "Die Partie ist nur bis zum letzten Speichern gesichert. Von selbst gespeichert wird zu Beginn jeder Runde."
+
+msgid "UI_SLOT"
+msgstr "Platz {n}"
+
+msgid "UI_SLOT_AUTO"
+msgstr "Von selbst gespeichert"
+
+msgid "UI_SLOT_EMPTY"
+msgstr "leer"
+
+msgid "UI_SLOT_LINE"
+msgstr "{farm}, Runde {round} von {rounds}, {date}"
+
+msgid "UI_SAVE_HERE"
+msgstr "Hier speichern"
+
+msgid "UI_SAVE_OVER"
+msgstr "Überschreiben"
+
+msgid "UI_LOAD_THIS"
+msgstr "Laden"
+
+msgid "UI_SAVED"
+msgstr "Gespeichert."
+
+msgid "UI_START_TEXT"
+msgstr "Lehnszeit. Ein Hof, 40 Jahreszeiten, und die Nachbarn gucken zu."
+
+msgid "UI_START_GO"
+msgstr "Partie beginnen"
+
+msgid "UI_START_GO_HINT"
+msgstr "Gespielt wird mit Maus, Tastatur oder Controller. Wechseln geht jederzeit."
+
+msgid "UI_START_COUNT"
+msgstr "Höfe im Dorf: {n}"
+
+msgid "UI_START_COUNT_HINT"
+msgstr "Mehr Höfe heißt mehr Gedränge auf dem Viehmarkt."
+
+msgid "UI_START_SEED"
+msgstr "Startwert: {n}"
+
+msgid "UI_START_SEED_HINT"
+msgstr "Gleicher Startwert, gleiche Züge, gleiche Partie."
+
+msgid "UI_START_ROLL"
+msgstr "Würfeln"
+
+msgid "UI_START_SEAT"
+msgstr "Hof {n}"
+
+msgid "UI_START_NAME"
+msgstr "Anderer Name"
+
+msgid "UI_START_NAME_HINT"
+msgstr "Nimmt den nächsten Namen aus der Liste. Eigene Namen kommen ins Feld daneben."
+
+msgid "UI_START_HUMAN"
+msgstr "Mensch"
+
+msgid "UI_START_WHO_HINT"
+msgstr "Drücken wechselt, wer hier wirtschaftet."
+
+msgid "UI_START_NOBODY"
+msgstr "Mindestens ein Hof braucht einen Menschen."
+
+msgid "UI_WHO_HUMAN"
+msgstr "Sitzt vor diesem Gerät. Bei mehreren wird weitergereicht."
+
+msgid "UI_WHO_GEIZHALS"
+msgstr "Dreht jeden Pfennig um. Den Pfennig stört das nicht mehr."
+
+msgid "UI_WHO_ZOCKER"
+msgstr "Kauft viel, flunkert gern und nennt das Erfahrung."
+
+msgid "UI_WHO_KUHNAERRIN"
+msgstr "Zahlt für gute Kühe gern mehr. Verkauft ungern, denn sie haben ja Namen."
+
+msgid "UI_WHO_ABERGLAEUBISCHER"
+msgstr "Hört auf Zeichen. Die Zeichen wissen davon nichts."
+
+msgid "HELP_START_HEAD"
+msgstr "Worum es geht"
+
+msgid "HELP_START_TEXT"
+msgstr "Du führst einen Hof, 40 Runden lang. Jede Runde ist eine Jahreszeit. Du säst, erntest, melkst und kaufst Vieh. Am Ende zählt, was der Hof wert ist und was die Leute von dir halten.\n\nFür den Anfang: Kühe versorgen, Milch verkaufen, im Frühling Hafer säen, im Sommer ernten und mähen, im Herbst Roggen säen. Und etwas Geld für den Grundzins übrig lassen."
+
+msgid "HELP_KEYS_HEAD"
+msgstr "Steuerung"
+
+msgid "HELP_KEYS_TEXT"
+msgstr "Maus: Knöpfe klicken, Karte ziehen, Mausrad für den Zoom. Häuser auf der Karte öffnen ihre Seite.\n\nTastatur: Pfeiltasten wählen, Eingabe drückt, Escape geht zurück oder ins Menü. 1 bis 6 oder Q und E wechseln die Seite. WASD schiebt die Karte, Plus und Minus zoomen. F1 Hilfe, F11 Vollbild.\n\nController: Steuerkreuz oder linker Stick wählt, A drückt, B geht zurück. Schultertasten wechseln die Seite, rechter Stick schiebt die Karte, die Trigger zoomen. Y Hilfe, Start Menü."
+
+msgid "HELP_TURN_HEAD"
+msgstr "Runde und Abschluss"
+
+msgid "HELP_TURN_TEXT"
+msgstr "Alle Höfe sind nacheinander dran. Danach kommt der Abschluss: Ernte, Milch und Heu kommen in den Speicher, alle essen, Lohn und Zins werden fällig. Dann beginnt die nächste Jahreszeit."
+
+msgid "HELP_DAYS_HEAD"
+msgstr "Arbeitstage"
+
+msgid "HELP_DAYS_TEXT"
+msgstr "Fast alles kostet Arbeitstage. Jeder auf dem Hof bringt 10 je Runde. Übrige Tage verfallen. Zu wenig? Tagelöhner oder ein Knecht helfen."
+
+msgid "HELP_SEASONS_HEAD"
+msgstr "Jahreszeiten"
+
+msgid "HELP_SEASONS_TEXT"
+msgstr "Frühling: Hafer säen, Viehmarkt, die meisten Kälber.\nSommer: ernten, mähen, Frondienst.\nHerbst: Roggen säen, großer Viehmarkt, Frondienst, Grundzins, Knechte einstellen.\nWinter: Vieh frisst Heu, der Lehnsherr vergibt Land."
+
+msgid "HELP_TITHE_HEAD"
+msgstr "Zehnter"
+
+msgid "HELP_TITHE_TEXT"
+msgstr "Von jeder Kornernte geht ein Zehntel weg, bevor du sie siehst. Erntest du 30 Scheffel, bleiben 27."
+
+msgid "HELP_CORVEE_HEAD"
+msgstr "Fron"
+
+msgid "HELP_CORVEE_TEXT"
+msgstr "Arbeit für den Lehnsherrn: 2 Tage im Sommer, 3 im Herbst. Du kannst hingehen oder dich freikaufen. Wer es vergisst, zahlt das Anderthalbfache und verliert 10 Gunst."
+
+msgid "HELP_RENT_HEAD"
+msgstr "Grundzins und Martini"
+
+msgid "HELP_RENT_TEXT"
+msgstr "Im Herbst, zu Martini, wird der Zins fällig: 7½ Groschen für jedes Feld und jede Wiese. Wer nicht zahlen kann, verliert Gunst und rutscht Richtung Pleite."
+
+msgid "HELP_FAVOR_HEAD"
+msgstr "Gunst"
+
+msgid "HELP_FAVOR_TEXT"
+msgstr "Was der Lehnsherr von dir hält, von 0 bis 100. Pünktlicher Zins und Fron heben sie. Im Winter bekommt Land, wer die meiste Gunst hat. Ein wenig Glück ist auch dabei."
+
+msgid "HELP_REPUTATION_HEAD"
+msgstr "Ansehen"
+
+msgid "HELP_REPUTATION_TEXT"
+msgstr "Was das Dorf von dir hält, von 0 bis 100. Mit gutem Ansehen kommen dir Händler entgegen, und Knechte arbeiten für weniger. Manche Kuh hilft dabei, manche nicht. Jeder Punkt zählt am Ende mit."
+
+msgid "HELP_SCHEFFEL_HEAD"
+msgstr "Scheffel"
+
+msgid "HELP_SCHEFFEL_TEXT"
+msgstr "Maß für Korn. Ein Feld braucht 10 Scheffel Saat und bringt je nach Boden und Wetter etwa 20 bis 40. Jeder Esser braucht 3 je Runde."
+
+msgid "HELP_FUDER_HEAD"
+msgstr "Fuder"
+
+msgid "HELP_FUDER_TEXT"
+msgstr "Ein Wagen voll Heu. Eine Wiese bringt etwa 8. Eine Kuh frisst im Winter 4, ein Kalb 2."
+
+msgid "HELP_KANNE_HEAD"
+msgstr "Kanne"
+
+msgid "HELP_KANNE_TEXT"
+msgstr "Eine Kanne sind 10 Kilo Milch. Gemolken wird beim Abschluss. In der Runde danach muss die Milch verkauft werden, sonst wird sie sauer."
+
+msgid "HELP_MONEY_HEAD"
+msgstr "Groschen und Pfennig"
+
+msgid "HELP_MONEY_TEXT"
+msgstr "12 Pfennig sind ein Groschen. „9 Groschen 4“ heißt 9 Groschen und 4 Pfennig."
+
+msgid "HELP_PRICES_HEAD"
+msgstr "Preise"
+
+msgid "HELP_PRICES_TEXT"
+msgstr "Preise schwanken mit Jahreszeit, Ernte und Gerüchten. Wer viel verkauft, drückt den Preis, wer viel kauft, treibt ihn hoch. Mit der Zeit erholt er sich. 100 % ist der übliche Preis. Was im Krug erzählt wird, stimmt nicht immer."
+
+msgid "HELP_SOIL_HEAD"
+msgstr "Boden und Brache"
+
+msgid "HELP_SOIL_TEXT"
+msgstr "Je besser der Boden, desto mehr Korn. Jedes Jahr mit Korn kostet 6 Punkte, ein leeres Jahr bringt 12 zurück. Das leere Jahr heißt Brache. Zwei Ernten, eine Brache: Dann bleibt der Boden, wie er ist."
+
+msgid "HELP_MANURE_HEAD"
+msgstr "Mist"
+
+msgid "HELP_MANURE_TEXT"
+msgstr "Jede erwachsene Kuh macht eine Fuhre je Runde. 6 Fuhren verbessern ein Feld um 3 Punkte. Zum Riechen gibt es keine Punkte."
+
+msgid "HELP_HAY_HEAD"
+msgstr "Vieh versorgen"
+
+msgid "HELP_HAY_TEXT"
+msgstr "Jede erwachsene Kuh braucht jede Runde einen Arbeitstag. Ohne gibt sie nur ein Drittel der Milch und verliert Gesundheit. Im Winter braucht sie dazu 4 Fuder Heu. Kälber laufen so mit und werden mit 2 Jahren erwachsen."
+
+msgid "HELP_LABOR_HEAD"
+msgstr "Knecht und Tagelöhner"
+
+msgid "HELP_LABOR_TEXT"
+msgstr "Tagelöhner gibt es im Sommer und Herbst, je 3 Arbeitstage gegen Geld. Einen Knecht stellst du im Herbst ein. Er bleibt ein Jahr, bringt 10 Tage je Runde, will Lohn und isst mit."
+
+msgid "HELP_MARKET_HEAD"
+msgstr "Markttag"
+
+msgid "HELP_MARKET_TEXT"
+msgstr "Kostet 3 Arbeitstage. Dafür gibt es bessere Preise für Waren, 3 Blicke auf Kühe und die Händler, die sie verkaufen. Im Frühling und Herbst stehen Kühe da, sonst kommt höchstens mal ein Händler auf den Hof."
+
+msgid "HELP_LOOK_HEAD"
+msgstr "Blick"
+
+msgid "HELP_LOOK_TEXT"
+msgstr "Zähne zeigen das Alter, das Euter die Milch, der Gang die Gesundheit, die Augen das Gemüt. Jeder Blick gibt eine Spanne. Ein zweiter macht sie enger. Mit etwas Glück fällt dabei eine Macke auf."
+
+msgid "HELP_HAGGLE_HEAD"
+msgstr "Feilschen und Handschlag"
+
+msgid "HELP_HAGGLE_TEXT"
+msgstr "Bieten, meckern, schweigen, weggehen. Jeder Händler hat eine Schmerzgrenze und begrenzte Geduld. Berechtigtes Meckern senkt den Preis, falsches verdirbt die Laune. Erst der Handschlag gilt, und dann gilt er wirklich."
+
+msgid "HELP_QUICK_HEAD"
+msgstr "Schnellhandel"
+
+msgid "HELP_QUICK_TEXT"
+msgstr "Für alle, die nicht reden wollen. Waren und Kühe gehen sofort weg, aber für weniger. „Nehmen“ kauft eine Kuh zum geforderten Preis."
+
+msgid "HELP_QUIRK_HEAD"
+msgstr "Macke"
+
+msgid "HELP_QUIRK_TEXT"
+msgstr "Manche Kuh tritt, bricht aus oder frisst für zwei. Das kostet Milch, Heu, Arbeit oder Ansehen. Wenige Eigenheiten sind sogar nützlich."
+
+msgid "HELP_LIE_HEAD"
+msgstr "Flunkern"
+
+msgid "HELP_LIE_TEXT"
+msgstr "Beim Verkauf darfst du Macken verschweigen. Merkt der Händler es sofort, zahlt er weniger. Fliegt es später auf, kostet es 7 Ansehen, und er trägt es dir nach. Ein Nachbar merkt es immer. Ob er es herumerzählt, ist Glückssache."
+
+msgid "HELP_NEAR_HEAD"
+msgstr "Handel mit Nachbarn"
+
+msgid "HELP_NEAR_TEXT"
+msgstr "Du kannst eine Kuh anbieten oder nach einer fragen. Das kostet einen Tag für den Weg, höchstens zweimal je Runde. Der Käufer darf dreimal hinsehen. Meckern zählt nur, wenn man es selbst gesehen hat."
+
+msgid "HELP_SETTLE_HEAD"
+msgstr "Eingewöhnen"
+
+msgid "HELP_SETTLE_TEXT"
+msgstr "Eine gekaufte Kuh bleibt mindestens bis zum Abschluss. Dann kennt man sie, mit allen Macken. Vorher lässt sie sich nicht weiterverkaufen."
+
+msgid "HELP_SHIRT_HEAD"
+msgstr "Karohemd"
+
+msgid "HELP_SHIRT_TEXT"
+msgstr "Je mehr Land und Vieh, desto kleiner die Karos. Wer Karos wie eine Tischdecke trägt, hat noch Luft nach oben."
+
+msgid "HELP_BUST_HEAD"
+msgstr "Pleite"
+
+msgid "HELP_BUST_TEXT"
+msgstr "Wer beim Abschluss im Minus ist, verliert zuerst seine Vorräte. Reicht das nicht, hilft beim ersten Mal die Verwandtschaft. Beim zweiten Mal nimmt der Vogt Vieh mit. Beim dritten Mal ist der Hof weg."
+
+msgid "HELP_SCORE_HEAD"
+msgstr "Endstand"
+
+msgid "HELP_SCORE_TEXT"
+msgstr "Es zählen Geld, Vorräte, Vieh und Land. Ein Stück Land zählt 20 Groschen, jeder Punkt Ansehen einen Groschen."
