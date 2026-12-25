@@ -223,7 +223,7 @@ func _plans_sow(view: Dictionary) -> Array:
 	for field: Dictionary in me["fields"]:
 		soil += int(field["soil"])
 	# Auch wer sonst alles bestellt, lässt ruhen, sobald der Boden sichtbar schlappmacht.
-	var rests: bool = character["rest_fields"] or soil < total * 60
+	var rests: bool = character["rest_fields"] or soil < total * 70
 	var plans: Array = []
 	for variant: Array in [["sow_rest", rested], ["sow_full", full]]:
 		var plan: Dictionary = _sow_plan(view, crop_id, free, variant[1])
