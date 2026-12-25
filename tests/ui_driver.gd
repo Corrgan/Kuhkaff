@@ -404,7 +404,7 @@ func to_tile(id: String) -> void:
 		var more: bool = _yard().tile < ids.find(id)
 		if device == "mouse":
 			presses += 1
-			var at: Vector2 = _spot(_yard()._window_box())
+			var at: Vector2 = _spot(_yard()._tiles.frame())
 			_mouse(at, MOUSE_BUTTON_WHEEL_DOWN if more else MOUSE_BUTTON_WHEEL_UP, true)
 			_mouse(at, MOUSE_BUTTON_WHEEL_DOWN if more else MOUSE_BUTTON_WHEEL_UP, false)
 			await frames(2)
