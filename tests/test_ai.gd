@@ -73,7 +73,8 @@ func test_hay_plan_is_affordable() -> void:
 ## Die Charaktere müssen sich im Verhalten unterscheiden, nicht nur im Namen.
 func test_characters_differ() -> void:
 	var sums: Dictionary = {}
-	for start: int in range(50, 62):
+	# Mit nur zwölf Partien entscheidet beim Handeln in jedem vierten Fall der Zufall.
+	for start: int in range(50, 98):
 		var session: Session = Session.for_game(new_game(start, 4, "rule"))
 		session.run_to_end()
 		for farm: Dictionary in session.game.state["farms"]:

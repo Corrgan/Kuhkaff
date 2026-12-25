@@ -5,7 +5,7 @@ extends RefCounted
 const FREE: Array[String] = ["report", "ranking", "rumour", "quirks", "sale", "info", "bids", "blocked", "lies", "bust_rounds", "order", "sales", "offers", "farms", "cows", "fields", "meadows", "traits", "tools", "contracts"]
 const OFFER: Array[String] = ["trader", "cow", "spans", "told", "ask", "floor", "seen"]
 const SALE: Array[String] = ["price", "floor", "told", "seen"]
-const CONTRACT: Dictionary = {"id": 0, "owner": 0, "taker": 0, "good": "", "qty": 0, "delivered": 0, "price": 0, "due": 0, "color": "", "max_years": 0}
+const CONTRACT: Dictionary = {"id": 0, "owner": 0, "taker": 0, "good": "", "qty": 0, "delivered": 0, "price": 0, "due": 0, "color": "", "max_years": 0, "counts": true}
 
 
 ## fresh ist ein frisch angelegter Spielstand mit denselben Daten.

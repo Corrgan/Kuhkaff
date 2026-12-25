@@ -1,6 +1,6 @@
 [
   {"id": "good", "days": 0, "price": 0, "milk_percent": 100, "spoil_permille": 0, "reputation": 0},
   {"id": "worn", "days": 1, "price": 0, "milk_percent": 100, "spoil_permille": 0, "reputation": 0},
-  {"id": "damaged", "days": 3, "price": 48, "milk_percent": 90, "spoil_permille": 0, "reputation": 0},
-  {"id": "ruined", "days": 5, "price": 120, "milk_percent": 80, "spoil_permille": 0, "reputation": -1}
+  {"id": "damaged", "days": 3, "price": 48, "milk_percent": 90, "spoil_permille": 50, "reputation": 0},
+  {"id": "ruined", "days": 5, "price": 120, "milk_percent": 80, "spoil_permille": 100, "reputation": -1}
 ]

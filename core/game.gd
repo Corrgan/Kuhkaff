@@ -15,7 +15,7 @@ const Smith := preload("res://core/smith.gd")
 const Carpenter := preload("res://core/carpenter.gd")
 const Office := preload("res://core/office.gd")
 
-const FORMAT: int = 6
+const FORMAT: int = 7
 const GOALS: Array[String] = ["estate", "richest", "breeder", "race"]
 
 ## Form jedes Zugs. „farm“ und „type“ kommen immer dazu, unbekannte Felder werden abgelehnt.
@@ -144,7 +144,7 @@ func _new_farm(f: Dictionary, count: int) -> Dictionary:
 		farm["meadows"].append({"mowed": false})
 	for i: int in int(start["cows"]):
 		# Gleiche Ausgangslage für alle: gleiche Eckwerte, nur Name und Aussehen unterscheiden sich.
-		var cow: Dictionary = Cows.own(Cows.generate(data, state, start["cow"]["age"], start["cow"]["age"], 0), true)
+		var cow: Dictionary = Cows.own(Cows.generate(data, state, start["cow"]["age"], start["cow"]["age"], 0, farm["cows"]), true)
 		for key: String in ["weight", "milk", "health", "temper"]:
 			cow[key] = start["cow"][key]
 		farm["cows"].append(cow)

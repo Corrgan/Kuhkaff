@@ -7,6 +7,7 @@ const Office := preload("res://core/office.gd")
 func _quiet_game(start_seed: int = 1) -> Game:
 	var data: Dictionary = epoch()
 	data["rules"]["buildings"]["storm_percent"] = 0
+	data["rules"]["cow"]["calving_percent"] = [0, 0, 0, 0]
 	for good: String in ["rye", "oats", "hay"]:
 		data["goods"][good]["spoil_percent"] = 0
 	var game: Game = new_game(start_seed, 4, "human", data)
@@ -19,7 +20,7 @@ func _quiet_game(start_seed: int = 1) -> Game:
 
 ## Hängt einen Zettel aus dem Dorf aus und liefert seine Nummer.
 func _notice(game: Game, change: Dictionary = {}) -> int:
-	var c: Dictionary = {"id": game.state["next_id"], "owner": -1, "taker": -1, "good": "rye", "qty": 12, "delivered": 0, "price": 200, "due": int(game.state["round"]) + 1, "color": "", "max_years": 0}
+	var c: Dictionary = {"id": game.state["next_id"], "owner": -1, "taker": -1, "good": "rye", "qty": 12, "delivered": 0, "price": 200, "due": int(game.state["round"]) + 1, "color": "", "max_years": 0, "counts": true}
 	c.merge(change, true)
 	game.state["next_id"] += 1
 	game.state["contracts"].append(c)
@@ -295,6 +296,24 @@ func test_neighbour_serves_the_notice() -> void:
 	same(game.state["farms"][1]["stats"]["contracts_near"], 1, "für einen Hof geliefert, eigens gezählt")
 	end_turns(game, 3)
 	ok(game.view(0)["report"].any(func(e: Dictionary) -> bool: return e["key"] == "CLOSE_NOTICE_SERVED"), "steht im Bericht")
+
+
+## Zettel über ein Butterbrot: Das Geld fließt, Ansehen gibt es dafür nicht. Platzen kostet trotzdem.
+func test_tiny_notice_brings_no_fame() -> void:
+	for keep: bool in [true, false]:
+		var game: Game = _quiet_game()
+		game.state["market"]["rye"]["level"] = 10000
+		accept(game, _post(1, 1, 0))
+		var id: int = game.state["contracts"][0]["id"]
+		end_turns(game, 1)
+		same(game.view(1)["office"]["notices"][0]["counts"], false, "steht am Zettel")
+		accept(game, _take(1, id))
+		if keep:
+			accept(game, _bring(1, id, 1))
+			same([game.state["farms"][1]["money"], game.state["farms"][1]["reputation"]], [2001, 50], "Geld ja, Ansehen nein")
+		else:
+			Closing.close_round(game.data, game.state)
+			same(game.state["farms"][1]["reputation"], 46, "geplatzt ist geplatzt")
 
 
 func test_deposit_comes_back() -> void:

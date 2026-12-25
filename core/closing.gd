@@ -290,7 +290,7 @@ static func _herd(data: Dictionary, state: Dictionary, i: int, farm: Dictionary,
 			if not cow["calved"] and int(cow["age"]) / 4 <= int(c["calving_max_years"]) and int(cow["health"]) >= int(c["calving_min_health"]) and Rng.chance(r, c["calving_percent"][s]):
 				cow["calved"] = true
 				if Rng.chance(r, 50):
-					var calf: Dictionary = Cows.newborn(data, state, cow)
+					var calf: Dictionary = Cows.newborn(data, state, cow, farm["cows"] + born)
 					born.append(calf)
 					tell(state, i, "CLOSE_CALF", {"cow": cow["name"], "calf": calf["name"]})
 				else:

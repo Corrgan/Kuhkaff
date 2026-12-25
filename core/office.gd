@@ -1,9 +1,10 @@
 extends RefCounted
 ## Das Kontor (Regel 14): Aufträge aus dem Dorf und von Mitspielern.
-## Ein Auftrag ist {id, owner, taker, good, qty, delivered, price, due, color, max_years}: owner = Hof, der ihn ausgehängt hat, oder -1,
+## Ein Auftrag ist {id, owner, taker, good, qty, delivered, price, due, color, max_years, counts}: owner = Hof, der ihn ausgehängt hat, oder -1,
 ## taker = Hof, der ihn angenommen hat, oder -1, price = Geld für alles zusammen, due = letzte Runde zum Liefern.
 ## delivered = schon gelieferte Menge. Sie liegt im Kontor, bis alles da ist; platzt der Auftrag, ist sie weg.
 ## Bei good „cattle“ wird eine Kuh gesucht, dann gelten color und max_years.
+## counts = bringt Ansehen und Erfahrung. Bei Zetteln von Höfen nur, wenn die Ware beim Aushängen etwas wert war.
 ## Das Geld für eigene Zettel liegt im Kontor, solange der Auftrag besteht.
 
 const Rng := preload("res://core/rng.gd")
@@ -63,7 +64,7 @@ static func hang_out(data: Dictionary, state: Dictionary, season: int) -> void:
 static func _new_notice(data: Dictionary, state: Dictionary, kind: Dictionary) -> Dictionary:
 	var r: Array = state["rng"]
 	var c: Dictionary = {"id": state["next_id"], "owner": -1, "taker": -1, "good": kind["good"], "qty": Rng.between(r, kind["qty"][0], kind["qty"][1]), "delivered": 0, "price": 0,
-		"due": mini(int(state["rounds"]) - 1, int(state["round"]) + Rng.between(r, kind["due"][0], kind["due"][1])), "color": "", "max_years": 0}
+		"due": mini(int(state["rounds"]) - 1, int(state["round"]) + Rng.between(r, kind["due"][0], kind["due"][1])), "color": "", "max_years": 0, "counts": true}
 	state["next_id"] += 1
 	if c["good"] == COW:
 		c["color"] = Rng.pick(r, data["breeds"][Rng.pick_weighted(r, data["breed_list"])["id"]]["colors"])
@@ -179,7 +180,8 @@ static func execute(data: Dictionary, state: Dictionary, move: Dictionary) -> Ar
 		"post_contract":
 			farm["money"] -= int(move["price"])
 			var c: Dictionary = {"id": state["next_id"], "owner": move["farm"], "taker": -1, "good": move["good"], "qty": move["qty"], "delivered": 0, "price": move["price"],
-				"due": int(state["round"]) + int(move["due_in"]), "color": "", "max_years": 0}
+				"due": int(state["round"]) + int(move["due_in"]), "color": "", "max_years": 0, "counts": false}
+			c["counts"] = day_value(data, state, c) >= int(_rules(data)["own_value_min"])
 			state["next_id"] += 1
 			state["contracts"].append(c)
 			return [{"key": "NOTICE_UP", "args": _words(c)}]
@@ -211,7 +213,8 @@ static func _deliver(data: Dictionary, state: Dictionary, farm_id: int, c: Dicti
 		args.merge({"n": qty, "rest": open_qty(c)}, true)
 		return [{"key": "CONTRACT_PART", "args": args}]
 	farm["money"] += int(c["price"])
-	farm["reputation"] = mini(100, int(farm["reputation"]) + int(_rules(data)["reputation_done"]))
+	if c["counts"]:
+		farm["reputation"] = mini(100, int(farm["reputation"]) + int(_rules(data)["reputation_done"]))
 	farm["stats"]["contracts_done"] += 1
 	if owner >= 0:
 		farm["stats"]["contracts_near"] += 1
@@ -283,7 +286,7 @@ static func _words(c: Dictionary) -> Dictionary:
 
 
 static func _show(data: Dictionary, state: Dictionary, c: Dictionary, reason: String) -> Dictionary:
-	return {"id": c["id"], "owner": c["owner"], "good": c["good"], "qty": c["qty"], "delivered": c["delivered"], "price": c["price"], "day_value": day_value(data, state, c), "color": c["color"], "max_years": c["max_years"],
+	return {"id": c["id"], "owner": c["owner"], "good": c["good"], "qty": c["qty"], "delivered": c["delivered"], "price": c["price"], "day_value": day_value(data, state, c), "color": c["color"], "max_years": c["max_years"], "counts": c["counts"],
 		"due_in": int(c["due"]) - int(state["round"]), "reason": reason, "text": {"key": "CONTRACT_COW" if c["good"] == COW else "CONTRACT_GOOD", "args": _words(c)}}
 
 
@@ -315,4 +318,4 @@ static func view(data: Dictionary, state: Dictionary, farm_id: int) -> Dictionar
 		if (farm["stock"] as Dictionary).has(good):
 			post["due_max"][good] = due_max(data, state, good)
 	return {"notices": notices, "held": held, "own": mine, "post": post, "held_max": _rules(data)["held_max"], "done": farm["stats"]["contracts_done"], "failed": farm["stats"]["contracts_failed"],
-		"reputation_done": _rules(data)["reputation_done"], "reputation_failed": _rules(data)["reputation_failed"]}
+		"reputation_done": _rules(data)["reputation_done"], "reputation_failed": _rules(data)["reputation_failed"], "own_value_min": _rules(data)["own_value_min"]}

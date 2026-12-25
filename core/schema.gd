@@ -44,7 +44,7 @@ const RULES: Dictionary = {
 	"bailiff": {"min": "int:0:100", "max": "int:0:100", "distrust_fades": "int:0:100", "favor_caught": "int:0:100",
 		"influences": [{"source": "id", "when": "string", "per": "int:1:100", "value": "int:-100:100", "answers": "list"}]},
 	"buildings": {"wear_rounds": "pair:1:400", "storm_weather": "list", "storm_percent": "int:0:100"},
-	"contracts": {"notices": "int:0:20", "held_max": "int:0:20", "premium": "pair:1:1000", "reputation_done": "int:0:100", "reputation_failed": "int:0:100", "own_due_max": "int:0:40"},
+	"contracts": {"notices": "int:0:20", "held_max": "int:0:20", "premium": "pair:1:1000", "reputation_done": "int:0:100", "reputation_failed": "int:0:100", "own_due_max": "int:0:40", "own_value_min": "int:0:100000"},
 	"bankruptcy": {"family_money": "int:0:100000", "reputation": "int:0:100", "emergency_sale_percent": "int:1:100", "seizure_percent": "int:1:100"},
 	"rumour": {"shock_percent": "int:0:90", "true_percent": "int:0:100"},
 	"score": {"stock_percent": "int:0:100", "plot_value": "int:0:100000", "reputation_value": "int:0:10000", "breeder_cows": "int:1:100"},

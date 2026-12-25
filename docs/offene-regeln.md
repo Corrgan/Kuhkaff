@@ -12,11 +12,15 @@ Hier steht, was die Regeln der Lehnszeit (Fassung 0.1) offen lassen und was der 
    eine begrenzte Sommerweide, ist eine Regelfrage und hier nicht eingebaut.
 4. **Scheinverkäufe.** Zwei Höfe können sich Kühe für einen Pfennig zuschieben. Die Regeln verbieten es nicht, der Kern auch nicht.
    Computerhöfe tun es nicht.
-5. **Schwund bei kaputten Gebäuden.** Die Regel sagt, Heu und Korn verderben „entsprechend mehr“, wenn Schober oder Speicher herunterkommen.
-   Gemeint sein kann ein Zehntel mehr als sonst (statt 5 dann 5,5 Prozent) oder zehn Prozentpunkte mehr (statt 5 dann 15). Bis zur Entscheidung
-   passiert nichts: `spoil_permille` in `conditions.json` steht auf 0. Für die erste Lesart gehören dort 0, 0, 5, 10 hin, für die zweite 0, 0, 100, 200.
-6. **Aufträge unter Freunden.** Zwei Menschen können sich Zettel über einen Scheffel für einen Pfennig zuschieben und so Ansehen und später
-   Erfahrung sammeln. Der Kern verbietet es nicht, zählt solche Aufträge aber eigens (`contracts_near`).
+
+## Nachts entschieden
+
+Diese Punkte lassen die Regeln offen. Entschieden ist die einfachste Lösung in ihrem Geist, alles bleibt änderbar.
+
+- **Schwund bei kaputten Gebäuden:** Ein beschädigter Speicher oder Schober kostet 5 Prozentpunkte mehr je Runde, ein baufälliger 10. Ein Zehntel mehr
+  als sonst merkte niemand, zehn bis zwanzig Punkte wären zu hart. Ein ausgebauter Speicher verliert auch beschädigt nichts.
+- **Aufträge unter Freunden:** Ansehen und Erfahrung gibt es bei Zetteln von Höfen nur, wenn die Ware beim Aushängen mindestens 5 Groschen
+  Tageswert hat (`own_value_min`). Das Geld fließt immer, die Strafe fürs Platzen gilt immer.
 
 ## Gesetzte Abläufe
 

@@ -104,6 +104,20 @@ func test_stores_stop_rot() -> void:
 		same([farm["stock"]["rye"], farm["stock"]["oats"], farm["stock"]["hay"]], [89, 95, 96] if level == 1 else [94, 100, 100], "Schwund bei Stufe %d, 6 Roggen gegessen" % level)
 
 
+## Durch ein kaputtes Dach regnet es aufs Korn. Ein ausgebauter Speicher hält auch beschädigt dicht.
+func test_broken_stores_lose_more() -> void:
+	var left: Array = []
+	for row: Array in [[1, 0], [1, 1], [1, 2], [1, 3], [2, 2], [2, 3]]:
+		var game: Game = _quiet_game()
+		var farm: Dictionary = game.state["farms"][0]
+		farm["stock"] = {"rye": 200, "oats": 200, "hay": 200, "milk": 0}
+		for id: String in ["granary", "hayloft"]:
+			farm["buildings"][id].merge({"level": row[0], "condition": row[1]}, true)
+		_close(game)
+		left.append([farm["stock"]["oats"], farm["stock"]["hay"]])
+	same(left, [[190, 192], [190, 192], [180, 182], [170, 172], [200, 200], [200, 200]], "Hafer und Heu: gut, abgenutzt, beschädigt, baufällig, ausgebaut")
+
+
 func _milk(level: int, condition: int) -> int:
 	var game: Game = _quiet_game()
 	var farm: Dictionary = game.state["farms"][0]

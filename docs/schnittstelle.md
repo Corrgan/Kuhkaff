@@ -168,10 +168,10 @@ Je Ort steht in der Sicht fertig, was angezeigt wird. `reason` ist überall leer
 | `held[]` | angenommene Aufträge, `reason` gilt fürs Liefern; dazu `open` = was noch fehlt und `qty_max` = was davon jetzt gleich hin kann |
 | `own` | eigener Zettel, {} = keiner; dazu `taken`, `reason` gilt fürs Abnehmen |
 | `post` | `reason` = warum gerade kein eigener Zettel geht, `due_max` je Ware = längste Frist |
-| `held_max`, `done`, `failed`, `reputation_done`, `reputation_failed` | Obergrenze, Zähler des Hofs, Ansehen für erfüllt und geplatzt |
+| `held_max`, `done`, `failed`, `reputation_done`, `reputation_failed`, `own_value_min` | Obergrenze, Zähler des Hofs, Ansehen für erfüllt und geplatzt, Tageswert, ab dem ein eigener Zettel dem Lieferanten Ansehen bringt |
 
 Jeder Zettel hat `id`, `owner` (-1 = aus dem Dorf, sonst der Hof), `good` („cattle“ = eine Kuh), `qty`, `delivered`, `price` für alles zusammen,
-`day_value` (Tagespreis derselben Menge heute), `due_in` (0 = nur noch diese Jahreszeit), bei Kühen `color` und `max_years`, und `text` als
+`day_value` (Tagespreis derselben Menge heute), `due_in` (0 = nur noch diese Jahreszeit), `counts` (false = bringt weder Ansehen noch Erfahrung), bei Kühen `color` und `max_years`, und `text` als
 fertigen Satz `{key, args}`. `cows` nennt die eigenen Kühe, die passen.
 
 Geliefertes liegt im Kontor, bis alles da ist: Erst mit dem letzten Stück gibt es Geld, Ansehen und beim Zettel eines Hofs die Ware für ihn.
@@ -226,27 +226,26 @@ Ereignisse als Satz, mit `#` Auszüge aus der Sicht.
 {"crop":"oats","farm":0,"field":3,"type":"sow"}
 {"farm":0,"good":"rye","qty":5,"type":"sell_good"}
     Verkauft: 5 Scheffel Roggen für 6 Groschen 11.
-# offers[0] = {"adult":true,"ask":528,"bid_done":false,"blocked":false,"breed":"moor","color":"COLOR_BROWN","found":[],"id":9,"looked":false,"name":"Meta","owner":-1,"spans":{"age":{"from":36,"said":true,"to":48},"health":{"from":75,"said":true,"to":100},"milk":{"from":240,"said":true,"to":320}},"told":[],"trader":3,"weight":170}
+# offers[0] = {"adult":true,"ask":528,"bid_done":false,"blocked":false,"breed":"moor","color":"COLOR_BROWN","found":[],"id":9,"looked":false,"name":"Frauke","owner":-1,"spans":{"age":{"from":36,"said":true,"to":48},"health":{"from":75,"said":true,"to":100},"milk":{"from":240,"said":true,"to":320}},"told":[],"trader":3,"weight":170}
 {"cow":9,"farm":0,"type":"look"}
-    Meta genau angesehen. Meta hat zurückgeguckt.
-# offers[0] = {"adult":true,"ask":528,"bid_done":false,"blocked":false,"breed":"moor","color":"COLOR_BROWN","found":[],"id":9,"looked":true,"name":"Meta","owner":-1,"spans":{"age":{"from":45,"said":false,"to":50},"health":{"from":64,"said":false,"to":76},"milk":{"from":262,"said":false,"to":302},"temper":{"from":70,"said":false,"to":95}},"told":[],"trader":3,"weight":170}
+    Frauke genau angesehen. Frauke hat zurückgeguckt.
+# offers[0] = {"adult":true,"ask":528,"bid_done":false,"blocked":false,"breed":"moor","color":"COLOR_BROWN","found":[],"id":9,"looked":true,"name":"Frauke","owner":-1,"spans":{"age":{"from":45,"said":false,"to":50},"health":{"from":63,"said":false,"to":75},"milk":{"from":249,"said":false,"to":289},"temper":{"from":70,"said":false,"to":95}},"told":[],"trader":3,"weight":170}
 {"amount":422,"cow":9,"farm":0,"type":"bid_cow"}
-    „Joa.“ Antje Flink schlägt ein: Meta für 35 Groschen 2.
+    „Joa.“ Antje Flink schlägt ein: Frauke für 35 Groschen 2.
 {"cow":1,"farm":0,"floor":889,"price":1066,"told":[],"type":"list_cow"}
     Inge steht zum Verkauf, für 88 Groschen 10. Jetzt müssen die Nachbarn nur noch gucken.
 {"cow":9,"farm":0,"type":"care"}
-# aus office.notices: {"color":"","cows":[],"day_value":284,"delivered":0,"due_in":2,"good":"rye","id":15,"max_years":0,"owner":-1,"price":345,"qty":17,"reason":"","text":{"args":{"good":"GOOD_RYE","money":345,"n":17,"season":"SEASON_2","unit":"UNIT_RYE"},"key":"CONTRACT_GOOD"}}
-{"contract":15,"farm":0,"type":"take_contract"}
-    Zettel eingesteckt: 17 Scheffel Roggen, spätestens im Herbst, für 28 Groschen 9.
-{"contract":15,"cow":0,"farm":0,"qty":2,"type":"deliver"}
-    2 Scheffel Roggen im Kontor abgegeben. Fehlen noch 15. Geld gibt es, wenn alles da ist.
+# aus office.notices: {"color":"","counts":true,"cows":[],"day_value":183,"delivered":0,"due_in":2,"good":"rye","id":13,"max_years":0,"owner":-1,"price":231,"qty":11,"reason":"","text":{"args":{"good":"GOOD_RYE","money":231,"n":11,"season":"SEASON_2","unit":"UNIT_RYE"},"key":"CONTRACT_GOOD"}}
+{"contract":13,"farm":0,"type":"take_contract"}
+    Zettel eingesteckt: 11 Scheffel Roggen, spätestens im Herbst, für 19 Groschen 3.
+{"contract":13,"cow":0,"farm":0,"qty":2,"type":"deliver"}
+    2 Scheffel Roggen im Kontor abgegeben. Fehlen noch 9. Geld gibt es, wenn alles da ist.
 {"farm":0,"type":"end_turn"}
-# Sommer, 36 Groschen 9, report:
-    Meta hat ein Bullenkalb. Der Schlachter zahlt 5 Groschen.
-    Meta hat sich eingelebt. Jetzt weiß man, was man gekauft hat. Macken: 0.
+# Sommer, 31 Groschen 9, report:
+    Frauke hat sich eingelebt. Jetzt weiß man, was man gekauft hat. Macken: 0.
     22 Kannen Milch gemolken.
     Gegessen: 6 Scheffel Roggen.
-# state_hash = 3aad5b417a8fee60278c0169ed2e37d863aad90e9e208f9255477ce18e262cb1
+# state_hash = ede71dbfb1f1489316e43634fd8be9f95490cce17f31c49f09c3abbb63b290f8
 ```
 
 ## Eigene Steuerung einhängen
