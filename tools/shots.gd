@@ -98,8 +98,11 @@ func _yard() -> void:
 	await shot("hof-sommer")
 	await _info("hof-sommer-info")
 	hand._hold(true)
-	await create_timer(0.7).timeout
-	await shot("feierabend-halten")
+	# Kurz genug, dass der Tag auch auf einem langsamen Rechner nicht wirklich endet.
+	await create_timer(0.4).timeout
+	await shot("feierabend-halten", 1)
+	if main.game.yard.held_since < 0:
+		hand.fail("Zu langsam: Der Tag ist beim Fotografieren zu Ende gegangen")
 	hand._hold(false)
 	await hand.frames(3)
 	for id: String in main.game.yard.places.map(func(p: Dictionary) -> String: return p["id"]):
@@ -290,8 +293,8 @@ func _until(sheet: String) -> void:
 	await hand.frames(3)
 
 
-func shot(name: String) -> void:
-	await hand.frames(4)
+func shot(name: String, pause: int = 4) -> void:
+	await hand.frames(pause)
 	await RenderingServer.frame_post_draw
 	taken += 1
 	root.get_texture().get_image().save_png("%s/%02d-%s.png" % [folder, taken, name])
