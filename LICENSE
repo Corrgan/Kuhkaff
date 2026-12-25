@@ -1,15 +1,6 @@
-# Lizenzen
+MIT License
 
-- **Programm** (alle Dateien in `core/`, `io/`, `control/`, `tools/`, `tests/` und `project.godot`): MIT-Lizenz, Text unten.
-- **Bilder, Töne und Texte** (auch `locale/`, `docs/` und die erfundenen Namen und Sprüche in `data/`): Creative Commons
-  Namensnennung – Weitergabe unter gleichen Bedingungen 4.0 International (CC BY-SA 4.0),
-  <https://creativecommons.org/licenses/by-sa/4.0/deed.de>
-- Das Spiel läuft mit der Godot Engine (MIT-Lizenz, <https://godotengine.org/license/>). Ihr Lizenzhinweis muss
-  fertigen Spielpaketen beiliegen.
-
-## MIT License
-
-Copyright (c) 2026 Kuhkaff-Mitwirkende
+Copyright (c) 2026 Corrgan und Kuhkaff-Mitwirkende
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -28,3 +19,4 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+

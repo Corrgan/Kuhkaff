@@ -1,7 +1,33 @@
 # Kuhkaff
 
-Ein rundenbasierter Wirtschaftssimulator mit Hof, Acker und vor allem Kuhhandel. Trockener norddeutscher Humor inklusive.
+> „Liebe vergeht, Hektar besteht!“
 
-Zuerst entsteht die Epoche **Lehnszeit**: 4 bis 8 Höfe, 40 Jahreszeiten, ein Lehnsherr und erstaunlich viele Kühe mit Macken.
+Ein rundenbasierter Wirtschaftssimulator im Geist der deutschen WiSims der 90er und 2000er. Du fängst mit einem kleinen
+Hof an, beackerst Felder, versorgst das Vieh und feilschst auf dem Viehmarkt um Kühe mit Macken. Die Wirtschaft ist
+ernst gemeint, der Humor ist trocken und norddeutsch.
 
-Engine: Godot 4.8. Lizenzen: siehe [LICENSE.md](LICENSE.md).
+**Stand: ganz am Anfang.** Es gibt noch nichts zu spielen. Gerade entsteht der erste Kern.
+
+## Was es werden soll
+
+- **Epochen:** ein erfundenes Land vom Mittelalter bis heute. Eine Partie spielt in einer Epoche, zuerst kommt die
+  Lehnszeit.
+- **Kuhhandel:** anschauen, feilschen, Handschlag. Jede Kuh ist ein Einzelstück.
+- **Familie und Hof:** Der Hof wird vererbt, und aus ihm wächst nach und nach ein Dorf.
+- **4 bis 8 Höfe:** gemeinsam an einem Bildschirm, freie Plätze übernehmen Computerspieler. Übers Netz später.
+- **Fürs Wohnzimmer:** spielbar mit Maus und Tastatur oder mit Controller.
+- **Zum Umbauen:** Preise, Kühe, Sprüche und Bilder liegen in einfachen Dateien und lassen sich austauschen.
+
+## Technik
+
+[Godot 4.8](https://godotengine.org/) mit GDScript, geplant für Linux und Windows.
+
+## Mitmachen
+
+Ideen und Fehler gern als [Issue](https://github.com/Corrgan/Kuhkaff/issues). Vor größeren Änderungen bitte erst kurz
+absprechen. Mehr steht in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Lizenz
+
+Programm: [MIT](LICENSE). Bilder, Töne und Texte: [CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0.txt).
+Einzelheiten in [LIZENZEN.md](LIZENZEN.md).
