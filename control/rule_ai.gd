@@ -219,13 +219,18 @@ func _plans_sow(view: Dictionary) -> Array:
 	var autumn: bool = view["season"] == AUTUMN
 	var rested: int = (total + 1) / 3 if autumn else maxi(0, free.size() - total / 3)
 	var full: int = (total + 1) / 2 if autumn else free.size()
+	var soil: int = 0
+	for field: Dictionary in me["fields"]:
+		soil += int(field["soil"])
+	# Auch wer sonst alles bestellt, lässt ruhen, sobald der Boden sichtbar schlappmacht.
+	var rests: bool = character["rest_fields"] or soil < total * 60
 	var plans: Array = []
 	for variant: Array in [["sow_rest", rested], ["sow_full", full]]:
 		var plan: Dictionary = _sow_plan(view, crop_id, free, variant[1])
 		plan["id"] = variant[0]
 		plan["gain"] = (plan["moves"] as Array).size() * 12 * _price(view, data["crops"][crop_id]["good"])
 		# Ob man Felder ruhen lässt, ist Glaubenssache, keine Rechnung einer einzelnen Runde.
-		if (variant[0] == "sow_rest") == character["rest_fields"]:
+		if (variant[0] == "sow_rest") == rests:
 			plan["gain"] += 4000
 		plans.append(plan)
 	return plans
@@ -344,7 +349,7 @@ func _plans_goods(view: Dictionary) -> Array:
 
 func _cow_room(view: Dictionary) -> int:
 	var fodder: int = (view["me"]["meadows"] as Array).size() * int(data["rules"]["field"]["hay_per_meadow"]) / int(data["rules"]["cow"]["hay_adult"])
-	return mini(int(character["herd"]), fodder + 1 + int(character["cow_love"]) / 30)
+	return mini(int(character["herd"]), fodder + (3 if int(character["cow_love"]) >= 50 else 2))
 
 
 func _adults(view: Dictionary) -> int:
@@ -372,9 +377,14 @@ func _plans_sell_cows(view: Dictionary) -> Array:
 		if character["flip"] and cow["adult"] and _adults(view) > 2:
 			gain += 70
 		if gain > 0:
-			var told: Array = [] if character["conceal"] else (cow["quirks"] as Array).duplicate()
+			var told: Array = [] if _dares_to_lie(view) else (cow["quirks"] as Array).duplicate()
 			plans.append(_plan("offer_cow", [_move(view, "haggle_sell", {"cow": cow["id"], "trader": trader, "disclose": told})], gain, 0, false, -1))
 	return plans if plans.size() > 1 else []
+
+
+## Flunkern nur, solange noch genug Ansehen zum Verbrauchen da ist.
+func _dares_to_lie(view: Dictionary) -> bool:
+	return character["conceal"] and int(view["me"]["reputation"]) >= 38
 
 
 func _best_trader(view: Dictionary) -> int:
@@ -434,8 +444,8 @@ func _plans_buy_cows(view: Dictionary) -> Array:
 			continue
 		var value: int = _estimate_value(view, offer)
 		var fair: int = value * (100 - int(character["margin"])) / 100
-		var chance: int = fair - int(offer["ask"]) * 66 / 100
-		if chance <= 0 or budget < mini(fair, offer["ask"]) * 7 / 10:
+		var chance: int = fair - int(offer["ask"]) * 50 / 100
+		if chance <= 0 or budget < mini(fair, offer["ask"]) * 8 / 10:
 			continue
 		var omen: bool = (character["omens"]["colors"] as Array).has(offer["color"])
 		var looked: int = _looked(offer)
@@ -568,7 +578,7 @@ func _plans_haggle_buy(view: Dictionary, n: Dictionary) -> Array:
 		plans.append(_silence_plan(view, n, surplus + (30 if surplus < 0 else 0)))
 	var goal: int = mini(price, top)
 	var last: int = n["last_bid"]
-	var bid: int = mini(goal, price * int(character["open_percent"]) / 100 if last == 0 else last + maxi(1, (goal - last) * 45 / 100))
+	var bid: int = mini(goal, mini(price, value) * int(character["open_percent"]) / 100 if last == 0 else last + maxi(1, (goal - last) * 45 / 100))
 	if mood >= 1 and bid > last and bid < price:
 		plans.append(_plan("bid", [_move(view, "bid", {"amount": bid})], surplus + (30 if surplus < 0 else 0) + (price - bid) * 30 / 100, price * (3 - mood) / 40, false))
 	if character["walks"] and not n["called_back"] and mood <= 1 and price * 10 > top * 8:
