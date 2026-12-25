@@ -138,6 +138,9 @@ func _zoom() -> void:
 		root.size = want[0]
 		await hand.frames(3)
 		same([yard().scale_now(), map.zoom], [want[1], want[2]], "Bedienung und Karte bei %s" % want[0])
+		await hand.option("cows", "look")
+		ok(not yard()._window_right(), "Stallfenster mit %d Kühen steht links bei %s" % [me()["cows"].size(), want[0]])
+		await hand.leave()
 	root.size = was
 	await hand.frames(3)
 	var levels: Array = map.plan["zoom"].map(func(z: float) -> int: return int(z))

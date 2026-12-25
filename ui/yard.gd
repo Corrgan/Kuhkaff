@@ -656,7 +656,7 @@ func _window_wide() -> int:
 ## Steht das Fenster rechts? Nur wenn das Gebäude so nah am linken Kartenrand liegt, dass es sonst dahinter verschwände.
 func _window_right() -> bool:
 	var r: Rect2 = map.place_of(at)
-	return r.get_center().x - (2 + _window_wide()) * _per_point() - minf(r.size.x / 2, 60) < 0
+	return r.get_center().x - (2 + _window_wide()) * _per_point() - minf(r.size.x / 2, 50) < 0
 
 
 ## Kartenpunkte je Punkt der Bedienung. 1, solange niemand den Zoom ändert.
