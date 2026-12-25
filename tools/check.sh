@@ -2,7 +2,7 @@
 # Prüfung vor jedem Commit. Zeigt alle Fehler, nicht nur den ersten, und liefert dann Rückgabewert 1.
 #   tools/check.sh          alles; geprüft wird genau das, was vorgemerkt ist (git add), sonst gilt es als Fehler
 #   tools/check.sh --lose   dasselbe ohne die Git-Prüfung, für zwischendurch
-# Godot: Umgebungsvariable GODOT oder „godot“ im Suchpfad. Höchstens drei Läufe gleichzeitig. Ausgaben: out/check/
+# Godot: Umgebungsvariable GODOT oder „godot“ im Suchpfad. So viele Läufe gleichzeitig wie JOBS, sonst einer nach dem anderen. Ausgaben: out/check/
 cd "$(dirname "$0")/.." || exit 1
 godot=${GODOT:-godot}
 command -v "$godot" > /dev/null || { echo "Godot fehlt. Aufruf: GODOT=/pfad/zu/godot tools/check.sh"; exit 1; }
@@ -50,7 +50,7 @@ fi
 echo $? > "$logs/import.code"
 clean import
 say $? "Projekt lädt ohne Fehlermeldung"
-names=(import partie start bedienung bericht)
+names=(import partie start bedienung runde-pad runde-keys bericht)
 suites=()
 for f in tests/test_*.gd; do
 	f=${f#tests/test_}
@@ -62,11 +62,12 @@ jobs_of() {
 	echo "partie --script res://tools/play.gd -- --seed 4711 --farms 5 --replay"
 	echo "start --quit-after 90"
 	echo "bedienung --script res://tests/ui_play.gd -- --device keys --seed 11 --farms 4 --rounds 3"
+	for d in pad keys; do echo "runde-$d --script res://tests/ui_round.gd -- --device $d"; done
 	echo "bericht --script res://tests/ui_report.gd"
 }
 export godot logs
 export -f run
-jobs_of | xargs -P 3 -I{} bash -c 'run {}'
+jobs_of | xargs -P "${JOBS:-1}" -I{} bash -c 'run {}'
 
 for s in "${suites[@]}"; do
 	grep -q "bestanden, 0 fehlgeschlagen" "$logs/test-$s" && clean "test-$s"
@@ -78,6 +79,10 @@ clean start
 say $? "Spiel startet ohne Fehlermeldung"
 grep -q "^BESTANDEN" "$logs/bedienung" && clean bedienung
 say $? "Drei Runden nur über die Tastatur, gleiche Züge wie ohne Oberfläche"
+for d in pad keys; do
+	grep -q "^BESTANDEN" "$logs/runde-$d" && clean "runde-$d"
+	say $? "Hof nur mit $d: jede Tätigkeit, Auswahl, Trigger, Vibration: $(grep -oE '[0-9]+ Prüfungen$' "$logs/runde-$d")"
+done
 grep -q "^BESTANDEN" "$logs/bericht" && clean bericht
 say $? "Fehlerbericht an jeder Stelle: keine Namen, nachgespielt mit gleichem Prüfwert"
 

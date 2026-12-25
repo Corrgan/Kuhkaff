@@ -1,6 +1,6 @@
 extends RefCounted
-## Bilder und Schriften über Namen. Was zu einem Namen gehört, steht nur in assets/graphics.json (von Hand) und
-## assets/graphics_lehnszeit.json (schreibt tools/import_art.py):
+## Bilder und Schriften über Namen. Was zu einem Namen gehört, steht nur in assets/graphics.json (von Hand),
+## assets/graphics_lehnszeit.json (schreibt tools/import_art.py) und assets/graphics_oberflaeche.json (schreibt tools/import_ui.py):
 ##   files          Einzelbilder        size    Größe eines Bilds      anchor  Fußpunkt im Bild
 ##   scale          ganzzahlige Vergrößerung. Das Spiel zeichnet im Raster 32 × 16, dafür steht hier 1
 ##   moves          Bewegungen: {name: {frames: [Bildnummern], fps}}; ohne Eintrag steht das erste Bild still
@@ -13,11 +13,13 @@ extends RefCounted
 ##   plaid          Karo, das am Bildschirm stehen bleibt: Feldgröße in Bildpixeln, Merkfarben im Bild, Stofffarben;
 ##                  lines ist das Überkaro: Abstand, Dicke, Lage, Farben. Je Figur einstellbar
 ##   shadow, shadow_offset   Schattenmaske   swap  Farbtausch {alt: neu}   shirt  Hemdfarbe für Listen
+##   border         Rahmen aus neun Teilen: so breit ist der Rand, die Mitte wird gekachelt
+##   glyphs, widths, gap   Bitmap-Schrift: Zeichen der Reihe nach, ihre Breiten und der Abstand dazwischen
 ##   masks          je Einzelbild eine Maske: Getauscht wird nur, wo sie deckt (Hemdstoff)
 ## Gelesen werden die rohen Dateien, damit ein ausgetauschtes PNG ohne Editor sofort gilt.
 
 const FOLDER: String = "res://assets/art"
-const TABLES: Array[String] = ["res://assets/graphics.json", "res://assets/graphics_lehnszeit.json"]
+const TABLES: Array[String] = ["res://assets/graphics.json", "res://assets/graphics_lehnszeit.json", "res://assets/graphics_oberflaeche.json"]
 const Plaid := preload("res://ui/plaid.gdshader")
 
 static var _table: Dictionary = {}

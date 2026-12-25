@@ -1,0 +1,495 @@
+extends SceneTree
+## Spielt auf dem Hof alles, was es dort gibt, nur mit einem Gerät: versorgen, verkaufen mit Rückfrage und Abbruch, Handel, Vogt, Feierabend.
+## Dazu: Jedes Gebäude ist erreichbar, die Auswahl geht nie verloren, Trigger flattern nicht, Vibration kommt nur, wo sie hingehört.
+## Aufruf: godot --headless --path . --script res://tests/ui_round.gd -- --device pad
+
+const Args := preload("res://tools/args.gd")
+const Driver := preload("res://tests/ui_driver.gd")
+const Motor := preload("res://tests/test_input.gd").Motor
+const Rumble := preload("res://ui/rumble.gd")
+const Hands := preload("res://ui/hands.gd")
+const Texts := preload("res://io/texts.gd")
+const Saves := preload("res://io/saves.gd")
+const Journal := preload("res://io/journal.gd")
+const Report := preload("res://io/report.gd")
+const Settings := preload("res://io/settings.gd")
+const Main := preload("res://ui/main.tscn")
+const Run := preload("res://tests/run.gd")
+
+const RANDOM_COMMANDS: int = 600
+
+var main: Control
+var hand: Driver
+var motor := Motor.new()
+var checks: int = 0
+var problems: Array = []
+var counts: Array = []
+## Ab hier ist der Zug vom Test, davor hat die Regel-KI gespielt.
+var _from: int = 0
+
+
+func _initialize() -> void:
+	_go()
+
+
+func ok(good: bool, what: String) -> void:
+	checks += 1
+	if not good:
+		problems.append(what)
+
+
+func same(got: Variant, want: Variant, what: String) -> void:
+	ok(got == want, "%s: erwartet %s, bekommen %s" % [what, want, got])
+
+
+func _go() -> void:
+	var args: Dictionary = Args.parse({"device": "pad", "saves": "user://test_%d" % OS.get_process_id()})
+	if args.is_empty():
+		quit(2)
+		return
+	var watch := Run.ErrorWatch.new()
+	OS.add_logger(watch)
+	Saves.folder = args["saves"]
+	Journal.folder = Saves.folder.path_join("protokolle")
+	Report.folder = Saves.folder.path_join("berichte")
+	Settings.path = Saves.folder.path_join("einstellungen.json")
+	Rumble.motor = motor
+	main = Main.instantiate()
+	root.add_child(main)
+	hand = Driver.new(self, main, args["device"])
+	await hand.arrive()
+	for part: Callable in [_reach, _herd, _goods, _market, _triggers, _all_open, _lost, _evening, _bailiff, _vibration]:
+		motor.hits.clear()
+		var before: int = checks
+		await part.call()
+		print("%-12s %4d Prüfungen, %d Stöße %s" % [part.get_method(), checks - before, motor.hits.size(), hand.trouble])
+		if hand.trouble != "":
+			problems.append("%s: %s" % [part.get_method(), hand.trouble])
+			break
+	for line: String in counts:
+		print("Tasten: ", line)
+	problems.append_array(watch.errors.slice(0, 5))
+	print("BESTANDEN, %d Prüfungen" % checks if problems.is_empty() else "FEHLGESCHLAGEN\n    " + "\n    ".join(problems.slice(0, 20)))
+	OS.remove_logger(watch)
+	Rumble.motor = Input
+	quit(0 if problems.is_empty() else 1)
+
+
+func _start(start: int, round_: int, count_: int) -> void:
+	await hand.begin(start, round_, count_)
+	_from = main.game.play.session.log.size()
+
+
+func yard() -> Control:
+	return main.game.yard
+
+
+func moves() -> Array:
+	return main.game.play.session.log.slice(_from).filter(func(m: Dictionary) -> bool: return int(m["farm"]) == 0)
+
+
+func me() -> Dictionary:
+	return main.game.play.view(0)["me"]
+
+
+## Auf dem Controller spürt man es, mit der Tastatur nie.
+func felt(want: int, what: String) -> void:
+	same(motor.hits.size(), want if hand.device == "pad" else 0, "Stöße: " + what)
+	Rumble.stop()
+	motor.hits.clear()
+
+
+func count(what: String, from: int) -> void:
+	counts.append("%2d  %s" % [hand.presses - from, what])
+
+
+## Zu jedem Gebäude führt ein Weg, von jedem aus, bei jeder Zahl von Höfen.
+func _reach() -> void:
+	for farms: int in range(4, 9):
+		await _start(7, 1, farms)
+		var ids: Array = yard().places.map(func(p: Dictionary) -> String: return p["id"])
+		same(ids.size(), 7 + farms, "Plätze bei %d Höfen" % farms)
+		for from: String in ids:
+			var seen: Array = [from]
+			for at: String in seen:
+				for way: String in Hands.WAYS:
+					var next: String = yard().neighbor(at, way)
+					if next != "" and not seen.has(next):
+						seen.append(next)
+			same(seen.size(), ids.size(), "%d Höfe, von %s aus erreichbar" % [farms, from])
+	# Und wirklich einmal rundherum, bei acht Höfen.
+	for id: String in yard().places.map(func(p: Dictionary) -> String: return p["id"]):
+		await hand.go_to(id)
+		same(yard().at, id, "angekommen")
+		same(main.game.map._marked, id, "umrandet")
+	felt(0, "bloßes Auswählen")
+
+
+func _herd() -> void:
+	await _start(7, 1, 8)
+	same(yard().at, "cows", "Der Stall ist vorgewählt")
+	var from: int = hand.presses
+	await hand.command("x")
+	same(moves().map(func(m: Dictionary) -> String: return m["type"]), ["care", "care", "care"], "X versorgt alle")
+	count("alle versorgen, vom Start der Runde aus: X", from)
+
+	await _start(7, 1, 8)
+	from = hand.presses
+	await hand.option("cows", "care_all")
+	same(moves().size(), 3, "erster Punkt der Auswahl versorgt alle")
+	count("alle versorgen über die Auswahl: A A", from)
+
+	await _start(7, 1, 8)
+	await hand.option("cows", "look")
+	same(yard().window["tiles"].size(), me()["cows"].size(), "eine Kachel je Kuh")
+	await hand.to_tile(str(me()["cows"][1]["id"]))
+	await hand.command("a")
+	await hand.settle()
+	same(moves().map(func(m: Dictionary) -> int: return m.get("cow", -1)), [me()["cows"][1]["id"]], "genau diese Kuh versorgt")
+	same(yard().mode, "tiles", "das Fenster bleibt offen")
+	await hand.command("b")
+	same(yard().mode, "menu", "B geht einen Schritt zurück in die Auswahl")
+	await hand.command("b")
+	same(yard().mode, "yard", "und noch einen auf den Hof")
+	felt(0, "Blättern und Versorgen")
+
+	# Verkaufen: vorgewählt ist die mit der schlechtesten Gesundheit, erst Abbruch, dann Ja.
+	from = hand.presses
+	await hand.option("cows", "sell")
+	var worst: int = me()["cows"].map(func(c: Dictionary) -> int: return c["health"]).min()
+	var chosen: Dictionary = me()["cows"].filter(func(c: Dictionary) -> bool: return str(c["id"]) == yard().tile_id())[0]
+	same(chosen["health"], worst, "schlechteste Gesundheit vorgewählt")
+	await hand.command("a")
+	same(yard().mode, "ask", "Rückfrage")
+	same(moves().size(), 1, "noch nicht verkauft")
+	var asked: int = hand.presses
+	await hand.command("b")
+	same([yard().mode, moves().size(), me()["cows"].size()], ["tiles", 1, 4], "Abbruch verkauft nichts")
+	felt(0, "Rückfrage und Abbruch")
+	from += hand.presses - asked + 1
+	await hand.command("a")
+	await hand.command("a")
+	await hand.settle()
+	same(moves()[-1]["type"], "sell_cows", "verkauft")
+	ok(not me()["cows"].any(func(c: Dictionary) -> bool: return c["id"] == chosen["id"]), "die Kuh ist weg")
+	felt(1, "Handschlag")
+	count("schwächste Kuh verkaufen, vom Stall aus, mit Rückfrage", from)
+	await hand.leave()
+
+
+## Mengen laufen nie über eine Grenze, auch nicht, wenn der Trigger gehalten wird.
+func _goods() -> void:
+	await _start(7, 1, 8)
+	await hand.option("goods", "buy")
+	await hand.to_tile("rye")
+	await hand.command("a")
+	var c: Dictionary = yard().tile_now()["act"]["count"]
+	same([yard().mode, yard().amount], ["count", c["start"]], "Menge offen")
+	await hand.command("next")
+	same(yard().amount, mini(int(c["start"]) + 10, c["most"]), "RT zählt zehn")
+	await hand.command("left")
+	same(yard().amount, mini(int(c["start"]) + 10, c["most"]) - 1, "links zählt eins")
+	for i: int in int(c["most"]) / 10 + 3:
+		await hand.command("next")
+		ok(yard().amount <= int(c["most"]), "über der Obergrenze: %d" % yard().amount)
+	same(yard().amount, c["most"], "genau auf der Obergrenze")
+	await hand.command("right")
+	same(yard().amount, c["most"], "bleibt an der Obergrenze")
+	for i: int in int(c["most"]) / 10 + 3:
+		await hand.command("prev")
+		ok(yard().amount >= int(c["least"]), "unter der Untergrenze: %d" % yard().amount)
+	same(yard().amount, c["least"], "genau auf der Untergrenze")
+	_trigger(true)
+	await create_timer(0.9).timeout
+	_trigger(false)
+	await hand.frames(2)
+	ok(yard().amount > int(c["least"]) + 10 or yard().amount == int(c["most"]), "Halten zählt weiter: %d" % yard().amount)
+	ok(yard().amount <= int(c["most"]), "Halten bleibt in den Grenzen")
+	var last: int = yard().amount
+	await create_timer(0.5).timeout
+	same(yard().amount, last, "nach dem Loslassen steht die Zahl")
+	await hand.command("b")
+	same([yard().mode, moves().size()], ["tiles", 0], "Abbruch kauft nichts")
+	await hand.command("a")
+	await hand.set_amount(3)
+	await hand.command("a")
+	await hand.settle()
+	same(moves(), [{"farm": 0, "type": "buy_good", "good": "rye", "qty": 3}], "drei Scheffel gekauft")
+	await hand.leave()
+
+
+func _trigger(down: bool) -> void:
+	if hand.device == "pad":
+		hand.axis(JOY_AXIS_TRIGGER_RIGHT, 1.0 if down else 0.0)
+	else:
+		hand.key(KEY_TAB, down)
+
+
+func _market() -> void:
+	await _start(17, 2, 8)
+	var offers: Array = main.game.play.view(0)["offers"].filter(func(o: Dictionary) -> bool: return main.game.key_for({"type": "buy_cows", "cows": [o["id"]]}) == "")
+	ok(not offers.is_empty(), "eine Kuh ist bezahlbar")
+	var cow: int = offers[0]["id"]
+	var from: int = hand.presses
+	await hand.option("market", "buy")
+	ok(main.game.trade.visible, "Viehmarkt offen")
+	count("zum Markt, vom Stall aus", from)
+	felt(0, "Weg zum Markt")
+	await hand.press("cow:%d" % cow)
+	await hand.press("buy")
+	await hand.settle()
+	same(moves()[-1].get("cows", []), [cow], "Kuh gekauft")
+	count("zum Markt und eine Kuh kaufen, vom Stall aus", from)
+	felt(1, "Handschlag beim Kauf")
+	await hand.press("trade_close")
+	same(yard().mode, "menu", "zurück bei der Auswahl")
+	await hand.leave()
+
+	# Mehr bieten mit den Triggern, aber nie mehr als erlaubt; ein Spottgebot wird abgelehnt.
+	await _start(17, 2, 8)
+	await hand.option("market", "buy")
+	await hand.press("cow:%d" % cow)
+	await hand.press("bid")
+	var page: Object = main.game.trade.page()
+	var limits: Array = page.limits["bid"]
+	for way: String in ["next", "prev"]:
+		for i: int in 60:
+			await _shift(way)
+			var now: int = main.game.trade.page().amounts["bid"]
+			ok(now >= int(limits[0]) and now <= int(limits[1]), "Gebot außerhalb: %d" % now)
+		same(main.game.trade.page().amounts["bid"], limits[1 if way == "next" else 0], "Gebot landet auf der Grenze")
+	felt(0, "Gebot einstellen")
+	await hand.press("bid_go")
+	await hand.settle()
+	same(moves()[-1]["type"], "bid_cow", "geboten")
+	felt(1, "Gebot abgelehnt")
+	await hand.press("trade_close")
+	await hand.leave()
+
+
+func _shift(way: String) -> void:
+	if hand.device == "pad":
+		for value: float in [1.0, 0.0]:
+			hand.axis(Driver.TRIGGER_AXES[way], value)
+	else:
+		for down: bool in [true, false]:
+			hand.key(KEY_TAB, down, way == "prev")
+	await hand.frames()
+
+
+## Halb gedrückt und zitternd: genau ein Sprung. Und einmal reihum durch alles, was offen ist.
+func _triggers() -> void:
+	await _start(7, 1, 8)
+	var open: Array[String] = yard().open_places()
+	ok(open.size() >= 3, "genug offen: %s" % [open])
+	await hand.go_to("market")
+	if hand.device == "pad":
+		for value: float in [0.2, 0.5, 0.59, 0.4]:
+			hand.axis(JOY_AXIS_TRIGGER_RIGHT, value)
+		same(yard().at, "market", "halb gedrückt tut nichts")
+		for value: float in [0.61, 0.5, 0.65, 0.35, 0.9, 0.55, 1.0]:
+			hand.axis(JOY_AXIS_TRIGGER_RIGHT, value)
+		same(yard().at, open[0], "zittert: genau ein Sprung")
+		hand.axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	else:
+		await hand.command("next")
+	var seen: Array[String] = [yard().at]
+	for i: int in open.size() - 1:
+		await hand.command("next")
+		seen.append(yard().at)
+		ok(yard()._flash[0] == yard().place()["pennants"].keys(), "der Wimpel leuchtet auf")
+	same(seen, open, "RT besucht alles genau einmal, in der Reihenfolge der Wimpel")
+	await hand.command("next")
+	same(yard().at, open[0], "und kommt zum ersten zurück")
+	await hand.command("prev")
+	same(yard().at, open[-1], "LT geht rückwärts")
+	await hand.command("page_next")
+	same([yard().at, yard().mode], [open[-1], "yard"], "RB tut auf dem Hof nichts")
+	# Von Fenster zu Fenster, ohne es zu schließen.
+	await hand.option("cows", "look")
+	var pages: Array = yard().places.filter(func(p: Dictionary) -> bool: return p["look"] != "").map(func(p: Dictionary) -> String: return p["id"])
+	seen = [yard().at]
+	for i: int in pages.size() - 1:
+		await hand.command("page_next")
+		same(yard().mode, "tiles", "Fenster bleibt offen")
+		seen.append(yard().at)
+	seen.sort()
+	pages.sort()
+	same(Array(seen), pages, "RB geht durch alle Fenster")
+	await hand.command("page_next")
+	await hand.command("page_prev")
+	await hand.leave()
+	felt(0, "Trigger und Schultertasten")
+	# Tastenzählung mit RT, vom ungünstigsten Platz aus.
+	var most: int = 0
+	for id: String in yard().places.map(func(p: Dictionary) -> String: return p["id"]):
+		yard().choose(id)
+		var steps: int = 0
+		while yard().at != "cows":
+			await hand.command("next")
+			steps += 1
+		most = maxi(most, steps)
+	counts.append("%2d  alle versorgen, vom ungünstigsten Platz aus mit RT, dann X" % (most + 1))
+
+
+## Nur mit RT und X alles erledigen. Danach gibt es nichts mehr anzuspringen.
+func _all_open() -> void:
+	await _start(7, 3, 4)
+	var from: int = hand.presses
+	for i: int in 40:
+		if yard().open_places().is_empty() or hand.trouble != "":
+			break
+		if not yard().open_places().has(yard().at):
+			await hand.command("next")
+		var before: int = moves().size()
+		await hand.command("x")
+		await hand.settle()
+		if yard().mode == "count":
+			await hand.command("a")
+			await hand.settle()
+			await hand.leave()
+		if moves().size() == before:
+			ok(false, "X tut nichts bei %s: %s" % [yard().at, yard()._note[0]])
+			break
+	same(yard().open_places(), [] as Array[String], "alles erledigt")
+	count("alles Offene einer Runde erledigen, nur RT, X und A: %s" % [moves().map(func(m: Dictionary) -> String: return m["type"])], from)
+	var at: String = yard().at
+	await hand.command("next")
+	same([yard().at, yard()._note[0]], [at, Texts.say("UI_ALL_DONE")], "Hinweis, und die Auswahl bleibt")
+	Rumble.stop()
+	motor.hits.clear()
+
+
+## Wildes Drücken: Es ist immer etwas gewählt, und nichts zeigt ins Leere.
+func _lost() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 5
+	await _start(9, 2, 6)
+	var all: Array[String] = ["left", "right", "up", "down", "left", "right", "up", "down", "a", "a", "b", "x", "next", "prev", "page_next", "page_prev"]
+	var modes: Dictionary = {}
+	for i: int in RANDOM_COMMANDS:
+		if main.game.trade.visible:
+			await hand.press("trade_close")
+		var c: String = all[dice.randi() % all.size()]
+		await hand.command(c)
+		if main.game._dirty:
+			await hand.settle()
+		var y: Control = yard()
+		modes[y.mode] = int(modes.get(y.mode, 0)) + 1
+		var good: bool = not y.place().is_empty() and main.game.map._marked == y.at
+		match y.mode:
+			"menu":
+				good = good and y.choice in range(y.place()["options"].size())
+			"tiles", "ask", "count":
+				good = good and y.tile in range(y.window["tiles"].size())
+		if y.mode == "count":
+			var n: Dictionary = y.tile_now()["act"]["count"]
+			good = good and y.amount >= int(n["least"]) and y.amount <= int(n["most"])
+		if y.mode == "ask":
+			good = good and y.tile_now()["act"].has("ask")
+		ok(good, "Auswahl verloren nach %s: %s %s %d %d" % [c, y.at, y.mode, y.choice, y.tile])
+		if hand.trouble != "":
+			return
+	same(modes.size(), 5, "alle Zustände kamen vor: %s" % [modes])
+	if main.game.trade.visible:
+		await hand.press("trade_close")
+	await hand.leave()
+	Rumble.stop()
+	motor.hits.clear()
+
+
+## Feierabend: loslassen bricht ab, durchhalten beendet die Runde.
+func _evening() -> void:
+	await _start(7, 1, 4)
+	var stops: int = motor.stops
+	await hand.hold_end(0.6)
+	same(moves().size(), 0, "losgelassen: kein Feierabend")
+	same(yard().held_since, -1, "Balken weg")
+	if hand.device == "pad":
+		ok(motor.hits.size() >= 2 and motor.hits[0][1] < motor.hits[-1][1], "steigt an: %s" % [motor.hits])
+		ok(motor.stops > stops, "Abbruch hält die Vibration an")
+	motor.hits.clear()
+	await create_timer(0.4).timeout
+	same(motor.hits.size(), 0, "nach dem Abbruch ist Ruhe")
+	var from: int = hand.presses
+	await hand.hold_end()
+	same(moves()[-1]["type"], "end_turn", "Feierabend")
+	count("Feierabend (halten)", from)
+	if hand.device == "pad":
+		var jolt: Array = Rumble.PATTERNS["done"][0]
+		ok(motor.hits.any(func(h: Array) -> bool: return h.slice(1) == jolt.slice(0, 3)), "endet mit einem Ruck")
+		ok(motor.hits.size() <= Rumble.HOLD_STEPS + 1, "keine Stöße in den Zügen der anderen: %d" % motor.hits.size())
+	else:
+		same(motor.hits.size(), 0, "Tastatur vibriert nicht")
+	await hand.until_free()
+	Rumble.stop()
+	motor.hits.clear()
+
+
+func _bailiff() -> void:
+	await _start(21, 2, 4)
+	ok(main.game.bailiff_waits(), "der Vogt wartet")
+	await hand.hold_end()
+	ok(main.game.bailiff.visible, "der Vogt kommt zum Feierabend")
+	await create_timer(0.9).timeout
+	if hand.device == "pad":
+		same(motor.hits.filter(func(h: Array) -> bool: return is_equal_approx(h[1], 0.1)).size(), 3, "klopft dreimal")
+	else:
+		same(motor.hits.size(), 0, "ohne Controller kein Klopfen")
+	motor.hits.clear()
+	await hand.skip_film()
+	await hand.press("answer:honest")
+	await hand.skip_film()
+	await hand.press("bailiff_close")
+	same(moves()[-1]["type"], "bailiff", "geantwortet")
+	await hand.settle()
+	await hand.hold_end()
+	same(moves()[-1]["type"], "end_turn", "danach ist Feierabend")
+	await hand.until_free()
+	Rumble.stop()
+	motor.hits.clear()
+
+
+## Der Schalter im Menü: Probe beim Einschalten, bei „aus“ kein einziger Aufruf, gilt auch nach dem Neustart.
+func _vibration() -> void:
+	await _start(7, 1, 4)
+	await hand.menu()
+	await hand.press("vibration")
+	ok(not Settings.vibration and not Rumble.enabled, "ausgeschaltet")
+	felt(0, "beim Ausschalten")
+	await hand.press("continue")
+	await hand.command("x")
+	await hand.option("cows", "sell")
+	await hand.command("a")
+	await hand.command("a")
+	await hand.settle()
+	await hand.leave()
+	await hand.hold_end(0.6)
+	await hand.hold_end()
+	await hand.until_free()
+	same(motor.hits.size(), 0, "aus heißt aus")
+	main.queue_free()
+	await hand.frames(3)
+	Settings.vibration = true
+	main = Main.instantiate()
+	root.add_child(main)
+	hand.main = main
+	await hand.arrive()
+	ok(not Settings.vibration and not Rumble.enabled, "nach dem Neustart noch aus")
+	await _start(7, 1, 4)
+	await hand.menu()
+	await hand.press("vibration")
+	ok(Settings.vibration and Rumble.enabled, "wieder an")
+	felt(1, "Probe beim Einschalten")
+	await hand.press("continue")
+	# Fensterwechsel mitten im Halten: Vibration aus, nichts gilt mehr als gedrückt.
+	await hand.settle()
+	hand._hold(true)
+	await create_timer(0.6).timeout
+	var stops: int = motor.stops
+	main.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	if hand.device == "pad":
+		ok(motor.stops > stops, "Fokusverlust hält an")
+	same(yard().held_since, -1, "und bricht den Feierabend ab")
+	hand._hold(false)
+	motor.hits.clear()

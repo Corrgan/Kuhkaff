@@ -1,14 +1,9 @@
 extends SceneTree
 ## Bildschirmfotos aller Bereiche. Braucht ein Bild, also echten Bildschirm oder Xvfb.
-## Aufruf: godot --path . --resolution 1280x720 --script res://tools/shots.gd -- --out out/bilder/1280
+## Aufruf: godot --path . --resolution 1280x720 --script res://tools/shots.gd -- --out out/bilder/1280 --only sheets,yard,trade,bailiff,report,area
 
 const Args := preload("res://tools/args.gd")
 const Driver := preload("res://tests/ui_driver.gd")
-const Core := preload("res://core/game.gd")
-const Session := preload("res://control/session.gd")
-const Human := preload("res://control/human.gd")
-const RuleAi := preload("res://control/rule_ai.gd")
-const Match := preload("res://ui/match.gd")
 const Saves := preload("res://io/saves.gd")
 const Journal := preload("res://io/journal.gd")
 const Report := preload("res://io/report.gd")
@@ -26,7 +21,7 @@ func _initialize() -> void:
 
 
 func _go() -> void:
-	var args: Dictionary = Args.parse({"out": "out/bilder", "seed": 7})
+	var args: Dictionary = Args.parse({"out": "out/bilder", "only": "sheets,yard,trade,bailiff,report,area"})
 	if args.is_empty():
 		quit(2)
 		return
@@ -39,110 +34,163 @@ func _go() -> void:
 	seed(3)
 	main = Main.instantiate()
 	root.add_child(main)
-	hand = Driver.new(self, main, "mouse")
+	hand = Driver.new(self, main, "pad")
 	await hand.arrive()
-	main.setup["seed"] = args["seed"]
-	main._dirty = true
+	for part: String in str(args["only"]).split(","):
+		match part:
+			"sheets":
+				await _sheets()
+			"yard":
+				await _yard()
+			"trade":
+				await _trade()
+			"bailiff":
+				await _bailiff()
+			"report":
+				await _reports()
+			"area":
+				await _area()
+	print("%d Bilder in %s %s" % [taken, folder, hand.trouble])
+	quit(0 if hand.trouble == "" else 1)
+
+
+## Startbild, Hilfe, Menü, Abschluss, Endstand und Gerät weitergeben.
+func _sheets() -> void:
 	await shot("start")
 	await hand.press("count:8")
 	await shot("start-acht-hoefe")
 	await hand.press("help")
-	await hand.press("term:TITHE")
-	await shot("hilfe")
+	await hand.press("term:KEYS")
+	await shot("hilfe-steuerung")
 	await hand.press("back")
-	await hand.press("go")
-	await hand.frames(5)
-	await _until_free()
-	await shot("hof-anfang")
-
-	await _begin(17, 1, 8)
-	await shot("acker-sommer")
-	await hand.press("end_turn")
-	await shot("beenden-warnung")
-	await hand.press("end_turn")
+	await hand.begin(17, 1, 8)
+	await hand.menu()
+	await shot("menue")
+	await hand.press("news")
+	await shot("meldungen")
+	await hand.press("back")
+	await hand.press("save")
+	await hand.press("slot:1")
+	await shot("speichern")
+	await hand.press("back")
+	await hand.press("continue")
+	await hand.hold_end()
 	await _until("report")
 	await shot("abschluss-sommer")
+	await hand.begin(18, 2, 4, 2)
+	await _until("handover")
+	await shot("geraet-weitergeben")
+	await hand.begin(19, 39, 8)
+	await shot("winter-letzte-runde")
+	await hand.hold_end()
+	await _until("report")
+	await shot("abschluss-ende")
 	await hand.press("next")
-	await _until_free()
-	for tab: String in ["fields", "cows", "goods", "people", "market", "near"]:
-		await hand.to_tab(tab)
-		await shot("reiter-" + tab)
-	await hand.to_tab("goods")
-	await hand.press("sell:rye" if _view()["me"]["stock"]["rye"] > 0 else "buy:rye")
-	await hand.press("qty:+1")
-	await shot("ware-handeln")
-	await hand.to_tab("market")
+	await shot("endstand")
+
+
+## Alle Zustände der Hofansicht.
+func _yard() -> void:
+	await hand.begin(7, 1, 8)
+	# Damit gleich das erste Bild die Tasten des Controllers zeigt.
+	for down: bool in [true, false]:
+		hand.pad(JOY_BUTTON_LEFT_STICK, down)
+	await shot("hof-sommer")
+	await _info("hof-sommer-info")
+	hand._hold(true)
+	await create_timer(0.7).timeout
+	await shot("feierabend-halten")
+	hand._hold(false)
+	await hand.frames(3)
+	for id: String in main.game.yard.places.map(func(p: Dictionary) -> String: return p["id"]):
+		await hand.go_to(id)
+		await hand.settle()
+		await shot("platz-" + id.replace(":", "-"))
+		if not main.game.yard.place()["options"].is_empty():
+			await hand.command("a")
+			await hand.settle()
+			await shot("auswahl-" + id.replace(":", "-"))
+	await hand.option("cows", "look")
+	await shot("stall-einzeln")
+	await _info("stall-einzeln-info")
+	for i: int in 9:
+		await hand.command("page_next")
+		await hand.settle()
+		await shot("fenster-" + main.game.yard.at.replace(":", "-"))
+	await hand.leave()
+	await hand.option("cows", "sell")
+	await shot("stall-verkaufen")
+	await hand.command("a")
+	await shot("stall-verkaufen-frage")
+	await hand.leave()
+	for pair: Array in [["cows", "milk"], ["hay", "hay_buy"], ["goods", "sell"], ["goods", "buy"], ["manure", "each"], ["people", "hire"], ["people", "lord"]]:
+		await hand.option(pair[0], pair[1])
+		await shot("fenster-%s-%s" % pair)
+		if main.game.yard.mode == "tiles":
+			await hand.command("right")
+			await hand.command("right")
+			await _info("fenster-%s-%s-info" % pair)
+		await hand.leave()
+	await hand.option("goods", "buy")
+	await hand.command("a")
+	await hand.command("next")
+	await shot("menge")
+	await hand.leave()
+	await hand.command("next")
+	await shot("trigger-sprung")
+	main.game.chatter()
+	await shot("sprechblase")
+	hand.device = "keys"
+	await hand.go_to("goods")
+	await hand.go_to("cows")
+	await hand.settle()
+	await shot("hof-tastatur")
+	await hand.option("cows", "look")
+	await shot("stall-tastatur")
+	hand.device = "pad"
+	await hand.leave()
+	for z: int in [2, 4, 8]:
+		main.game.map.set_zoom(z)
+		await shot("zoom-%d" % z)
+	main.game.map.set_zoom(main.game.yard.scale_now())
+
+
+func _info(name: String) -> void:
+	hand.pad(JOY_BUTTON_Y, true)
+	await hand.frames(3)
+	await shot(name)
+	hand.pad(JOY_BUTTON_Y, false)
+	await hand.frames(3)
+
+
+func _trade() -> void:
+	await hand.begin(17, 2, 8)
 	var offers: Array = _view()["offers"]
-	await hand.press("sort0:milk")
+	await hand.option("market", "buy")
+	await shot("handel")
 	await hand.press("cow:%d" % offers[0]["id"])
 	await hand.press("look")
 	await shot("handel-genau-angesehen")
-	await hand.press("tick0:%d" % offers[1]["id"])
-	await hand.press("tick0:%d" % offers[2]["id"])
-	await shot("handel-mehrere")
 	await hand.press("cow:%d" % offers[0]["id"])
 	await hand.press("bid")
 	await shot("handel-gegengebot")
 	await hand.press("bid_go")
 	await shot("handel-antwort")
-	var own: Array = _view()["me"]["cows"].filter(func(c: Dictionary) -> bool: return c["revealed"])
-	if not own.is_empty():
-		await hand.press("own:%d" % own[0]["id"])
-		await hand.press("list")
-		await shot("handel-anbieten")
-		await hand.press("list_go")
-		await shot("handel-angeboten")
-	await hand.to_tab("near")
-	await hand.press("herd:1")
-	await shot("nachbar-herde")
-	await hand.press("back")
-	main.game.chatter()
-	await shot("sprechblase")
-	main.game.map.set_zoom(2)
-	await shot("zoom-2")
-	main.game.map.set_zoom(4)
-	await shot("zoom-4")
-	main.game.map.set_zoom(8)
-	await shot("zoom-8")
-	main.game.map.set_zoom(4)
-	await hand.press("menu")
-	await shot("menue")
-	await hand.press("save")
-	await hand.press("slot:1")
-	await shot("speichern")
-
-	await _bailiff()
-
-	await _begin(18, 2, 4, 2)
-	await _until("handover")
-	await shot("geraet-weitergeben")
-
-	await _begin(19, 39, 8)
-	await shot("winter-letzte-runde")
-	await hand.press("end_turn")
-	if main.game._sure:
-		await hand.press("end_turn")
-	await _until("report")
-	await shot("abschluss-ende")
-	await hand.press("next")
-	await shot("endstand")
-	await hand.press("again")
-	await _reports()
-	print("%d Bilder in %s %s" % [taken, folder, hand.trouble])
-	quit(0 if hand.trouble == "" else 1)
+	await hand.press("trade_close")
+	await shot("nach-dem-handel")
 
 
 ## Einstellungen, Debug-Einblendung und Fehlerbericht.
 func _reports() -> void:
+	main.show_start()
+	await hand.frames(5)
 	await hand.press("settings")
 	await hand.press("debug")
 	await shot("einstellungen")
 	await hand.press("back")
 	await hand.press("go")
-	await _until_free()
-	await hand.to_tab("cows")
+	await hand.until_free()
 	main.overlay.visible = true
-	hand._mouse(hand.find("care:1").get_global_rect().get_center())
 	await create_timer(0.5).timeout
 	await shot("debug-einblendung")
 	main.report_bug()
@@ -151,22 +199,24 @@ func _reports() -> void:
 	await hand.press("bug_go")
 	await shot("fehlerbericht-fertig")
 	await hand.press("bug_close")
+	main.overlay.visible = false
 	main._open("crash", preload("res://io/texts.gd").say("UI_CRASH_HEAD"), Vector2(560, 260))
 	await shot("nach-absturz")
+	await hand.press("crash_no")
 
 
 ## Der Vogt: Auftritt, Auswahl mit Aufschlüsselung und alle drei Ausgänge, jeweils wenn der Betrag aufsteigt.
 func _bailiff() -> void:
 	for want: String in ["ehrlich", "geschafft", "erwischt"]:
-		await _begin(21, 2, 4)
+		await hand.begin(21, 2, 4)
 		var rules: Dictionary = main.data["rules"]["bailiff"]
 		var kept: Array = [rules["min"], rules["max"]]
 		if want == "ehrlich":
-			main.game.visit_bailiff()
+			await shot("vogt-wartet")
+		main.game.visit_bailiff()
+		if want == "ehrlich":
 			await hand.frames(40)
 			await shot("vogt-auftritt")
-		else:
-			main.game.visit_bailiff()
 		await hand.skip_film()
 		if want == "ehrlich":
 			main.game.bailiff.buttons[1].grab_focus()
@@ -191,21 +241,41 @@ func _bailiff() -> void:
 		rules["max"] = kept[1]
 
 
-## Beginnt mitten in einer Partie: Bis dahin spielt eine Regel-KI den eigenen Hof.
-func _begin(start: int, round_: int, count: int, humans: int = 1) -> void:
-	var farms: Array = []
-	for i: int in count:
-		farms.append({"name": main.data["names"]["farms"][i], "control": "human" if i < humans else "rule", "character": "" if i < humans else main.data["character_list"][i % 4], "shirt": i})
-	var session: Session = Session.for_game(Core.create(main.data, {"seed": start, "farms": farms})["game"])
-	for i: int in humans:
-		session.controllers[i] = RuleAi.new(main.data, main.data["characters"]["kuhnaerrin"])
-	while session.game.state["round"] < round_:
-		session.step()
-	for i: int in humans:
-		session.controllers[i] = Human.new()
-	main._begin(Match.start(main.data, session))
-	if humans == 1:
-		await _until_free()
+## Wie viel vom Bild die Bedienung verdeckt: dieselbe Ansicht vor zwei Farben, gezählt wird, was sich nicht ändert.
+func _area() -> void:
+	await hand.begin(7, 1, 8)
+	var yard: Control = main.game.yard
+	for state: String in ["Hof", "Hof mit Info", "Auswahl am Gebäude", "Stallfenster"]:
+		match state:
+			"Hof mit Info":
+				hand.pad(JOY_BUTTON_Y, true)
+			"Auswahl am Gebäude":
+				hand.pad(JOY_BUTTON_Y, false)
+				await hand.command("a")
+			"Stallfenster":
+				await hand.command("down")
+				await hand.command("a")
+		await hand.settle()
+		var both: Array[Image] = []
+		for color: Color in [Color.MAGENTA, Color.GREEN]:
+			var sheet := ColorRect.new()
+			sheet.color = color
+			sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
+			sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			main.game.add_child(sheet)
+			main.game.move_child(sheet, yard.get_index())
+			await hand.frames(3)
+			await RenderingServer.frame_post_draw
+			both.append(root.get_texture().get_image())
+			sheet.queue_free()
+			await hand.frames(2)
+		var hidden: int = 0
+		var step: int = yard.scale_now() / 2
+		for y: int in range(0, both[0].get_height(), step):
+			for x: int in range(0, both[0].get_width(), step):
+				hidden += int(both[0].get_pixel(x, y).is_equal_approx(both[1].get_pixel(x, y)))
+		print("Verdeckt, %s: %.1f %%" % [state, 100.0 * hidden * step * step / (both[0].get_width() * both[0].get_height())])
+	await hand.leave()
 
 
 func _view() -> Dictionary:
@@ -214,17 +284,7 @@ func _view() -> Dictionary:
 
 func _until(sheet: String) -> void:
 	for i: int in 2000:
-		if main.sheet_name == sheet:
-			break
-		await process_frame
-	await hand.frames(3)
-
-
-func _until_free() -> void:
-	for i: int in 2000:
-		if main.sheet_name == "report":
-			await hand.press("next")
-		elif main.sheet_name == "" and main.game.play.actor() == main.game.viewer and main.game.awake and not main.game._dirty:
+		if main.sheet_name == sheet or hand.trouble != "":
 			break
 		await process_frame
 	await hand.frames(3)

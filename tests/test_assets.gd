@@ -60,6 +60,12 @@ func test_pictures_match_their_table() -> void:
 			var m: Dictionary = e["moves"][move]
 			ok(float(m["fps"]) >= 1 and float(m["fps"]) <= 60 and not (m["frames"] as Array).is_empty(), "%s: Bewegung %s" % [name, move])
 			ok((m["frames"] as Array).all(func(n: Variant) -> bool: return _whole(n, 0, files.size() - 1)), "%s: Bewegung %s nennt Bilder, die es nicht gibt" % [name, move])
+		if e.has("border"):
+			ok(_whole(e["border"], 1, 8) and int(size[0]) > 2 * int(e["border"]) and int(size[1]) > 2 * int(e["border"]), name + ": Rand")
+		if e.has("glyphs"):
+			var widths: Array = e["widths"]
+			ok(str(e["glyphs"]).length() == widths.size() and widths.all(func(w: Variant) -> bool: return _whole(w, 1, 32)) and _whole(e["gap"], 0, 8), name + ": Zeichen und Breiten")
+			ok(widths.reduce(func(sum: int, w: float) -> int: return sum + int(w), 0) == int(size[0]), name + ": Breiten ergeben nicht das Bild")
 		if e.has("columns"):
 			ok(_whole(e["count"], 1, 1000) and _whole(e["columns"], 1, 64) and _whole(e["fps"], 1, 60) and (e["at"] as Array).size() == 2, name + ": Angaben zum Bilderbogen")
 		for s: Dictionary in e.get("says", []):

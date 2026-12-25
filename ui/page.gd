@@ -6,12 +6,13 @@ const Look := preload("res://ui/look.gd")
 const Texts := preload("res://io/texts.gd")
 
 const MONEY_STEPS: Array[int] = [-1200, -120, -12, -1, 1, 12, 120, 1200]
-const COUNT_STEPS: Array[int] = [-50, -10, -1, 1, 10, 50]
 
 signal hinted(button: Button)
 
 var buttons: Array[Button] = []
 var amounts: Dictionary = {}
+## Grenzen der Zahlen mit Schrittknöpfen: {Kennung: [von, bis]}
+var limits: Dictionary = {}
 var _list: VBoxContainer
 var _refresh: Callable
 
@@ -45,6 +46,10 @@ func head(text: String) -> void:
 
 func text(line: String, color: Color = Look.SOFT, size: int = Look.SMALL) -> void:
 	_list.add_child(Look.label(line, size, color))
+
+
+func add(part: Control) -> void:
+	_list.add_child(part)
 
 
 ## Knöpfe ohne Karte drumherum.
@@ -97,28 +102,30 @@ func button(into: Container, id: String, label: String, hint: String, reason: St
 	return b
 
 
-## Zahl mit Schrittknöpfen. Bedienbar mit jedem Eingabegerät, ohne Tippen.
-func stepper(key: String, lo: int, hi: int, start: int, money: bool, first_label: String) -> int:
+## Geldbetrag mit Schrittknöpfen. Bedienbar mit jedem Eingabegerät, ohne Tippen.
+func stepper(key: String, lo: int, hi: int, start: int) -> int:
 	var value: int = clampi(amounts.get(key, start), lo, maxi(lo, hi))
 	amounts[key] = value
-	var shown: String = first_label if first_label != "" and value == lo else Texts.money(value) if money else str(value)
-	var number: Label = Look.label(shown, Look.HEAD, Look.INK, "bold")
+	limits[key] = [lo, maxi(lo, hi)]
+	var number: Label = Look.label(Texts.money(value), Look.HEAD, Look.INK, "bold")
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_list.add_child(number)
 	var row := HFlowContainer.new()
 	row.alignment = FlowContainer.ALIGNMENT_CENTER
 	_list.add_child(row)
-	var steps: Array[int] = MONEY_STEPS if money else COUNT_STEPS
-	for by: int in steps:
+	for by: int in MONEY_STEPS:
 		if (hi - lo) < absi(by) and absi(by) > 1:
 			continue
-		var label: String = "%+d" % by
-		if money:
-			label = Texts.say("UI_STEP_GROSCHEN" if absi(by) >= 12 else "UI_STEP_PFENNIG", {"n": "%+d" % (by / 12 if absi(by) >= 12 else by)})
 		var next: int = clampi(value + by, lo, hi)
-		button(row, "%s:%+d" % [key, by], label, Texts.say("UI_STEP_HINT", {"min": Texts.money(lo) if money else str(lo), "max": Texts.money(hi) if money else str(hi)}),
-			"" if next != value else Texts.say("UI_STEP_END"), set_amount.bind(key, next))
+		button(row, "%s:%+d" % [key, by], Texts.say("UI_STEP_GROSCHEN" if absi(by) >= 12 else "UI_STEP_PFENNIG", {"n": "%+d" % (by / 12 if absi(by) >= 12 else by)}),
+			Texts.say("UI_STEP_HINT", {"min": Texts.money(lo), "max": Texts.money(hi)}), "" if next != value else Texts.say("UI_STEP_END"), set_amount.bind(key, next))
 	return value
+
+
+## Großer Schritt über die Trigger. Endet genau an der Grenze.
+func shift(key: String, by: int) -> void:
+	if limits.has(key):
+		set_amount(key, clampi(int(amounts[key]) + by, limits[key][0], limits[key][1]))
 
 
 func set_amount(key: String, value: int) -> void:

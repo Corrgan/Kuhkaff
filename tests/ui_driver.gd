@@ -1,17 +1,29 @@
 extends RefCounted
 ## Bedient das echte Spiel nur über nachgemachte Eingaben eines Geräts: „mouse“, „keys“ oder „pad“.
-## Gelesen wird nur, welche Knöpfe wo stehen. Nichts wird direkt aufgerufen.
+## Gelesen wird nur, was wo steht und was gerade gewählt ist. Nichts wird direkt aufgerufen.
+
+const Hands := preload("res://ui/hands.gd")
+const Page := preload("res://ui/page.gd")
+
+const Core := preload("res://core/game.gd")
+const Session := preload("res://control/session.gd")
+const Human := preload("res://control/human.gd")
+const RuleAi := preload("res://control/rule_ai.gd")
+const Match := preload("res://ui/match.gd")
 
 const SIDES: Dictionary = {SIDE_LEFT: [KEY_LEFT, JOY_BUTTON_DPAD_LEFT], SIDE_TOP: [KEY_UP, JOY_BUTTON_DPAD_UP], SIDE_RIGHT: [KEY_RIGHT, JOY_BUTTON_DPAD_RIGHT], SIDE_BOTTOM: [KEY_DOWN, JOY_BUTTON_DPAD_DOWN]}
-const TAB_OF: Dictionary = {"sow": "fields", "harvest": "fields", "manure": "fields", "mow": "fields", "care": "cows", "buy_good": "goods", "sell_good": "goods",
-	"corvee": "people", "hire_hand": "people", "hire_laborer": "people", "ask_land": "people", "buy_cows": "market", "bid_cow": "market", "look": "market",
-	"sell_cows": "market", "list_cow": "market", "unlist_cow": "market"}
+const TRIGGER_AXES: Dictionary = {"next": JOY_AXIS_TRIGGER_RIGHT, "prev": JOY_AXIS_TRIGGER_LEFT}
+## Wo ein Zug zu machen ist: [Platz, Punkt der Auswahl, Fenster]
+const WHERE: Dictionary = {"sow": ["fields", "look", "fields"], "harvest": ["fields", "look", "fields"], "manure": ["manure", "each", "manure"], "mow": ["meadows", "look", "meadows"], "care": ["cows", "look", "care"],
+	"buy_good": ["goods", "buy", "goods_buy"], "sell_good": ["goods", "sell", "goods_sell"], "hire_hand": ["people", "hire", "hire"], "hire_laborer": ["people", "hire", "hire"], "ask_land": ["people", "lord", "lord"]}
 
 var tree: SceneTree
 var main: Control
 var device: String
+## Jeder Druck zählt einmal: Knopf, Taste, Klick, Raste am Mausrad, Trigger.
 var presses: int = 0
 var trouble: String = ""
+var _end_at: Vector2
 
 
 func _init(scene_tree: SceneTree, root: Control, kind: String) -> void:
@@ -30,6 +42,38 @@ func arrive() -> void:
 	await frames(5)
 	if main.sheet_name == "crash":
 		await press("crash_no")
+
+
+# --- Ausgangslagen ----------------------------------------------------------------------------------
+
+## Beginnt mitten in einer Partie: Bis dahin spielt eine Regel-KI den eigenen Hof.
+func begin(start: int, round_: int, count: int, humans: int = 1) -> void:
+	var farms: Array = []
+	for i: int in count:
+		farms.append({"name": main.data["names"]["farms"][i], "control": "human" if i < humans else "rule", "character": "" if i < humans else main.data["character_list"][i % 4], "shirt": i})
+	var session: Session = Session.for_game(Core.create(main.data, {"seed": start, "farms": farms})["game"])
+	for i: int in humans:
+		session.controllers[i] = RuleAi.new(main.data, main.data["characters"]["kuhnaerrin"])
+	while session.game.state["round"] < round_:
+		session.step()
+	for i: int in humans:
+		session.controllers[i] = Human.new()
+	main._begin(Match.start(main.data, session))
+	if humans == 1:
+		await until_free()
+
+
+## Bis dieser Mensch dran ist. Abschlussblätter werden weggedrückt.
+func until_free() -> void:
+	for i: int in 3000:
+		if trouble != "":
+			return
+		if main.sheet_name == "report":
+			await press("next")
+		elif main.sheet_name == "" and main.game.play.actor() == main.game.viewer and main.game.awake and not main.game._dirty:
+			break
+		await tree.process_frame
+	await settle()
 
 
 ## Überspringt den Film des Vogts. Auf langsamen Rechnern kann er schon zu Ende sein.
@@ -52,6 +96,8 @@ func fail(what: String) -> bool:
 	return false
 
 
+# --- Knöpfe in Blättern, Handelsfenster und beim Vogt -----------------------------------------------
+
 ## Wartet, bis der Knopf da ist, und drückt ihn mit dem gewählten Gerät.
 func press(id: String) -> bool:
 	if trouble != "":
@@ -63,7 +109,6 @@ func press(id: String) -> bool:
 	var b: Button = find(id)
 	if b == null:
 		return fail("Knopf fehlt: %s (da: %s)" % [id, main.every_button().map(func(x: Button) -> String: return x.get_meta("id", "?"))])
-	presses += 1
 	if device == "mouse":
 		await _click(b, id)
 	else:
@@ -93,6 +138,15 @@ func _mouse(at: Vector2, button: int = 0, down: bool = false) -> void:
 	_send(c)
 
 
+func _click_at(at: Vector2, button: int = MOUSE_BUTTON_LEFT) -> void:
+	presses += 1
+	_mouse(at)
+	_mouse(at, button, true)
+	await frames()
+	_mouse(at, button, false)
+	await frames()
+
+
 func _scroll_of(b: Control) -> ScrollContainer:
 	var p: Node = b.get_parent()
 	while p != null and not p is ScrollContainer:
@@ -115,27 +169,40 @@ func _click(b: Button, id: String) -> void:
 		_mouse(area.get_center(), wheel, false)
 		await frames()
 		b = find(id)
-	var at: Vector2 = b.get_global_rect().get_center()
-	_mouse(at)
-	_mouse(at, MOUSE_BUTTON_LEFT, true)
-	await frames()
-	_mouse(at, MOUSE_BUTTON_LEFT, false)
+	await _click_at(b.get_global_rect().get_center())
 
 
-func _tap(key: int, pad: int) -> void:
+func key(code: Key, down: bool, shift: bool = false) -> void:
+	var k := InputEventKey.new()
+	k.keycode = code
+	k.physical_keycode = code
+	k.shift_pressed = shift
+	k.pressed = down
+	_send(k)
+
+
+func pad(button: JoyButton, down: bool) -> void:
+	var j := InputEventJoypadButton.new()
+	j.button_index = button
+	j.pressed = down
+	j.pressure = 1.0 if down else 0.0
+	_send(j)
+
+
+func axis(which: JoyAxis, value: float) -> void:
+	var m := InputEventJoypadMotion.new()
+	m.axis = which
+	m.axis_value = value
+	_send(m)
+
+
+func _tap(code: int, button: int) -> void:
+	presses += 1
 	for down: bool in [true, false]:
 		if device == "keys":
-			var k := InputEventKey.new()
-			k.keycode = key
-			k.physical_keycode = key
-			k.pressed = down
-			_send(k)
+			key(code, down)
 		else:
-			var j := InputEventJoypadButton.new()
-			j.button_index = pad
-			j.pressed = down
-			j.pressure = 1.0 if down else 0.0
-			_send(j)
+			pad(button, down)
 		await frames()
 
 
@@ -177,41 +244,258 @@ func _next_side(from: Control, target: Control) -> int:
 	return -1
 
 
-# --- Vom Zug zu den Knöpfen -------------------------------------------------------------------------
+# --- Der Hof ----------------------------------------------------------------------------------------
 
-func to_tab(name: String) -> void:
-	if main.game.tab == name and main.game.sub.is_empty():
+func _yard() -> Control:
+	return main.game.yard
+
+
+## Wartet, bis der Hof bereit ist und steht.
+func settle() -> void:
+	for i: int in 600:
+		if not main.game._dirty and main.game.map._goal == Vector2.INF:
+			break
+		await frames()
+	await frames(2)
+
+
+## Ein Befehl des Hofs mit der Taste, die ihn auf diesem Gerät auslöst. Mit der Maus über die Hinweiszeile.
+func command(c: String) -> void:
+	if trouble != "":
 		return
-	if device == "pad":
-		for i: int in 6:
-			if main.game.tab != name:
-				await _tap(0, JOY_BUTTON_RIGHT_SHOULDER)
-				await frames(2)
-		if main.game.tab == name and main.game.sub.is_empty():
-			return
+	if device == "mouse":
+		await settle()
+		if c == "b":
+			await _click_at(_spot(Rect2(_yard().zones["end"].position + Vector2(4, 4), Vector2.ZERO)), MOUSE_BUTTON_RIGHT)
+		elif not _yard().zones.has("do:" + c):
+			fail("Mit der Maus nicht zu erreichen: %s (da: %s)" % [c, _yard().zones.keys()])
+		else:
+			await _click_at(_spot(_yard().zones["do:" + c]))
+	elif device == "keys":
+		presses += 1
+		var code: Key = KEY_TAB if c in Hands.TRIGGERS else Hands.KEYS.find_key("esc" if c == "b" else c)
+		for down: bool in [true, false]:
+			key(code, down, c == "prev")
+			await frames()
+	elif TRIGGER_AXES.has(c):
+		presses += 1
+		for value: float in [0.4, 1.0, 0.0]:
+			axis(TRIGGER_AXES[c], value)
+			await frames()
+	else:
+		presses += 1
+		for down: bool in [true, false]:
+			pad(Hands.PAD.find_key("hold" if c == "esc" else c), down)
+			await frames()
+	await frames(2)
+
+
+func _spot(r: Rect2) -> Vector2:
+	return r.get_center() * _yard().unit()
+
+
+## Zurück in die Hofansicht.
+func leave() -> void:
 	if main.game.trade.visible:
 		await press("trade_close")
-	if main.game.tab != name or not main.game.sub.is_empty():
-		await press("tab:" + name)
+	for i: int in 6:
+		if _yard().mode == "yard" or trouble != "":
+			return
+		await command("b")
+	fail("Kommt nicht zurück auf den Hof")
 
 
-## Stellt eine Zahl über die Schrittknöpfe ein.
-func dial(key: String, want: int, steps: Array) -> void:
+## Geht mit dem Steuerkreuz zu einem Gebäude, auf kürzestem Weg. Mit der Maus wird es angeklickt, dann ist die Auswahl gleich offen.
+func go_to(id: String) -> void:
+	await leave()
+	if device == "mouse":
+		await settle()
+		await _click_place(id)
+		return
+	for i: int in 40:
+		if _yard().at == id or trouble != "":
+			return
+		var way: String = first_way(id)
+		if way == "":
+			fail("Mit dem Steuerkreuz nicht erreichbar: %s von %s aus" % [id, _yard().at])
+			return
+		await command(way)
+	fail("Zu viele Schritte bis " + id)
+
+
+## Erster Schritt auf dem kürzesten Weg. "" = es gibt keinen.
+func first_way(target: String) -> String:
+	var first: Dictionary = {_yard().at: ""}
+	var queue: Array = [_yard().at]
+	while not queue.is_empty():
+		var at: String = queue.pop_front()
+		for way: String in Hands.WAYS:
+			var next: String = _yard().neighbor(at, way)
+			if next == "" or first.has(next):
+				continue
+			first[next] = way if at == _yard().at else first[at]
+			if next == target:
+				return first[next]
+			queue.append(next)
+	return ""
+
+
+func _click_place(id: String) -> void:
+	var map: Control = main.game.map
+	for i: int in 30:
+		var r: Rect2 = map.place_of(id)
+		var from: Vector2 = map.to_screen(r.position)
+		var to: Vector2 = map.to_screen(r.end)
+		for y: int in range(3, 38):
+			for x: int in range(1, 20):
+				var at := Vector2(lerpf(from.x, to.x, x / 20.0), lerpf(from.y, to.y, y / 40.0))
+				if Rect2(Vector2.ZERO, main.size).grow(-4).has_point(at) and not _yard()._has_point(at) and map.role_at(at) == id:
+					await _click_at(at)
+					if _yard().at != id or _yard().mode != "menu" and not _yard().place()["options"].is_empty():
+						fail("Klick auf %s öffnet %s/%s" % [id, _yard().at, _yard().mode])
+					return
+		# Nicht im Bild: Karte ziehen, an einer Stelle ohne Bedienteile.
+		var by: Vector2 = (main.size / 2 - (from + to) / 2).limit_length(300)
+		var grip: Vector2 = main.size / 2 - by / 2
+		_mouse(grip)
+		_mouse(grip, MOUSE_BUTTON_LEFT, true)
+		for step: int in 4:
+			var m := InputEventMouseMotion.new()
+			m.position = (grip + by * (step + 1) / 4) * tree.root.content_scale_factor
+			m.global_position = m.position
+			m.relative = by / 4 * tree.root.content_scale_factor
+			m.button_mask = MOUSE_BUTTON_MASK_LEFT
+			_send(m)
+			await frames()
+		_mouse(grip + by, MOUSE_BUTTON_LEFT, false)
+		await frames(3)
+	fail("Mit der Maus nicht zu finden: " + id)
+
+
+## Öffnet die Auswahl am Gebäude und nimmt einen Punkt daraus.
+func option(place: String, id: String) -> void:
+	if _yard().at != place or _yard().mode != "menu":
+		await go_to(place)
+	if trouble == "" and _yard().mode == "yard":
+		await command("a")
+	await settle()
+	var ids: Array = _yard().place()["options"].map(func(o: Dictionary) -> String: return o["id"])
+	if not ids.has(id):
+		fail("Kein Punkt %s bei %s, nur %s" % [id, place, ids])
+		return
+	if device == "mouse":
+		await _click_at(_spot(_yard().zones["option:%d" % ids.find(id)]))
+	else:
+		while _yard().choice != ids.find(id) and trouble == "":
+			var down: int = posmod(ids.find(id) - _yard().choice, ids.size())
+			await command("down" if down <= ids.size() / 2 else "up")
+		await command("a")
+	await settle()
+
+
+## Stellt die Auswahl im Kachelfenster auf eine Kachel. Drückt noch nichts.
+func to_tile(id: String) -> void:
+	var ids: Array = _yard().window["tiles"].map(func(t: Dictionary) -> String: return t["id"])
+	if not ids.has(id):
+		fail("Keine Kachel %s, nur %s" % [id, ids])
+	for i: int in 60:
+		if trouble != "" or _yard().tile == ids.find(id):
+			return
+		var more: bool = _yard().tile < ids.find(id)
+		if device == "mouse":
+			presses += 1
+			var at: Vector2 = _spot(_yard()._window_box())
+			_mouse(at, MOUSE_BUTTON_WHEEL_DOWN if more else MOUSE_BUTTON_WHEEL_UP, true)
+			_mouse(at, MOUSE_BUTTON_WHEEL_DOWN if more else MOUSE_BUTTON_WHEEL_UP, false)
+			await frames(2)
+		else:
+			await command("right" if more else "left")
+	fail("Zu viele Schritte bis zur Kachel " + id)
+
+
+func tile(id: String) -> void:
+	await to_tile(id)
+	await command("a")
+	await settle()
+
+
+## Stellt die Menge ein: große Schritte, dann einzelne.
+func set_amount(want: int) -> void:
+	var most: int = _yard().tile_now()["act"]["count"]["most"]
+	if most - want < absi(_yard().amount - want) / 10:
+		await command("x")
+	for i: int in 200:
+		var by: int = want - _yard().amount
+		if trouble != "" or by == 0:
+			return
+		if absi(by) > 5:
+			await command("next" if by > 0 else "prev")
+		else:
+			await command("right" if by > 0 else "left")
+	fail("Menge %d nicht einstellbar, höchstens %d" % [want, most])
+
+
+## Hält Feierabend, bis er gilt. share < 1 lässt vorher los.
+func hold_end(share: float = 1.2) -> void:
+	if trouble != "":
+		return
+	await settle()
+	presses += 1
+	_hold(true)
+	var until: int = Time.get_ticks_msec() + int(_yard().HOLD_MSEC * share)
+	while Time.get_ticks_msec() < until and (share < 1 or _yard().held_since >= 0):
+		await frames()
+	_hold(false)
+	await frames(2)
+
+
+func _hold(down: bool) -> void:
+	match device:
+		"mouse":
+			# Beim Loslassen kann der Knopf schon weg sein, dann spielen die anderen.
+			if down:
+				_end_at = _spot(_yard().zones["end"])
+			_mouse(_end_at)
+			_mouse(_end_at, MOUSE_BUTTON_LEFT, down)
+		"keys":
+			key(KEY_F, down)
+		"pad":
+			pad(JOY_BUTTON_START, down)
+
+
+## Pausenmenü, vom Hof oder aus dem Handelsfenster.
+func menu() -> void:
+	if not main.game.away():
+		await command("esc")
+	elif device == "pad":
+		await _tap(0, JOY_BUTTON_START)
+	else:
+		await leave()
+		await command("esc")
+	await frames(3)
+	if main.sheet_name != "menu":
+		fail("Das Menü geht nicht auf")
+
+
+# --- Vom Zug zu den Tasten --------------------------------------------------------------------------
+
+## Stellt einen Geldbetrag über die Schrittknöpfe ein.
+func dial(what: String, want: int) -> void:
 	for i: int in 500:
 		if trouble != "":
 			return
-		var now: int = main.game.number(key)
+		var now: int = main.game.trade.page().amounts.get(what, 0)
 		if now == want:
 			return
 		var best: int = 0
-		for by: int in steps:
-			if signi(by) == signi(want - now) and absi(by) <= absi(want - now) and absi(by) > absi(best) and find("%s:%+d" % [key, by]) != null:
+		for by: int in Page.MONEY_STEPS:
+			if signi(by) == signi(want - now) and absi(by) <= absi(want - now) and absi(by) > absi(best) and find("%s:%+d" % [what, by]) != null:
 				best = by
 		if best == 0:
-			fail("Zahl nicht einstellbar: %s von %d auf %d" % [key, now, want])
+			fail("Zahl nicht einstellbar: %s von %d auf %d" % [what, now, want])
 			return
-		await press("%s:%+d" % [key, best])
-	fail("Zu viele Schritte bei " + key)
+		await press("%s:%+d" % [what, best])
+	fail("Zu viele Schritte bei " + what)
 
 
 ## Nennt oder verschweigt Macken, bis das Formular stimmt.
@@ -228,6 +512,8 @@ func _own(id: int) -> Dictionary:
 
 ## Eine Kuh über ihre Zeile, mehrere über die Kästchen davor.
 func _pick(side: int, cows: Array) -> void:
+	if not main.game.trade.visible:
+		await option("market", "buy" if side == 0 else "sell")
 	if cows.size() == 1:
 		await press(("cow:%d" if side == 0 else "own:%d") % cows[0])
 		return
@@ -235,33 +521,37 @@ func _pick(side: int, cows: Array) -> void:
 		await press("tick%d:%d" % [side, id])
 
 
-## Wer die Runde beenden will, steht im Herbst vor dem Vogt.
-func _to_bailiff() -> void:
-	for i: int in 2:
-		if not main.game.bailiff.visible:
-			await press("end_turn")
+## Offenes Fenster dieses Platzes, sonst der ganze Weg dorthin.
+func _window(place: String, by: String, list: String) -> void:
+	if main.game.trade.visible or not (_yard().mode == "tiles" and _yard().at == place and _yard().list == list):
+		await option(place, by)
 
 
 func perform(m: Dictionary) -> bool:
-	var page: Control = main.game.page
-	await to_tab(TAB_OF[m["type"]] if TAB_OF.has(m["type"]) else main.game.tab if main.game.tab != "market" else "fields")
-	match m["type"]:
+	var type: String = m["type"]
+	if WHERE.has(type):
+		await _window(WHERE[type][0], WHERE[type][1], WHERE[type][2])
+	match type:
 		"sow", "harvest", "manure":
-			await press("%s:%d" % [m["type"], m["field"]])
+			await tile(str(m["field"]))
 		"mow":
-			await press("mow:%d" % m["meadow"])
+			await tile(str(m["meadow"]))
 		"care":
-			await press("care:%d" % m["cow"])
+			await tile(str(m["cow"]))
 		"corvee":
-			await press("corvee:" + m["mode"])
+			if m["mode"] == "work":
+				await option("people", "corvee")
+			else:
+				await _window("people", "lord", "lord")
+				await tile("corvee_pay")
 		"ask_land":
-			await press("land:" + m["kind"])
+			await tile("land_" + m["kind"])
 		"hire_hand", "hire_laborer":
-			await press(m["type"])
+			await tile(type)
 		"buy_good", "sell_good":
-			await press(("buy:" if m["type"] == "buy_good" else "sell:") + m["good"])
-			await dial("qty", m["qty"], page.COUNT_STEPS)
-			await press("confirm")
+			await tile(m["good"])
+			await set_amount(m["qty"])
+			await command("a")
 		"buy_cows":
 			await _pick(0, m["cows"])
 			await press("buy")
@@ -271,29 +561,34 @@ func perform(m: Dictionary) -> bool:
 		"bid_cow":
 			await _pick(0, [m["cow"]])
 			await press("bid")
-			await dial("bid", m["amount"], page.MONEY_STEPS)
+			await dial("bid", m["amount"])
 			await press("bid_go")
 		"sell_cows":
-			await _pick(1, m["cows"])
-			await press("to_market")
+			if m["cows"].size() == 1:
+				await _window("cows", "sell", "sell")
+				await tile(str(m["cows"][0]))
+				await command("a")
+			else:
+				await _pick(1, m["cows"])
+				await press("to_market")
 		"list_cow":
 			await _pick(1, [m["cow"]])
 			await press("list")
-			await dial("price", m["price"], page.MONEY_STEPS)
-			await dial("floor", m["floor"], page.MONEY_STEPS)
+			await dial("price", m["price"])
+			await dial("floor", m["floor"])
 			await _tell(_own(m["cow"]), m["told"])
 			await press("list_go")
 		"unlist_cow":
 			await _pick(1, [m["cow"]])
 			await press("unlist")
 		"bailiff":
-			await _to_bailiff()
+			await leave()
+			await hold_end()
 			await skip_film()
 			await press("answer:" + m["answer"])
 			await skip_film()
 			await press("bailiff_close")
 		"end_turn":
-			await press("end_turn")
-			if main.game._sure:
-				await press("end_turn")
+			await leave()
+			await hold_end()
 	return trouble == ""

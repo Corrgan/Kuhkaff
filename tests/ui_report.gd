@@ -58,20 +58,23 @@ func _go() -> void:
 	ok(main.game.play.session.game.state["debug"], "Partie ist als Debug gekennzeichnet")
 	await _check_game_report(await _report(true, "Hof"), "Hof")
 	ok(main.sheet_name == "" and main.game.awake, "nach dem Bericht geht es weiter")
-	await hand.to_tab("cows")
-	await hand.press("care:%d" % main.game.play.view(0)["me"]["cows"][0]["id"])
-	await hand.press("menu")
+	await hand.perform({"type": "care", "cow": main.game.play.view(0)["me"]["cows"][0]["id"]})
+	await hand.leave()
+	await hand.menu()
 	await _check_game_report(await _report(false, "Menü"), "Menü")
 	ok(main.sheet_name == "menu", "zurück ins Menü, nicht %s" % main.sheet_name)
 	await hand.press("continue")
-	await hand.to_tab("market")
+	await hand.option("market", "buy")
 	await _check_game_report(await _report(true, "Viehmarkt"), "Viehmarkt")
 	ok(main.game.trade.visible, "Handelsfenster steht noch")
 	await hand.press("trade_close")
 	for i: int in 40:
 		if main.game.bailiff.visible:
 			break
-		await hand.press("next" if main.sheet_name == "report" else "end_turn")
+		if main.sheet_name == "report":
+			await hand.press("next")
+		else:
+			await hand.hold_end()
 		if main.sheet_name != "report" and not main.game.bailiff.visible and main.game.play.actor() != main.game.viewer:
 			await _until_free(false)
 	ok(main.game.bailiff.visible, "beim Vogt angekommen")
@@ -165,8 +168,11 @@ func _check_game_report(files: Dictionary, where: String) -> void:
 	_replay(files, where)
 	var saved: Dictionary = Match.from_data(main.data, Canon.parse(files["spielstand.json"].get_string_from_utf8())["value"])
 	ok(saved["ok"], "%s: Spielstand lädt: %s" % [where, saved["reason"]])
-	var labels: Array = main.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.text.contains("Quittenbaum"))
-	ok(not labels.is_empty(), where + ": Der echte Name steht wieder auf dem Schirm")
+	var yard: Control = main.game.yard
+	ok(yard._name(NAME) == NAME, where + ": Der echte Name steht wieder auf dem Schirm")
+	yard.plain = true
+	ok(yard._name("Hof %s" % NAME) == "Hof Spieler 1", where + ": Für das Bild steht der Ersatzname da")
+	yard.plain = false
 
 
 func _replay(files: Dictionary, where: String) -> void:

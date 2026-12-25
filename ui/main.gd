@@ -17,6 +17,8 @@ const Journal := preload("res://io/journal.gd")
 const Privacy := preload("res://io/privacy.gd")
 const Report := preload("res://io/report.gd")
 const Settings := preload("res://io/settings.gd")
+const Rumble := preload("res://ui/rumble.gd")
+const HelpPad := preload("res://ui/help_pad.gd")
 const DebugOverlay := preload("res://ui/debug_overlay.gd")
 
 const EPOCH: String = "res://data/lehnszeit"
@@ -24,7 +26,8 @@ const NAME_MAX: int = 22
 const SEED_MAX: int = 999999
 const TERMS: Array[String] = ["START", "KEYS", "TURN", "DAYS", "SEASONS", "TITHE", "CORVEE", "RENT", "BAILIFF", "FAVOR", "REPUTATION", "SCHEFFEL", "FUDER", "KANNE", "MONEY", "PRICES", "SOIL", "MANURE", "HAY",
 	"LABOR", "MARKET", "LOOK", "BID", "SELL", "QUIRK", "LIE", "SETTLE", "SHIRT", "BUST", "SCORE"]
-const TAB_TERM: Dictionary = {"fields": "SOIL", "cows": "HAY", "goods": "PRICES", "people": "CORVEE", "market": "MARKET", "near": "SHIRT"}
+## Welche Hilfe an welchem Platz aufgeht. Alle anderen Plätze sind Nachbarhöfe.
+const PLACE_TERM: Dictionary = {"fields": "SOIL", "meadows": "HAY", "manure": "MANURE", "cows": "HAY", "hay": "HAY", "goods": "PRICES", "people": "CORVEE", "market": "MARKET", "bailiff": "BAILIFF"}
 
 var data: Dictionary
 var game: Play
@@ -58,6 +61,9 @@ func _ready() -> void:
 	Settings.read()
 	Journal.detailed = Settings.debug
 	Journal.start("Kuhkaff %s, %s" % [Report.version(), OS.get_name()])
+	if Settings.trouble != "":
+		Journal.line(Settings.trouble)
+	Rumble.enabled = Settings.vibration
 	if not loaded["ok"]:
 		for e: Dictionary in loaded["errors"]:
 			add_child(Look.label(Texts.say(e["key"], e["args"]), Look.HEAD, Color.WHITE))
@@ -72,7 +78,15 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	Rumble.stop()
 	Journal.stop()
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST]:
+		Rumble.stop()
+		if game != null:
+			game.yard.pause()
 
 
 ## Ohne diese beiden kennt Godot am Controller nur die Richtungen.
@@ -117,17 +131,19 @@ func close() -> void:
 	_message = ""
 	_lock(false)
 	if game != null:
-		game._want_focus = true
 		game.refresh()
 
 
 func _lock(on: bool) -> void:
 	if game != null:
+		if on:
+			game.yard.pause()
 		game.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if on else Control.FOCUS_BEHAVIOR_INHERITED
 		game.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED if on else Control.MOUSE_BEHAVIOR_INHERITED
 
 
 func _process(_delta: float) -> void:
+	Rumble.tick()
 	if _dirty and sheet != null:
 		_dirty = false
 		var id: String = sheet.page.focused_id()
@@ -158,6 +174,8 @@ func _fill() -> void:
 			_fill_handover()
 		"settings":
 			_fill_settings()
+		"news":
+			_fill_news()
 		"crash":
 			_fill_crash()
 		"bug":
@@ -174,7 +192,7 @@ func _on_cancel() -> void:
 	match sheet_name:
 		"menu":
 			close()
-		"help", "save", "load", "settings":
+		"help", "save", "load", "settings", "news":
 			_step_back()
 		"bug", "bug_done":
 			_bug_close()
@@ -209,6 +227,7 @@ func _on_wants(what: String) -> void:
 func _input(event: InputEvent) -> void:
 	var key: bool = event is InputEventKey and event.pressed and not event.echo
 	_note_device(event)
+	Rumble.note(event)
 	if key and event.keycode == KEY_F9:
 		get_viewport().set_input_as_handled()
 		report_bug()
@@ -219,11 +238,12 @@ func _input(event: InputEvent) -> void:
 	if key and event.keycode == KEY_F11:
 		var w: Window = get_window()
 		w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
-	elif (key and event.keycode == KEY_F1) or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_Y):
+	elif (key and event.keycode == KEY_F1) or (sheet_name != "" and event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_Y):
 		if sheet_name in ["", "start", "menu"]:
 			get_viewport().set_input_as_handled()
 			show_help(sheet_name)
-	elif event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START and sheet_name == "" and game != null:
+	elif event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START and sheet_name == "" and game != null and game.away():
+		# Auf dem Hof entscheidet erst das Loslassen: kurz ist das Menü, halten ist Feierabend.
 		get_viewport().set_input_as_handled()
 		show_menu()
 
@@ -244,7 +264,6 @@ func show_start() -> void:
 		game = null
 	if _backdrop == null:
 		_backdrop = Map.new()
-		_backdrop.covered = Vector4(0, 0, 0, 0)
 		_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_backdrop)
 		move_child(_backdrop, 0)
@@ -353,19 +372,42 @@ func _begin(play: Match) -> void:
 # --- Menü und Spielstände ---------------------------------------------------------------------------
 
 func show_menu() -> void:
+	Rumble.stop()
 	_from = ""
-	_open("menu", Texts.say("UI_MENU"), Vector2(420, 430))
+	_open("menu", Texts.say("UI_MENU"), Vector2(480, 560))
 
 
 func _fill_menu() -> void:
 	_button("continue", Texts.say("UI_CONTINUE"), close, "", "", "Main")
+	_button("news", Texts.say("UI_NEWS"), _show_news)
 	_button("save", Texts.say("UI_SAVE"), show_slots.bind(true, "menu"))
 	_button("load", Texts.say("UI_LOAD"), show_slots.bind(false, "menu"))
 	_button("help", Texts.say("UI_HELP"), show_help.bind("menu"))
+	_button("vibration", Texts.say("UI_VIBRATION_ON" if Settings.vibration else "UI_VIBRATION_OFF"), _switch_vibration, Texts.say("UI_VIBRATION_HINT"))
 	_button("settings", Texts.say("UI_SETTINGS"), show_settings.bind("menu"))
 	_button("bug", Texts.say("UI_BUG"), report_bug, Texts.say("UI_BUG_HINT"))
 	_button("to_start", Texts.say("UI_TO_START"), show_start, Texts.say("UI_TO_START_HINT"))
 	_button("quit", Texts.say("UI_QUIT"), get_tree().quit, Texts.say("UI_TO_START_HINT"))
+
+
+func _show_news() -> void:
+	_from = "menu"
+	_open("news", Texts.say("UI_NEWS"), Vector2(660, 520))
+
+
+func _fill_news() -> void:
+	_button("back", Texts.say("UI_BACK"), _step_back, "", "", "Main")
+	for line: String in game.news():
+		sheet.page.text("· " + line, Look.INK, Look.TEXT)
+
+
+func _switch_vibration() -> void:
+	Settings.vibration = not Settings.vibration
+	Settings.write()
+	Rumble.stop()
+	Rumble.enabled = Settings.vibration
+	Rumble.play("try")
+	_dirty = true
 
 
 func show_slots(saving: bool, from: String) -> void:
@@ -415,7 +457,7 @@ func load_from(slot: String) -> void:
 
 func show_help(from: String) -> void:
 	_from = from
-	_term = "START" if game == null else TAB_TERM[game.tab]
+	_term = "START" if game == null else PLACE_TERM.get(game.where(), "SHIRT")
 	_open("help", Texts.say("UI_HELP"), Vector2(940, 600), true)
 	sheet.page.find("term:" + _term).grab_focus()
 
@@ -433,6 +475,8 @@ func _show_term(term: String) -> void:
 	_term = term
 	sheet.side.clear()
 	sheet.side.head(Texts.say("HELP_%s_HEAD" % term))
+	if term == "KEYS":
+		sheet.side.add(HelpPad.new())
 	sheet.side.text(Texts.say("HELP_%s_TEXT" % term), Look.INK, Look.TEXT)
 
 
@@ -559,7 +603,7 @@ func _note_device(event: InputEvent) -> void:
 	else:
 		return
 	if game != null or sheet_name != "start":
-		Journal.detail("Eingabe: %s bei %s" % [device, sheet_name if sheet_name != "" else game.tab if game != null else ""])
+		Journal.detail("Eingabe: %s bei %s" % [device, sheet_name if sheet_name != "" else game.where() if game != null else ""])
 
 
 ## Alles Nötige wird festgehalten, bevor sich ein Fenster öffnet.
@@ -600,12 +644,18 @@ func _photo() -> Image:
 			if plain != node.text:
 				changed.append([node, node.text])
 				node.text = plain
+	if game != null:
+		game.yard.plain = true
+		game.yard.touch()
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	var picture: Image = get_viewport().get_texture().get_image()
 	for pair: Array in changed:
 		if is_instance_valid(pair[0]):
 			pair[0].text = pair[1]
+	if game != null:
+		game.yard.plain = false
+		game.yard.touch()
 	return picture
 
 
@@ -686,7 +736,7 @@ func _bug_close() -> void:
 			_on_wants("handover")
 		"over":
 			_after_report()
-		"menu", "save", "load", "help", "settings":
+		"menu", "save", "load", "help", "settings", "news":
 			if game != null:
 				show_menu()
 			else:

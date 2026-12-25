@@ -10,6 +10,9 @@ const Texts := preload("res://io/texts.gd")
 
 const FEED_MAX: int = 60
 
+## Ein anderer Hof hat diesem Menschen gerade eine Kuh abgekauft.
+signal sold(human: int)
+
 var session: Session
 var data: Dictionary
 var humans: Array[int] = []
@@ -82,7 +85,10 @@ func _step() -> bool:
 			if int(move["farm"]) == h:
 				_tell(h, session.last_result["events"])
 			elif move["type"] in ["buy_cows", "bid_cow"]:
-				_tell(h, _sold(h, move, public["farms"][move["farm"]]["name"]))
+				var gone: Array = _sold(h, move, public["farms"][move["farm"]]["name"])
+				_tell(h, gone)
+				if not gone.is_empty():
+					sold.emit(h)
 	for h: int in humans:
 		var now: Dictionary = view(h)
 		if int(now["round"]) != round_before or now["phase"] == "over":

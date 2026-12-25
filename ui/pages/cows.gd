@@ -1,10 +1,12 @@
 extends RefCounted
-## Eigener Stall und Verkauf eigener Tiere.
+## Kuhstall und Heuschober.
 
 const Texts := preload("res://io/texts.gd")
 const Words := preload("res://ui/words.gd")
 const Look := preload("res://ui/look.gd")
 const Art := preload("res://ui/art.gd")
+const Places := preload("res://ui/places.gd")
+const Goods := preload("res://ui/pages/goods.gd")
 
 
 static func picture(cow: Dictionary) -> Texture2D:
@@ -27,18 +29,100 @@ static func lines(cow: Dictionary) -> Array:
 	return known
 
 
-static func build(ui: Control, page: Control, v: Dictionary) -> void:
+static func hungry(cows: Array) -> Array:
+	return cows.filter(func(c: Dictionary) -> bool: return c["adult"] and not c["cared"])
+
+
+static func winter_hay(data: Dictionary, cows: Array) -> int:
+	return cows.reduce(func(sum: int, c: Dictionary) -> int: return sum + int(data["rules"]["cow"]["hay_adult" if c["adult"] else "hay_calf"]), 0)
+
+
+static func places(ui: Object, v: Dictionary) -> Array:
+	return [_shed(ui, v), _barn(ui, v)]
+
+
+static func _shed(ui: Object, v: Dictionary) -> Dictionary:
 	var me: Dictionary = v["me"]
-	var data: Dictionary = ui.data
-	page.head(Texts.say("UI_COWS_HEAD", {"n": me["cows"].size()}))
-	var hay: int = 0
-	for cow: Dictionary in me["cows"]:
-		hay += int(data["rules"]["cow"]["hay_adult" if cow["adult"] else "hay_calf"])
-	page.text(Texts.say("UI_COWS_HAY", {"n": hay, "have": me["stock"]["hay"]}))
-	ui.bulk_button(page.flow(), "all:care", Texts.say("UI_ALL_CARE"), me["cows"].map(func(c: Dictionary) -> Dictionary: return {"type": "care", "cow": c["id"]}))
-	for cow: Dictionary in me["cows"]:
-		var f: Container = page.card(picture(cow), Words.cow_title(cow), lines(cow) + ([] if cow["adult"] else [Texts.say("UI_CALF")]))
-		if cow["adult"]:
-			ui.move_button(f, "care:%d" % int(cow["id"]), Texts.say("UI_CARE_DONE" if cow["cared"] else "UI_CARE"), Texts.say("UI_CARE_HINT", {"days": cow["care_days"]}), {"type": "care", "cow": cow["id"]})
-		page.button(f, "sell:%d" % int(cow["id"]), Texts.say("UI_SELL_COW"), Texts.say("UI_SELL_COW_HINT"), "" if cow["revealed"] else Texts.reason("cow_too_new"),
-			ui.sell_cow.bind(cow["id"]))
+	var cows: Array = me["cows"]
+	var open: Array = hungry(cows)
+	var milk: int = me["stock"]["milk"]
+	var out: Dictionary = {"id": "cows", "name": Texts.say("UI_PLACE_COWS"), "wares": [["ui_milch", milk]], "options": [], "pennants": {}, "quick": -1}
+	if not cows.is_empty():
+		var none: String = "" if cows.any(func(c: Dictionary) -> bool: return c["revealed"]) else Texts.reason("cow_too_new")
+		out["options"] = [_care_all(ui, open),
+			Places.option("look", "ui_gesund", Texts.say("UI_LOOK_EACH"), {"list": "care"}, {"hint": Texts.say("UI_COWS_HAY", {"n": winter_hay(ui.data, cows), "have": me["stock"]["hay"]})}),
+			Places.option("sell", "ui_zins", Texts.say("UI_SELL"), {"list": "sell"}, {"reason": none, "hint": Texts.say("UI_TRADE_SELL_HINT")})]
+		out["look"] = "care"
+	if milk > 0:
+		out["options"].append(Places.option("milk", "ui_milch", Texts.say("UI_SELL_MILK"), {"list": "goods_sell", "tile": "milk", "count": true}, {"hint": Texts.say("UI_USE_MILK")}))
+		out["pennants"]["milk"] = milk
+		out["quick"] = out["options"].size() - 1
+	if not open.is_empty():
+		out["pennants"]["hungry"] = open.size()
+		if out["options"][0]["reason"] == "":
+			out["quick"] = 0
+	if not open.is_empty():
+		out["line"] = Texts.say("UI_LINE_HUNGRY_ONE" if open.size() == 1 else "UI_LINE_HUNGRY", {"n": open.size()})
+	elif milk > 0:
+		out["line"] = Texts.say("UI_LINE_MILK", {"n": milk})
+	else:
+		out["line"] = Texts.say("UI_LINE_CARED" if not cows.is_empty() else "UI_LINE_NO_COW")
+	return out
+
+
+static func _barn(ui: Object, v: Dictionary) -> Dictionary:
+	var have: int = v["me"]["stock"]["hay"]
+	var need: int = winter_hay(ui.data, v["me"]["cows"])
+	var hint: String = Texts.say("UI_COWS_HAY", {"n": need, "have": have})
+	return {"id": "hay", "name": Texts.say("UI_PLACE_HAY"), "line": Texts.say("UI_LINE_HAY", {"n": have, "need": need}), "wares": [["ui_heu", have]], "options": [
+		Places.option("hay_buy", "ui_heu", Texts.say("UI_BUY_HAY"), {"list": "goods_buy", "tile": "hay", "count": true}, {"reason": Goods.why_not(ui, v, "hay", true), "hint": hint}),
+		Places.option("hay_sell", "ui_zins", Texts.say("UI_SELL_HAY"), {"list": "goods_sell", "tile": "hay", "count": true}, {"reason": Goods.why_not(ui, v, "hay", false), "hint": hint})]}
+
+
+static func _care_all(ui: Object, open: Array) -> Dictionary:
+	return Places.bulk(ui, "care_all", "ui_stall", Texts.say("UI_ALL_CARE"), open.map(func(c: Dictionary) -> Dictionary: return {"type": "care", "cow": c["id"]}),
+		open.reduce(func(sum: int, c: Dictionary) -> int: return sum + int(c["care_days"]), 0), Texts.say("UI_BULK_HINT"))
+
+
+static func tiles(ui: Object, v: Dictionary, list: String) -> Dictionary:
+	if list.begins_with("goods"):
+		return Goods.tiles(ui, v, list)
+	var cows: Array = v["me"]["cows"]
+	var out: Dictionary = {"title": Texts.say("UI_PLACE_COWS" if list == "care" else "UI_SELL"), "shed": cows.slice(0, 3), "noun": Texts.say("UI_COLUMN_NAME"), "all": {}, "start": 0,
+		"tiles": cows.map(_care_tile.bind(ui) if list == "care" else _sell_tile.bind(ui))}
+	if list == "care":
+		out["all"] = _care_all(ui, hungry(cows)).merged({"label": Texts.say("UI_ALL")}, true)
+		return out
+	# Vorgewählt ist, wer am schlechtesten dran ist.
+	var worst: int = 1000
+	for i: int in cows.size():
+		if cows[i]["revealed"] and int(cows[i]["health"]) < worst:
+			worst = int(cows[i]["health"])
+			out["start"] = i
+	return out
+
+
+static func _tile(cow: Dictionary, face: String) -> Dictionary:
+	return Places.tile(str(int(cow["id"])), cow["name"], face, {"cow": cow, "details": [Words.cow_title(cow)] + lines(cow).map(func(l: Variant) -> String: return l[0] if typeof(l) == TYPE_ARRAY else l) + ([] if cow["adult"] else [Texts.say("UI_CALF")])})
+
+
+static func _care_tile(cow: Dictionary, ui: Object) -> Dictionary:
+	var out: Dictionary = _tile(cow, "cow")
+	if cow["adult"]:
+		var move: Dictionary = {"type": "care", "cow": cow["id"]}
+		out["badge"] = not cow["cared"]
+		out["reason"] = ui.reason_for(move)
+		out["act"] = Places.option("care", "", Texts.say("UI_CARE_ONE", {"cow": cow["name"]}), {"moves": [move]}, {"days": cow["care_days"]})
+		out["details"].append(Texts.say("UI_CARE_HINT", {"days": cow["care_days"]}))
+	return out
+
+
+static func _sell_tile(cow: Dictionary, ui: Object) -> Dictionary:
+	var out: Dictionary = _tile(cow, "price")
+	var move: Dictionary = {"type": "sell_cows", "cows": [cow["id"]]}
+	out["reason"] = ui.reason_for(move)
+	out["act"] = Places.option("sell", "", Texts.say("UI_SELL"), {"moves": [move]})
+	if cow["revealed"]:
+		out["act"]["ask"] = {"top": Texts.say("UI_ASK_SELL", {"cow": cow["name"]}), "big": Texts.money(cow["day_price"], "SHORT"), "bottom": Texts.say("UI_ASK_SELL_END")}
+		out["second"] = Places.option("offer", "", Texts.say("UI_OFFER"), {"trade": 1, "cow": cow["id"]})
+	return out

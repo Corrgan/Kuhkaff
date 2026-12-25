@@ -19,6 +19,7 @@ const COLUMNS: Array = [
 const WIDTHS: Array[float] = [716.0, 540.0]
 const STRIP: float = 120.0
 const PICTURE: String = "bild_handel"
+const BIG_STEP: int = 120
 
 var game: Control
 ## Je Seite: Liste oder Formular, Fußzeile, Spaltenköpfe, gewählte Kuh, Angekreuzte, Sortierung [Spalte, aufsteigend].
@@ -41,7 +42,6 @@ var _hint: Label
 func _init(owner_game: Control) -> void:
 	game = owner_game
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	offset_top = game.TOP
 	visible = false
 
 
@@ -468,7 +468,7 @@ func _fill_bid(list: Page) -> void:
 	var most: int = mini(int(cow["ask"]) - 1, _view["me"]["money"])
 	list.head(Texts.say("UI_BID_HEAD", {"cow": cow["name"], "seller": Words.seller(_view, cow)}))
 	list.text(Texts.say("UI_BID_TEXT", {"money": cow["ask"]}))
-	var amount: int = list.stepper("bid", 1, most, int(cow["ask"]) * 88 / 100, true, "")
+	var amount: int = list.stepper("bid", 1, most, int(cow["ask"]) * 88 / 100)
 	var f: Container = list.flow()
 	list.button(f, "bid_go", Texts.say("UI_BID_GO", {"money": amount}), Texts.say("UI_BID_GO_HINT"), game.reason_for({"type": "bid_cow", "cow": cow["id"], "amount": amount}), _do.bind({"type": "bid_cow", "cow": cow["id"], "amount": amount}), "Main")
 	list.button(f, "form_close", Texts.say("UI_BACK"), Texts.say("UI_BACK_HINT"), "", _close_form)
@@ -479,9 +479,9 @@ func _fill_list(list: Page) -> void:
 	var sale: Dictionary = cow["sale"]
 	list.head(Texts.say("UI_LIST_HEAD", {"cow": cow["name"]}))
 	list.text(Texts.say("UI_LIST_PRICE"))
-	var price: int = list.stepper("price", 1, game.data["rules"]["cow_trade"]["price_max"], sale.get("price", int(cow["value"]) * 11 / 10), true, "")
+	var price: int = list.stepper("price", 1, game.data["rules"]["cow_trade"]["price_max"], sale.get("price", int(cow["value"]) * 11 / 10))
 	list.text(Texts.say("UI_LIST_FLOOR"))
-	var least: int = list.stepper("floor", 1, price, sale.get("floor", int(cow["value"]) * 9 / 10), true, "")
+	var least: int = list.stepper("floor", 1, price, sale.get("floor", int(cow["value"]) * 9 / 10))
 	var told: Array = []
 	if not (cow["quirks"] as Array).is_empty():
 		list.text(Texts.say("UI_TELL_TEXT"))
@@ -505,6 +505,14 @@ func step_back() -> bool:
 		return false
 	_close_form()
 	return true
+
+
+## Trigger oder Tab: zehn Groschen mehr oder weniger, bei dem Betrag, an dem man gerade ist.
+func shift(up: bool) -> void:
+	if form == "":
+		return
+	var key: String = page().focused_id().get_slice(":", 0)
+	page().shift(key if page().limits.has(key) else "bid" if form == "bid" else "price", BIG_STEP if up else -BIG_STEP)
 
 
 func quick_buy() -> void:

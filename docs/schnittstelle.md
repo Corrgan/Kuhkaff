@@ -210,6 +210,16 @@ Einen Betrag mit Münze lässt `ui/amount.gd` aufsteigen: Pfennig, Farbe, Startp
 Fehlt der Eintrag `bild_handel`, bleibt der Streifen im Handelsfenster leer, sonst ändert sich nichts.
 Zu jedem PNG gehört eine `.import`-Datei mit `importer="keep"`, damit Godot die Rohdatei ins fertige Spiel legt.
 
+## Orte und Bedienung des Hofs
+
+`ui/places.gd` beschreibt, was auf einem Ort auszuwählen ist: Ort → Plätze (Gebäude, Land) → Punkte der Auswahl → Kachelfenster. Der Kopf
+der Datei erklärt alle Felder. Die Seiten in `ui/pages/` bauen diese Beschreibung aus der Sicht des Hofs, `ui/yard.gd` zeichnet und bedient sie.
+Ein neuer Ort ist ein Eintrag in `LOCATIONS` mit Karte, Startplatz und Seiten. Die Kennung eines Platzes ist die Rolle (`role`) auf der Karte.
+
+`ui/hands.gd` macht aus Tasten, Sticks und Triggern einzelne Befehle, `ui/rumble.gd` ist die einzige Stelle für Vibration. Gezeichnet
+wird in Punkten: Ein Punkt ist so groß wie ein Kartenpunkt bei passendem Zoom. Rahmen, Symbole, Tasten und Schriften stehen in
+`assets/graphics_oberflaeche.json`; `python3 tools/import_ui.py <Ordner der Entwürfe>` schreibt sie neu.
+
 ## Befehle
 
 ```
@@ -217,6 +227,7 @@ GODOT=/pfad/zu/godot tools/check.sh                      # alles prüfen, Pflich
 godot --path .                                           # spielen
 godot --headless --path . --script res://tests/run.gd
 godot --headless --path . --script res://tests/ui_play.gd -- --device keys   # ganze Partie nur über Eingaben: mouse, keys, pad
+godot --headless --path . --script res://tests/ui_round.gd -- --device pad   # jede Tätigkeit auf dem Hof, Trigger, Vibration: pad, keys
 godot --headless --path . --script res://tools/replay.gd -- bericht.zip      # Fehlerbericht nachspielen
 GODOT=/pfad/zu/godot tools/package.sh                    # Pakete für Linux und Windows nach out/paket/
 godot --headless --path . --script res://tools/play.gd -- --seed 7 --farms 4 --story --replay

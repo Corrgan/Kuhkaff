@@ -1,19 +1,17 @@
 extends Control
-## Dorfkarte hinter der Bedienung. Verschieben: ziehen, WASD, rechter Stick. Zoom nur ganzzahlig (map.json: zoom), damit kein Pixel krumm wird.
+## Karte eines Orts hinter der Bedienung. Verschieben: ziehen, WASD, rechter Stick. Zoom nur ganzzahlig (map.json: zoom), damit kein Pixel krumm wird.
 ## Was wo steht, kommt aus assets/map.json, wie es aussieht, aus den Tabellen in assets/ (siehe art.gd).
 
 const Art := preload("res://ui/art.gd")
-const Look := preload("res://ui/look.gd")
 
 const PAN_SPEED: float = 700.0
-const BUBBLE_MSEC: int = 8000
-## So viele Kartenpixel müssen im freien Teil mindestens nebeneinander passen, sonst beginnt es eine Stufe weiter weg.
-const MIN_WIDE: float = 250.0
+## Umriss am gewählten Gebäude: erst die äußere, dann die innere Linie.
+const OUTLINE: Array[String] = ["#eac25a", "#fff7de"]
 
+## Geklickt oder überfahren, mit der Rolle aus map.json. "" = nichts Auswählbares.
 signal picked(role: String)
+signal pointed(role: String)
 
-## Platz, den die Bedienung verdeckt: links, oben, rechts, unten.
-var covered: Vector4 = Vector4(0, 46, 500, 0)
 var zoom: int = 4
 var center: Vector2
 var plan: Dictionary
@@ -31,19 +29,19 @@ var _moving: Array = []
 ## Stoffe, deren Karo am Bildschirm feststeht.
 var _plaids: Array[ShaderMaterial] = []
 var _spots: Array = []
-var _names: Dictionary = {}
-var _hover: Dictionary = {}
-var _tip: PanelContainer
-var _bubble: PanelContainer
-var _bubble_at: Vector2
-var _bubble_until: int = 0
+## Rollen, die gerade auswählbar sind.
+var roles: Array = []
+var _hover: String = ""
+var _marked: String = ""
+var _outline: Array[Node] = []
+static var _lines: Dictionary = {}
 var _dragged: float = 0.0
 var _pad_pan: Vector2
 var _goal: Vector2 = Vector2.INF
 
 
-func _init() -> void:
-	plan = JSON.parse_string(FileAccess.get_file_as_string("res://assets/map.json"))
+func _init(file: String = "res://assets/map.json") -> void:
+	plan = JSON.parse_string(FileAccess.get_file_as_string(file))
 	zoom = int(plan["start_zoom"])
 	center = Art.vec(plan["home"])
 	clip_contents = true
@@ -77,22 +75,6 @@ func _ready() -> void:
 	_sky.visible = false
 	_world.add_child(_sky)
 	_dress(0)
-	if get_window().size.x - (covered.x + covered.z) * _factor() < MIN_WIDE * zoom:
-		zoom /= 2
-	_tip = _panel(Look.PAPER_LIGHT)
-	_bubble = _panel(Look.PAPER_LIGHT)
-
-
-func _panel(fill: Color) -> PanelContainer:
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Look.box(fill, Look.INK, 2, 8))
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.visible = false
-	var l: Label = Look.label("", Look.TEXT)
-	l.autowrap_mode = TextServer.AUTOWRAP_OFF
-	p.add_child(l)
-	add_child(p)
-	return p
 
 
 func _sprite(art: String, at: Vector2) -> Sprite2D:
@@ -136,10 +118,11 @@ func _set_weather(id: String) -> void:
 func _clear(nodes: Array[Node]) -> void:
 	_moving = _moving.filter(func(m: Array) -> bool: return not nodes.has(m[0]))
 	_spots = _spots.filter(func(s: Dictionary) -> bool: return not nodes.has(s["node"]))
+	_plaids = _plaids.filter(func(m: ShaderMaterial) -> bool: return not nodes.any(func(n: Node) -> bool: return n is Sprite2D and n.material == m))
 	for n: Node in nodes:
 		n.queue_free()
 	nodes.clear()
-	_hover = {}
+	_hover = ""
 
 
 func _place(name: String, at: Vector2, role: String = "") -> Array[Node]:
@@ -194,12 +177,11 @@ func show_view(v: Dictionary) -> void:
 	_set_weather(v["weather"])
 	var me: Dictionary = v["me"]
 	for i: int in mini(me["fields"].size(), plan["fields"].size()):
-		_ground(_field_art(me["fields"][i], v["season"]), Art.vec(plan["fields"][i]))
+		_ground(field_art(me["fields"][i], v["season"]), Art.vec(plan["fields"][i]), "fields")
 	for i: int in mini(me["meadows"].size(), plan["meadows"].size()):
-		_ground("wiese_gemaeht" if me["meadows"][i]["mowed"] or int(v["season"]) >= 2 else "wiese", Art.vec(plan["meadows"][i]))
+		_ground(meadow_art(me["meadows"][i], v["season"]), Art.vec(plan["meadows"][i]), "meadows")
 	for i: int in mini(me["cows"].size(), plan["cows"].size()):
 		_own.append_array(_place(Art.cow(me["cows"][i], plan["cow_poses"][i]), Art.vec(plan["cows"][i]), "cows"))
-	_names = {"cows": "UI_TAB_COWS", "goods": "UI_TAB_GOODS", "fields": "UI_TAB_FIELDS", "people": "UI_TAB_PEOPLE", "market": "UI_TAB_MARKET"}
 	var slot: int = 0
 	for i: int in (v["farms"] as Array).size():
 		var farm: Dictionary = v["farms"][i]
@@ -207,21 +189,25 @@ func show_view(v: Dictionary) -> void:
 		if i != int(v["farm"]):
 			key = "farm:%d" % slot
 			slot += 1
-		_names[key] = farm["name"]
 		if farm["alive"]:
-			_own.append_array(_place(Art.farmer(farm["shirt"], farm["shirt_check"]), Art.vec(plan["figures"][key]), key))
+			_own.append_array(_place(Art.farmer(farm["shirt"], farm["shirt_check"]), Art.vec(plan["figures"][key]), "people" if key == "home" else key))
+	mark(_marked)
 
 
-func _ground(name: String, at: Vector2) -> void:
+func _ground(name: String, at: Vector2, role: String) -> void:
 	var art: String = Art.look(name, _season)
 	var s: Sprite2D = _sprite(art, at)
 	s.set_meta("art", art)
 	_fields.add_child(s)
 	_own.append(s)
-	_spots.append({"node": s, "role": "fields"})
+	_spots.append({"node": s, "role": role})
 
 
-static func _field_art(field: Dictionary, season: int) -> String:
+static func meadow_art(meadow: Dictionary, season: int) -> String:
+	return "wiese_gemaeht" if meadow["mowed"] or season >= 2 else "wiese"
+
+
+static func field_art(field: Dictionary, season: int) -> String:
 	if field["crop"] == "":
 		return "feld_brache"
 	if field["harvested"]:
@@ -232,6 +218,79 @@ static func _field_art(field: Dictionary, season: int) -> String:
 	return "feld_gesaet" if field["crop"] == "oats" or season == 2 else crop
 
 
+# --- Auswahl ----------------------------------------------------------------------------------------
+
+## Häuser und Land einer Rolle, ohne Vieh und Leute: Die laufen nur mit, damit man sie anklicken kann.
+func _marks(role: String) -> Array:
+	return _spots.filter(func(s: Dictionary) -> bool: return s["role"] == role and (s["node"].get_parent() == _fields or _stock.has(s["node"]))).map(func(s: Dictionary) -> Sprite2D: return s["node"])
+
+
+static func _box(s: Sprite2D) -> Rect2:
+	return Rect2(s.position + s.offset * s.scale, s.texture.get_size() * s.scale)
+
+
+## Platz eines Gebäudes auf der Karte in Kartenpunkten. Bei mehreren zählt das erste, bei Land alles zusammen.
+func place_of(role: String) -> Rect2:
+	var nodes: Array = _marks(role)
+	if nodes.is_empty():
+		return Rect2()
+	var out: Rect2 = _box(nodes[0])
+	if nodes[0].get_parent() == _fields:
+		for s: Sprite2D in nodes:
+			out = out.merge(_box(s))
+	return out
+
+
+## Zieht eine helle Linie um das Gewählte. Sie liegt hinter dem Bild, was davor steht, verdeckt sie also.
+func mark(role: String) -> void:
+	_marked = role
+	for n: Node in _outline:
+		if is_instance_valid(n):
+			n.queue_free()
+	_outline.clear()
+	var nodes: Array = _marks(role)
+	if nodes.is_empty():
+		return
+	var line := Sprite2D.new()
+	line.centered = false
+	_outline.append(line)
+	if nodes[0].get_parent() == _fields:
+		var all: Rect2 = place_of(role)
+		var mask := Image.create(int(all.size.x) + 4, int(all.size.y) + 4, false, Image.FORMAT_RGBA8)
+		for s: Sprite2D in nodes:
+			var img: Image = s.texture.get_image()
+			mask.blend_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i(_box(s).position - all.position) + Vector2i(2, 2))
+		line.texture = _line_around(mask)
+		line.position = all.position - Vector2(2, 2)
+		_fields.add_child(line)
+		_fields.move_child(line, 0)
+		return
+	var house: Sprite2D = nodes[0]
+	var art: String = house.get_meta("art")
+	if not _lines.has(art):
+		var img: Image = house.texture.get_image()
+		var mask := Image.create(img.get_width() + 4, img.get_height() + 4, false, Image.FORMAT_RGBA8)
+		mask.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i(2, 2))
+		_lines[art] = _line_around(mask)
+	line.texture = _lines[art]
+	line.offset = house.offset - Vector2(2, 2)
+	line.show_behind_parent = true
+	house.add_child(line)
+
+
+static func _line_around(mask: Image) -> ImageTexture:
+	var size_: Vector2i = mask.get_size()
+	var out := Image.create(size_.x, size_.y, false, Image.FORMAT_RGBA8)
+	for ring: int in [2, 1]:
+		var color := Image.create(size_.x, size_.y, false, Image.FORMAT_RGBA8)
+		color.fill(Color(OUTLINE[2 - ring]))
+		for y: int in range(-ring, ring + 1):
+			for x: int in range(-ring, ring + 1):
+				if absi(x) + absi(y) <= ring:
+					out.blit_rect_mask(color, mask, Rect2i(Vector2i.ZERO, size_), Vector2i(x, y))
+	return ImageTexture.create_from_image(out)
+
+
 # --- Ausschnitt -------------------------------------------------------------------------------------
 
 func _factor() -> float:
@@ -239,7 +298,7 @@ func _factor() -> float:
 
 
 func _middle() -> Vector2:
-	return Vector2((covered.x + size.x - covered.z) / 2, (covered.y + size.y - covered.w) / 2)
+	return size / 2
 
 
 func set_zoom(level: int, around: Vector2 = Vector2.INF) -> void:
@@ -257,10 +316,21 @@ func step_zoom(direction: int, around: Vector2 = Vector2.INF) -> void:
 	set_zoom(zoom * 2 if direction > 0 else zoom / 2, around)
 
 
-## Gleitet zu einem Ort aus map.json (look_at).
-func look_at(place: String) -> void:
-	if (plan["look_at"] as Dictionary).has(place):
-		_goal = Art.vec(plan["look_at"][place])
+func next_zoom() -> void:
+	var levels: Array = plan["zoom"]
+	set_zoom(int(levels[(levels.find(float(zoom)) + 1) % levels.size()]))
+
+
+## Gleitet mit der Bildmitte zu einem Punkt der Karte.
+func glide(to: Vector2) -> void:
+	_goal = to
+
+
+## Sofort dorthin, ohne Fahrt.
+func jump(to: Vector2) -> void:
+	_goal = Vector2.INF
+	center = to
+	_clamp()
 
 
 func pan(by: Vector2) -> void:
@@ -269,9 +339,9 @@ func pan(by: Vector2) -> void:
 	_clamp()
 
 
-## Der freie Teil des Bilds bleibt auf der Karte, solange die Karte groß genug ist.
+## Das Bild bleibt auf der Karte, solange die Karte groß genug ist.
 func _clamp() -> void:
-	var free: Vector2 = Vector2(size.x - covered.x - covered.z, size.y - covered.y - covered.w) * _factor() / zoom
+	var free: Vector2 = size * _factor() / zoom
 	var whole: Vector2 = Art.vec(plan["size"])
 	for axis: int in 2:
 		var half: float = free[axis] / 2
@@ -310,23 +380,6 @@ func _process(delta: float) -> void:
 	var now: int = Time.get_ticks_msec()
 	for m: Array in _moving:
 		m[0].texture = Art.frame(m[1], Art.frame_at(m[1], "idle", now + int(m[2])))
-	if _bubble.visible:
-		_bubble.visible = now < _bubble_until
-		var spot: Vector2 = to_screen(_bubble_at) - Vector2(_bubble.size.x / 2, _bubble.size.y + 36.0 * zoom / f)
-		_bubble.position = spot.clamp(Vector2(covered.x + 6, covered.y + 6), (size - Vector2(covered.z, covered.w) - _bubble.size - Vector2(6, 6)).max(Vector2(covered.x + 6, covered.y + 6)))
-
-
-## Sprechblase über dem Kopf eines Hofs. slot: „home“ oder „farm:n“.
-func say(slot: String, text: String) -> void:
-	_bubble.get_child(0).text = "%s:\n%s" % [tr(_names.get(slot, "")), text]
-	_bubble.reset_size()
-	_bubble_at = Art.vec(plan["figures"][slot])
-	_bubble_until = Time.get_ticks_msec() + BUBBLE_MSEC
-	_bubble.visible = true
-
-
-func hush() -> void:
-	_bubble.visible = false
 
 
 func plaid_shift(at: Vector2) -> Vector2i:
@@ -344,8 +397,9 @@ func _gui_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
 				_dragged = 0.0
-			elif _dragged < 6.0 and not _hover.is_empty():
-				picked.emit(_hover["role"])
+			elif _dragged < 6.0:
+				_point_at(event.position)
+				picked.emit(_hover)
 	elif event is InputEventMouseMotion:
 		if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 			_dragged += event.relative.length()
@@ -368,43 +422,29 @@ func _unhandled_input(event: InputEvent) -> void:
 				_pad_pan.x = value
 			JOY_AXIS_RIGHT_Y:
 				_pad_pan.y = value
-			JOY_AXIS_TRIGGER_RIGHT, JOY_AXIS_TRIGGER_LEFT:
-				_trigger(event.axis, event.axis_value)
 
 
-var _held: Dictionary = {}
-
-
-func _trigger(axis: int, value: float) -> void:
-	if value > 0.6 and not _held.get(axis, false):
-		_held[axis] = true
-		step_zoom(1 if axis == JOY_AXIS_TRIGGER_RIGHT else -1)
-	elif value < 0.3:
-		_held[axis] = false
-
-
-func _point_at(at: Vector2) -> void:
+## Welche auswählbare Rolle an dieser Stelle zu sehen ist. "" = keine.
+func role_at(at: Vector2) -> String:
 	var best: Dictionary = {}
 	for s: Dictionary in _spots:
 		# Bei wenigen Höfen steht manches Haus leer.
-		if not _names.has(s["role"]):
+		if not roles.has(s["role"]):
 			continue
 		var node: Sprite2D = s["node"]
 		if node.is_pixel_opaque(node.to_local(get_global_transform() * at)):
 			# Stehendes liegt über Feldern, weiter vorn über weiter hinten.
 			if best.is_empty() or best["node"].get_parent() == _fields or (node.get_parent() != _fields and node.position.y > best["node"].position.y):
 				best = s
-	if not _hover.is_empty() and is_instance_valid(_hover["node"]):
-		_hover["node"].modulate = Color.WHITE
-	_hover = best
-	_tip.visible = not best.is_empty()
-	if best.is_empty():
-		return
-	best["node"].modulate = Color(1.25, 1.22, 1.1)
-	_tip.get_child(0).text = tr(_names.get(best["role"], ""))
-	_tip.visible = _tip.get_child(0).text != ""
-	_tip.reset_size()
-	_tip.position = (at + Vector2(16, 18)).clamp(Vector2.ZERO, size - _tip.size)
+	return "" if best.is_empty() else best["role"]
+
+
+func _point_at(at: Vector2) -> void:
+	var role: String = role_at(at)
+	if role != _hover:
+		_hover = role
+		if role != "":
+			pointed.emit(role)
 
 
 ## Für die Fehlersuche: Kachel und Baustein unter dem Zeiger.
@@ -419,10 +459,7 @@ func under_pointer() -> Dictionary:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_MOUSE_EXIT and _tip != null:
-		_tip.visible = false
-		if not _hover.is_empty() and is_instance_valid(_hover["node"]):
-			_hover["node"].modulate = Color.WHITE
-		_hover = {}
+	if what == NOTIFICATION_MOUSE_EXIT:
+		_hover = ""
 	elif what == NOTIFICATION_RESIZED and _world != null:
 		_clamp()

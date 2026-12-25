@@ -20,7 +20,7 @@ func _init(main: Control) -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_stylebox_override("panel", Look.box(Color(Look.INK, 0.85), Look.INK, 1, 8))
-	position = Vector2(8, 54)
+	position = Vector2(8, 104)
 	_text = Look.label("", Look.SMALL, Look.PAPER_LIGHT)
 	_text.custom_minimum_size.x = 380
 	add_child(_text)
