@@ -613,7 +613,7 @@ func _trade(move: Dictionary, farm: Dictionary) -> Array:
 	state["market"][move["good"]]["level"] = q["level"]
 	farm["stock"][move["good"]] += int(move["qty"]) if buying else -int(move["qty"])
 	farm["money"] += -int(q["total"]) if buying else int(q["total"])
-	return [_event("GOOD_BOUGHT" if buying else "GOOD_SOLD", {"good": "GOOD_" + str(move["good"]).to_upper(), "n": move["qty"], "money": q["total"]})]
+	return [_event("GOOD_BOUGHT" if buying else "GOOD_SOLD", {"good": "GOOD_" + str(move["good"]).to_upper(), "unit": "UNIT_" + str(move["good"]).to_upper(), "n": move["qty"], "money": q["total"]})]
 
 
 func _look(move: Dictionary, farm: Dictionary) -> Array:

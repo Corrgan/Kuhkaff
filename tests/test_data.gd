@@ -122,6 +122,8 @@ func test_every_text_exists() -> void:
 	for breed: Dictionary in data["breeds"].values():
 		for color: String in breed["colors"]:
 			keys[color] = "breeds"
+	for good: String in data["rules"]["start"]["stock"]:
+		keys["UNIT_" + good.to_upper()] = "goods"
 	for goal: String in Game.GOALS:
 		keys["GOAL_" + goal.to_upper()] = "Ziele"
 	for aspect: String in Cows.ASPECTS:

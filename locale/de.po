@@ -54,6 +54,18 @@ msgstr "Milch"
 msgid "GOOD_CATTLE"
 msgstr "Vieh"
 
+msgid "UNIT_RYE"
+msgstr "Scheffel"
+
+msgid "UNIT_OATS"
+msgstr "Scheffel"
+
+msgid "UNIT_HAY"
+msgstr "Fuder"
+
+msgid "UNIT_MILK"
+msgstr "Kannen"
+
 msgid "CROP_RYE"
 msgstr "Roggen"
 
@@ -262,10 +274,10 @@ msgid "GAME_OVER"
 msgstr "Schluss für diese Generation. Vorn liegt: {farm}."
 
 msgid "GOOD_SOLD"
-msgstr "Verkauft: {n} {good} für {money}."
+msgstr "Verkauft: {n} {unit} {good} für {money}."
 
 msgid "GOOD_BOUGHT"
-msgstr "Gekauft: {n} {good} für {money}."
+msgstr "Gekauft: {n} {unit} {good} für {money}."
 
 msgid "COW_QUICK_SOLD"
 msgstr "{cow} ist verkauft, ohne langes Reden, für {money}."
@@ -334,7 +346,7 @@ msgid "HAGGLE_REFUSED"
 msgstr "{trader} hat genug und packt ein."
 
 msgid "CLOSE_SPOIL"
-msgstr "Verdorben oder von Mäusen geholt: {n} {good}."
+msgstr "Verdorben oder von Mäusen geholt: {n} {unit} {good}."
 
 msgid "CLOSE_CORVEE_SKIPPED"
 msgstr "Der Frondienst wurde vergessen. Der Vogt nicht. Kostet {money}."
@@ -382,7 +394,7 @@ msgid "CLOSE_LIE_FOUND"
 msgstr "{farm} hat {trader} die Kuh {cow} verkauft und etwas vergessen: „{quirk}“. Das Dorf redet."
 
 msgid "CLOSE_EMERGENCY_SALE"
-msgstr "Notverkauf: {n} {good} für {money}."
+msgstr "Notverkauf: {n} {unit} {good} für {money}."
 
 msgid "CLOSE_FAMILY_HELP"
 msgstr "{farm} ist blank. Die Verwandtschaft hilft und erwähnt das ab jetzt bei jeder Feier."

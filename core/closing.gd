@@ -216,7 +216,7 @@ static func _spoil(data: Dictionary, state: Dictionary, i: int, farm: Dictionary
 		var lost: int = int(farm["stock"][good]) * int(data["goods"][good]["spoil_percent"]) / 100
 		if lost > 0:
 			farm["stock"][good] -= lost
-			tell(state, i, "CLOSE_SPOIL", {"good": "GOOD_" + good.to_upper(), "n": lost})
+			tell(state, i, "CLOSE_SPOIL", {"good": "GOOD_" + good.to_upper(), "unit": "UNIT_" + good.to_upper(), "n": lost})
 
 
 static func _corvee(data: Dictionary, state: Dictionary, i: int, farm: Dictionary) -> void:
@@ -413,7 +413,7 @@ static func _insolvency(data: Dictionary, state: Dictionary, i: int, farm: Dicti
 		state["market"][good]["level"] = q["level"]
 		farm["stock"][good] = 0
 		farm["money"] += int(q["total"])
-		tell(state, i, "CLOSE_EMERGENCY_SALE", {"good": "GOOD_" + good.to_upper(), "n": n, "money": q["total"]})
+		tell(state, i, "CLOSE_EMERGENCY_SALE", {"good": "GOOD_" + good.to_upper(), "unit": "UNIT_" + good.to_upper(), "n": n, "money": q["total"]})
 	if int(farm["money"]) >= 0:
 		return
 	farm["bust"] += 1
