@@ -41,9 +41,43 @@ func test_tithe_and_harvest() -> void:
 	same(farm["fields"][2]["crop"], "", "nicht geerntetes Korn ist weg")
 
 
+## Drei Sommer auf Feld 0. crops sagt je Jahr, ob es bestellt ist. Liefert je Jahr [geerntet, Boden danach].
+func _three_years(game: Game, crops: Array) -> Array:
+	var farm: Dictionary = game.state["farms"][0]
+	farm["fields"][0] = Closing.new_field(60)
+	var out: Array = []
+	for year: int in crops.size():
+		for i: int in range(1, (farm["fields"] as Array).size()):
+			farm["fields"][i] = Closing.new_field(60)
+		farm["fields"][0]["crop"] = "rye" if crops[year] else ""
+		farm["fields"][0]["harvested"] = crops[year]
+		farm["money"] = 5000
+		farm["stock"]["rye"] = 100
+		game.state["round"] = year * 4 + Closing.SUMMER
+		game.state["harvest_grade"] = 1
+		Closing.close_round(game.data, game.state)
+		var got: int = 0
+		for e: Dictionary in game.state["report"]:
+			if e["key"] == "CLOSE_HARVEST" and int(e["to"]) == 0:
+				got += int(e["args"]["n"])
+		out.append([got, farm["fields"][0]["soil"]])
+	return out
+
+
+## Regel 4: Jedes dritte Jahr Brache hält den Boden, sonst sinkt der Ertrag von Jahr zu Jahr.
 func test_three_field_keeps_soil() -> void:
-	var f: Dictionary = epoch()["rules"]["field"]
-	ok(int(f["rest_gain"]) >= 2 * int(f["crop_loss"]), "Dreifelderwirtschaft muss den Boden halten")
+	var rotation: Array = [true, true, false, true]
+	var real: Array = _three_years(_quiet_game(), rotation)
+	ok(int(real[2][1]) >= 60, "nach zwei Ernten und einer Brache ist der Boden wieder da: %s" % [real])
+	ok(int(real[3][0]) >= int(real[0][0]), "im vierten Jahr so viel wie im ersten: %s" % [real])
+	var greedy: Array = _three_years(_quiet_game(), [true, true, true, true])
+	for year: int in range(1, 4):
+		ok(int(greedy[year][1]) < int(greedy[year - 1][1]) and int(greedy[year][0]) < int(greedy[year - 1][0]), "ohne Brache jedes Jahr weniger: %s" % [greedy])
+	# Von Hand: 10 Saat, mittleres Jahr das Dreifache, Ertrag bei Boden + 40 Prozent; bestellt -6, Brache +12.
+	var game: Game = _quiet_game()
+	game.data["rules"]["field"].merge({"soil_min": 10, "soil_max": 75, "soil_offset": 40, "rest_gain": 12, "crop_loss": 6}, true)
+	game.data["crops"]["rye"].merge({"seed": 10, "yield_tenths": [20, 30, 40]}, true)
+	same(_three_years(game, rotation), [[30, 54], [28, 48], [0, 60], [30, 54]], "Dreifelderwirtschaft nachgerechnet")
 
 
 func test_rent_at_martini() -> void:
