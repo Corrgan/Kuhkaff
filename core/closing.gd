@@ -5,6 +5,7 @@ const Rng := preload("res://core/rng.gd")
 const Cows := preload("res://core/cows.gd")
 const Market := preload("res://core/market.gd")
 const Trade := preload("res://core/trade.gd")
+const Bailiff := preload("res://core/bailiff.gd")
 
 const SPRING: int = 0
 const SUMMER: int = 1
@@ -38,10 +39,6 @@ static func day_price(data: Dictionary, state: Dictionary) -> int:
 static func hand_wage(data: Dictionary, farm: Dictionary) -> int:
 	var labor: Dictionary = data["rules"]["labor"]
 	return int(labor["hand_wage"]) * (100 + (50 - int(farm["reputation"])) * int(labor["wage_reputation_percent"]) / 50) / 100
-
-
-static func rent(data: Dictionary, farm: Dictionary) -> int:
-	return ((farm["fields"] as Array).size() + (farm["meadows"] as Array).size()) * int(data["rules"]["lord"]["rent_per_plot"])
 
 
 static func corvee_fee(data: Dictionary, state: Dictionary) -> int:
@@ -118,6 +115,8 @@ static func start_round(data: Dictionary, state: Dictionary) -> void:
 		farm["land_bid"] = ""
 		farm["bids"] = []
 		farm["blocked"] = []
+		if s == AUTUMN:
+			Bailiff.new_year(data, farm)
 		farm["corvee"] = "open" if int(data["rules"]["lord"]["corvee_days"][s]) > 0 else "none"
 		for cow: Dictionary in farm["cows"]:
 			cow["cared"] = false
@@ -361,15 +360,24 @@ static func _pay(data: Dictionary, state: Dictionary, i: int, farm: Dictionary, 
 		tell(state, i, "CLOSE_WAGES", {"money": wages})
 	if s != AUTUMN:
 		return
-	var due: int = rent(data, farm)
+	var answer: String = farm["bailiff"] if farm["bailiff"] != "" else Bailiff.HONEST
+	var bill: Dictionary = Bailiff.bill(data, farm, answer, farm["caught"])
+	var due: int = bill["total"]
 	farm["money"] -= due
 	var lord: Dictionary = data["rules"]["lord"]
-	if int(farm["money"]) >= 0:
+	if farm["caught"]:
+		farm["favor"] = maxi(0, int(farm["favor"]) - int(data["rules"]["bailiff"]["favor_caught"]))
+		tell(state, i, "CLOSE_RENT_CAUGHT", {"money": due})
+		tell(state, -1, "NEWS_BAILIFF_CAUGHT", {"farm": farm["name"]})
+	if int(farm["money"]) >= 0 and int(bill["cut"]) > 0:
+		tell(state, i, "CLOSE_RENT_LESS", {"money": due})
+	elif int(farm["money"]) >= 0 and not farm["caught"]:
 		farm["favor"] = mini(100, int(farm["favor"]) + int(lord["favor_paid"]))
 		tell(state, i, "CLOSE_RENT", {"money": due})
-	else:
+	elif int(farm["money"]) < 0:
 		farm["favor"] = maxi(0, int(farm["favor"]) - int(lord["favor_unpaid"]))
-		tell(state, i, "CLOSE_RENT_UNPAID", {"money": due})
+		if not farm["caught"]:
+			tell(state, i, "CLOSE_RENT_UNPAID", {"money": due})
 	farm["hands"] = farm["hands_next"]
 	farm["hands_next"] = 0
 

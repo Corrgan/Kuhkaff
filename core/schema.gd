@@ -3,7 +3,10 @@ extends RefCounted
 ##
 ## Kurzschreibweise: "int:0:100" Ganzzahl in Grenzen, "text", "id" (klein, a-z 0-9 _), "bool",
 ## "pair:0:100" zwei aufsteigende Ganzzahlen, "seasons:0:100" vier Ganzzahlen (Frühling bis Winter),
-## "ints:0:100" beliebig viele, "texts" nicht leere Textliste, {"*": …} freie Schlüssel gleicher Bauart.
+## "ints:0:100" beliebig viele, "texts" nicht leere Textliste, "string" auch leerer Text, {"*": …} freie Schlüssel gleicher Bauart,
+## [Bauplan] Liste gleicher Einträge, auch leer.
+
+const Chance := preload("res://core/chance.gd")
 
 const RULES: Dictionary = {
 	"id": "id",
@@ -34,6 +37,8 @@ const RULES: Dictionary = {
 	"lord": {"tithe_divisor": "int:2:100", "rent_per_plot": "int:0:10000", "corvee_days": "seasons:0:60", "corvee_day_price": "int:0:1000", "corvee_skip_percent": "int:100:1000",
 		"favor_skip": "int:0:100", "favor_corvee": "int:0:100", "favor_paid": "int:0:100", "favor_unpaid": "int:0:100", "favor_land": "int:0:100",
 		"farms_per_plot": "int:1:8", "land_price": "int:0:100000", "land_luck": "int:0:100"},
+	"bailiff": {"min": "int:0:100", "max": "int:0:100", "distrust_fades": "int:0:100", "favor_caught": "int:0:100",
+		"influences": [{"source": "id", "when": "string", "per": "int:1:100", "value": "int:-100:100", "answers": "list"}]},
 	"bankruptcy": {"family_money": "int:0:100000", "reputation": "int:0:100", "emergency_sale_percent": "int:1:100", "seizure_percent": "int:1:100"},
 	"rumour": {"shock_percent": "int:0:90", "true_percent": "int:0:100"},
 	"score": {"stock_percent": "int:0:100", "plot_value": "int:0:100000", "reputation_value": "int:0:10000", "breeder_cows": "int:1:100"},
@@ -51,9 +56,16 @@ const LISTS: Dictionary = {
 	"weather": {"id": "id", "season": "int:0:3", "weight": "int:1:1000", "growth": "int:-3:3", "hay_percent": "int:0:300", "feed_percent": "int:10:300"},
 	"characters": {"id": "id", "looks": "bool", "trust_claims": "int:0:100", "margin": "int:-100:90", "trade_cows": "bool", "flip": "bool", "herd": "int:0:30", "max_buys": "int:0:10",
 		"bid_percent": "int:10:100", "ask_percent": "int:1:400", "floor_percent": "int:1:400", "conceal": "bool", "hold_grain": "int:0:100", "rest_fields": "bool",
-		"hands": "int:0:10", "reserve": "int:0:100000", "land": "id", "profit": "int:0:1000", "risk": "int:0:1000", "cow_love": "int:0:100000", "whim": "int:0:100000",
+		"cheat": "int:0:100", "cheat_from": "int:0:100", "hands": "int:0:10", "reserve": "int:0:100000", "land": "id", "profit": "int:0:1000", "risk": "int:0:1000", "cow_love": "int:0:100000", "whim": "int:0:100000",
 		"omens": {"colors": "list", "rounds_mod": "int:0:40", "weather": "list"}},
+	"answers": {"id": "id", "base": "int:0:100", "cut_percent": "int:0:100", "fine_percent": "int:0:1000", "cost": "int:0:10000", "needs_cow": "bool", "distrust": "int:0:100"},
+	"traits": {"id": "id", "kind": "id", "effects": [{"on": "id", "answers": "list", "value": "int:-100:100"}]},
 }
+## Diese Listen dürfen leer sein.
+const OPTIONAL: Array[String] = ["traits"]
+## Woher ein Einfluss auf eine Chance kommen kann. Skills, Talente und Perks stehen in traits.
+const SOURCES: Array[String] = ["reputation", "distrust", "repeat", "situation"]
+const SITUATIONS: Array[String] = ["harvest_0", "harvest_1", "harvest_2"]
 
 const NAMES: Dictionary = {"cows": "texts", "farms": "texts"}
 const FIXED_GOODS: Array[String] = ["rye", "oats", "hay", "milk", "cattle"]
@@ -67,7 +79,7 @@ static func check(raw: Dictionary) -> Array:
 	_check(raw.get("names"), NAMES, "names", errors)
 	for part: String in LISTS:
 		var list: Variant = raw.get(part)
-		if typeof(list) != TYPE_ARRAY or (list as Array).is_empty():
+		if typeof(list) != TYPE_ARRAY or ((list as Array).is_empty() and not OPTIONAL.has(part)):
 			_err(errors, "DATA_ERR_LIST", part)
 			continue
 		var ids: Dictionary = {}
@@ -107,6 +119,13 @@ static func _check(value: Variant, spec: Variant, path: String, errors: Array) -
 			if not spec.has(key):
 				_err(errors, "DATA_ERR_UNKNOWN", "%s.%s" % [path, key])
 		return
+	if typeof(spec) == TYPE_ARRAY:
+		if typeof(value) != TYPE_ARRAY:
+			_err(errors, "DATA_ERR_LIST", path)
+			return
+		for i: int in (value as Array).size():
+			_check(value[i], spec[0], "%s[%d]" % [path, i], errors)
+		return
 	var parts: PackedStringArray = (spec as String).split(":")
 	var lo: int = int(parts[1]) if parts.size() > 1 else 0
 	var hi: int = int(parts[2]) if parts.size() > 2 else 0
@@ -116,6 +135,9 @@ static func _check(value: Variant, spec: Variant, path: String, errors: Array) -
 		"bool":
 			if typeof(value) != TYPE_BOOL:
 				_err(errors, "DATA_ERR_BOOL", path, {"found": str(value)})
+		"string":
+			if typeof(value) != TYPE_STRING:
+				_err(errors, "DATA_ERR_TEXT", path, {"found": str(value)})
 		"text":
 			if typeof(value) != TYPE_STRING or value == "":
 				_err(errors, "DATA_ERR_TEXT", path, {"found": str(value)})
@@ -179,6 +201,7 @@ static func _check_links(raw: Dictionary, errors: Array) -> void:
 	for id: Variant in raw["rules"]["food"]["goods"] + raw["rules"]["start"]["stock"].keys():
 		if not goods.has(id) or id == "cattle":
 			_err(errors, "DATA_ERR_LINK", "rules.food/start.stock", {"id": id})
+	_check_bailiff(raw, errors)
 	var game: Dictionary = raw["rules"]["game"]
 	if int(game["farms_min"]) > int(game["farms_max"]) or int(game["rounds_min"]) > int(game["rounds"]) or int(game["rounds"]) > int(game["rounds_max"]):
 		_err(errors, "DATA_ERR_PAIR", "rules.game")
@@ -186,12 +209,38 @@ static func _check_links(raw: Dictionary, errors: Array) -> void:
 		_err(errors, "DATA_ERR_PAIR", "rules.start.rye_fields")
 
 
+static func _check_bailiff(raw: Dictionary, errors: Array) -> void:
+	var answers: Array = raw["answers"].map(func(a: Dictionary) -> String: return a["id"])
+	if not raw["answers"].any(func(a: Dictionary) -> bool: return a["id"] == "honest" and int(a["cut_percent"]) == 0 and int(a["cost"]) == 0):
+		_err(errors, "DATA_ERR_NEEDED", "answers", {"id": "honest"})
+	var limits: Dictionary = raw["rules"]["bailiff"]
+	if int(limits["min"]) > int(limits["max"]):
+		_err(errors, "DATA_ERR_PAIR", "rules.bailiff")
+	for i: int in (limits["influences"] as Array).size():
+		var f: Dictionary = limits["influences"][i]
+		if not SOURCES.has(f["source"]) or (not SITUATIONS.has(f["when"]) if f["source"] == "situation" else f["when"] != ""):
+			_err(errors, "DATA_ERR_LINK", "rules.bailiff.influences[%d].source" % i, {"id": "%s %s" % [f["source"], f["when"]]})
+		_check_answers(f["answers"], answers, "rules.bailiff.influences[%d].answers" % i, errors)
+	for i: int in (raw["traits"] as Array).size():
+		if not Chance.KINDS.has(raw["traits"][i]["kind"]):
+			_err(errors, "DATA_ERR_LINK", "traits[%d].kind" % i, {"id": raw["traits"][i]["kind"]})
+		for e: Dictionary in raw["traits"][i]["effects"]:
+			if e["on"] == "bailiff":
+				_check_answers(e["answers"], answers, "traits[%d].effects" % i, errors)
+
+
+static func _check_answers(named: Array, known: Array, path: String, errors: Array) -> void:
+	for id: String in named:
+		if not known.has(id):
+			_err(errors, "DATA_ERR_LINK", path, {"id": id})
+
+
 ## Baut aus geprüften Rohdaten die Form, mit der der Kern rechnet (Zugriff über id).
 static func assemble(raw: Dictionary) -> Dictionary:
 	var out: Dictionary = {"rules": raw["rules"].duplicate(true), "names": raw["names"].duplicate(true), "weather": raw["weather"].duplicate(true), "weather_by_id": {}}
 	for w: Dictionary in out["weather"]:
 		out["weather_by_id"][w["id"]] = w
-	for part: String in ["goods", "crops", "breeds", "quirks", "traders", "characters"]:
+	for part: String in ["goods", "crops", "breeds", "quirks", "traders", "characters", "answers", "traits"]:
 		out[part] = {}
 		for item: Dictionary in raw[part]:
 			out[part][item["id"]] = item.duplicate(true)

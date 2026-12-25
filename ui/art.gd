@@ -3,11 +3,18 @@ extends RefCounted
 ##   files          Einzelbilder        size    Größe eines Bilds      anchor  Fußpunkt im Bild
 ##   scale          ganzzahlige Vergrößerung. Das Spiel zeichnet im Raster 32 × 16, dafür steht hier 1
 ##   moves          Bewegungen: {name: {frames: [Bildnummern], fps}}; ohne Eintrag steht das erste Bild still
+##   columns, count, at, fps, says   Bilderbogen für Filme: Bilder nebeneinander je Zeile, Anzahl, Platz in der Szene, Takt, Sprechtexte
+##   pays           bei welchem Bild des Films welcher Posten den Besitzer wechselt; pays_at Startpunkt der Beträge,
+##                  pays_between linke und rechte Grenze
+##   rise           wie viele Bildpixel ein Betrag mit dieser Münze aufsteigt, Dauer und Glanz stehen in moves.rise
+##   plaid          Karo, das am Bildschirm stehen bleibt: Feldgröße in Bildpixeln, Merkfarben im Bild, Stofffarben;
+##                  lines ist das Überkaro: Abstand, Dicke, Lage, Farben. Je Figur einstellbar
 ##   shadow, shadow_offset   Schattenmaske   swap  Farbtausch {alt: neu}   shirt  Hemdfarbe für Listen
 ## Gelesen werden die rohen Dateien, damit ein ausgetauschtes PNG ohne Editor sofort gilt.
 
 const FOLDER: String = "res://assets/art"
 const TABLE: String = "res://assets/graphics.json"
+const Plaid := preload("res://ui/plaid.gdshader")
 
 static var _table: Dictionary = {}
 static var _textures: Dictionary = {}
@@ -96,6 +103,30 @@ static func swatch(shirt: int, level: int) -> Texture2D:
 				img.set_pixel(x, y, Color("#2b1c30") if x == 0 or y == 0 or x == 29 or y == 29 else woven)
 		_textures[key] = ImageTexture.create_from_image(img)
 	return _textures[key]
+
+
+## Stoff für eine Figur mit Eintrag „plaid“. shift setzt der Aufrufer, wenn sich das Bild am Bildschirm bewegt.
+static func plaid(name: String) -> ShaderMaterial:
+	var cloth: Dictionary = entry(name)["plaid"]
+	var m := ShaderMaterial.new()
+	m.shader = Plaid
+	m.set_shader_parameter("field", int(cloth["field"]))
+	m.set_shader_parameter("mark_light", _rgb(cloth["mark_light"]))
+	m.set_shader_parameter("mark_shade", _rgb(cloth["mark_shade"]))
+	m.set_shader_parameter("light", PackedVector3Array((cloth["light"] as Array).map(_rgb)))
+	m.set_shader_parameter("shade", PackedVector3Array((cloth["shade"] as Array).map(_rgb)))
+	var lines: Dictionary = cloth["lines"]
+	m.set_shader_parameter("line_gap", int(lines["gap"]))
+	m.set_shader_parameter("line_width", int(lines["width"]))
+	m.set_shader_parameter("line_at", Vector2i(vec(lines["at"])))
+	m.set_shader_parameter("line_light", _rgb(lines["light"]))
+	m.set_shader_parameter("line_shade", _rgb(lines["shade"]))
+	return m
+
+
+static func _rgb(html: String) -> Vector3:
+	var c := Color(html)
+	return Vector3(c.r, c.g, c.b)
 
 
 static func font(kind: String) -> FontFile:

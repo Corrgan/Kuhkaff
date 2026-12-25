@@ -2,7 +2,7 @@ extends RefCounted
 ## Prüft beim Laden, ob ein Spielstand die erwartete Form hat. Schützt vor Abstürzen, nicht vor Schummeln.
 
 ## Felder mit wechselndem Inhalt: Hier zählt nur der Typ.
-const FREE: Array[String] = ["report", "ranking", "rumour", "quirks", "sale", "info", "bids", "blocked", "lies", "bust_rounds", "order", "sales", "offers", "farms", "cows", "fields", "meadows"]
+const FREE: Array[String] = ["report", "ranking", "rumour", "quirks", "sale", "info", "bids", "blocked", "lies", "bust_rounds", "order", "sales", "offers", "farms", "cows", "fields", "meadows", "traits"]
 const OFFER: Array[String] = ["trader", "cow", "spans", "told", "ask", "floor", "seen"]
 const SALE: Array[String] = ["price", "floor", "told", "seen"]
 
@@ -16,6 +16,9 @@ static func fits(fresh: Dictionary, loaded: Dictionary) -> bool:
 	for farm: Variant in farms:
 		if not _same(model, farm) or farm["days"] < 0 or (farm["memory"] as Array).size() != farms.size():
 			return false
+		for own: Variant in farm["traits"]:
+			if typeof(own) != TYPE_DICTIONARY or typeof(own.get("id")) != TYPE_STRING or typeof(own.get("level")) != TYPE_INT:
+				return false
 		for part: String in ["fields", "meadows", "cows"]:
 			for item: Variant in farm[part]:
 				if not _same(model[part][0], item):

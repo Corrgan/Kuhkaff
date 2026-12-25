@@ -23,6 +23,8 @@ var _things: Node2D
 var _fields: Node2D
 var _own: Array[Node] = []
 var _moving: Array = []
+## Stoffe, deren Karo am Bildschirm feststeht.
+var _plaids: Array[ShaderMaterial] = []
 var _spots: Array = []
 var _names: Dictionary = {}
 var _hover: Dictionary = {}
@@ -110,6 +112,10 @@ func _place(art: String, at: Vector2, role: String = "") -> Array[Node]:
 		dark.modulate = Color("#2b1c30")
 		_shadows.add_child(dark)
 		made.append(dark)
+	if e.has("plaid"):
+		s.material = Art.plaid(art)
+		s.material.set_meta("at", at)
+		_plaids.append(s.material)
 	if e.has("moves"):
 		_moving.append([s, art, randi() % 4000])
 	if role != "":
@@ -235,6 +241,9 @@ func _process(delta: float) -> void:
 	var f: float = _factor()
 	_world.scale = Vector2.ONE * zoom / f
 	_world.position = ((_middle() - center * _world.scale) * f).round() / f
+	# In ganzen Kartenpixeln, sonst wären die Linien je nach Zoom verschieden dick.
+	for cloth: ShaderMaterial in _plaids:
+		cloth.set_shader_parameter("shift", plaid_shift(cloth.get_meta("at")))
 	var now: int = Time.get_ticks_msec()
 	for m: Array in _moving:
 		m[0].texture = Art.frame(m[1], Art.frame_at(m[1], "idle", now + int(m[2])))
@@ -255,6 +264,10 @@ func say(slot: String, text: String) -> void:
 
 func hush() -> void:
 	_bubble.visible = false
+
+
+func plaid_shift(at: Vector2) -> Vector2i:
+	return Vector2i(((_world.position * _factor() / zoom) + at).floor())
 
 
 # --- Eingaben ---------------------------------------------------------------------------------------

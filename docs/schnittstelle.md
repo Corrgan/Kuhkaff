@@ -98,6 +98,7 @@ Jeder Zug trägt `farm` und `type`. Fehlende oder zusätzliche Felder führen zu
 | `sell_cows` | `cows` (Liste) | sofort an den Viehmarkt; jede drückt den Preis für die nächste |
 | `list_cow` | `cow`, `price`, `floor`, `told` | anderen Höfen anbieten; `told` sind die genannten Macken, der Rest gilt als verschwiegen. Noch einmal ändert das Angebot |
 | `unlist_cow` | `cow` | Angebot zurückziehen |
+| `bailiff` | `answer`: „honest“, „bad_year“, „hide_cow“, „ham“ | Herbst, einmal; gewürfelt wird sofort, gezahlt beim Abschluss. Wer nichts sagt, zahlt ehrlich |
 | `end_turn` | – | nächster Hof; nach dem letzten kommt der Abschluss |
 
 Auf ein Gegengebot folgt `BID_YES` (gekauft), `BID_NO` (genannter Preis gilt weiter) oder `BID_INSULT` (diese Kuh ist für diesen Hof
@@ -113,12 +114,31 @@ in dieser Runde weg). Verkauft ein Hof an einen anderen, erfährt er es im Beric
 | `market` | je Gut `price` in Pfennig, `level` (10000 = üblich), Auf- und Abschlag für diesen Hof |
 | `me` | eigener Hof: Geld, Tage, Lager, Felder, Wiesen, Kühe, Gunst, Ansehen, Zins, Lohn |
 | `me.cows[]` | bekannte Kühe mit allen Werten, `day_price` (zahlt der Markt heute) und `sale` ({} oder `price`, `floor`, `told`); frisch gekaufte (`revealed` = false) nur mit `info`, dem Wissen vom Kauf |
+| `bailiff` | nur im Herbst, sonst {}. Vor der Antwort `choices[]`: `id`, `safe`, `percent` (genau damit wird gewürfelt), `parts` (woraus sich die Chance ergibt), `good`/`bad` = was zu zahlen ist, wenn es klappt oder nicht. Danach `answer`, `caught` und `bill` |
 | `farms[]` | Öffentliches über alle Höfe, auch `shirt` und `shirt_check` (1 = riesige Karos bis 8 = winzige) |
 | `traders[]` | Name, Typ, `attitude` (-1 nachtragend, 0, 1 freundlich) |
 | `offers[]` | alles, was zu haben ist. Vom Markt: `trader` ≥ 0, von einem Hof: `owner` ≥ 0. `ask` = genannter Preis, `spans` = Alter, Milch, Gesundheit und nach dem Hinsehen Gemüt als `from`/`to`, mit `said` = nur laut Verkäufer, `told` = zugegebene, `found` = selbst entdeckte Macken, dazu `looked`, `bid_done`, `blocked` |
 | `ranking` | nach dem Ende: Liste aus `[Punkte, Hof]` |
 
+`bill` ist die Rechnung des Vogts in Pfennig: `rent` (gezahlter Zins), `fine` (Strafe), `cost` (Schinken), `total` als Summe und `cut` als
+Nachlass. Chancen, Misstrauen und die Antwort eines Hofs sehen andere nicht, nur wer erwischt wurde, steht im Dorftratsch.
+
 Der niedrigste Preis (`floor`) steht nur in der Sicht des Hofs, der ihn festgelegt hat. `tests/test_trade.gd` und `tests/test_view.gd` wachen darüber.
+
+## Chancen und Fähigkeiten
+
+`core/chance.gd` rechnet eine Chance aus einem Grundwert und einer Liste von Einflüssen, alles in ganzen Prozentpunkten und zwischen
+Unter- und Obergrenze. Jeder Einfluss hat eine Herkunft: `skill`, `talent`, `perk`, `reputation`, `distrust`, `repeat` oder `situation`.
+Bisher nutzt das nur der Vogt: Grundwerte in `answers.json`, Einflüsse und Grenzen in `rules.json` unter `bailiff`.
+
+Jeder Hof trägt im Spielstand die Liste `traits` aus `{id, level}`, zurzeit immer leer. Was eine Fähigkeit bewirkt, stünde in `traits.json`:
+
+```json
+{"id": "silver_tongue", "kind": "talent", "effects": [{"on": "bailiff", "answers": [], "value": 12}]}
+```
+
+`on` nennt, wofür es gilt, `answers` schränkt auf einzelne Antworten ein (leer = alle), `value` gilt je Stufe und darf negativ sein.
+Der Name einer Fähigkeit ist ihr Textschlüssel `TRAIT_…`.
 
 ## Eine ganze Runde als Beispiel
 
@@ -147,7 +167,7 @@ Ereignisse als Satz, mit `#` Auszüge aus der Sicht.
     Rosa hat sich eingelebt. Jetzt weiß man, was man gekauft hat. Macken: 0.
     25 Kannen Milch gemolken.
     Gegessen: 6 Scheffel Roggen.
-# state_hash = 84c4f7d4a424ade30709e6358cc8d73302cbd98e31780711d81af39d8bf19186
+# state_hash = 726a340f699dadfec15af593f4dfb2f4ddcb6d45b07d8bb8ec37b9804961055a
 ```
 
 ## Eigene Steuerung einhängen
@@ -170,6 +190,11 @@ Beim Laden wird alles gegen `core/schema.gd` geprüft. Skripte, `.tres` und `.pc
 `assets/graphics.json` ordnet jedem Namen seine Dateien in `assets/art/` zu. Größe, Fußpunkt, Vergrößerung und Bewegungen stehen dort
 und nicht im Programm. Wer ein PNG ersetzt, ändert nur diesen Eintrag. Die Felder erklärt der Kopf von `ui/art.gd`.
 `assets/map.json` legt fest, was wo auf der Karte steht; `things` darf beliebig lang werden.
+Filme wie der Besuch des Vogts sind Bilderbögen (`vogt_*`): Bilder nebeneinander, `columns` je Zeile, `count` insgesamt. Dort steht auch,
+wann wer spricht (`says`) und wann welcher Betrag aufsteigt (`pays`).
+Das Karo des Vogts bleibt am Bildschirm stehen. Im Bild steht dafür nur Merkfarbe, das Muster zeichnet `ui/plaid.gdshader` nach dem
+Eintrag `plaid`: Feldgröße, Farben und das Überkaro mit Abstand, Dicke und Lage, alles in Bildpixeln und je Figur einstellbar.
+Einen Betrag mit Münze lässt `ui/amount.gd` aufsteigen: Pfennig, Farbe, Startpunkt. Ausgaben bekommen ein Minus, Einnahmen ein Plus.
 Fehlt der Eintrag `bild_handel`, bleibt der Streifen im Handelsfenster leer, sonst ändert sich nichts.
 Zu jedem PNG gehört eine `.import`-Datei mit `importer="keep"`, damit Godot die Rohdatei ins fertige Spiel legt.
 
@@ -181,5 +206,6 @@ godot --path .                                           # spielen
 godot --headless --path . --script res://tests/run.gd
 godot --headless --path . --script res://tests/ui_play.gd -- --device keys   # ganze Partie nur über Eingaben: mouse, keys, pad
 godot --headless --path . --script res://tools/play.gd -- --seed 7 --farms 4 --story --replay
+godot --headless --path . --script res://tools/bailiff.gd                    # lohnt sich Schummeln beim Vogt?
 godot --headless --path . --script res://tools/batch.gd -- --games 300 --farms 4 --lineup characters --out out/probe
 ```

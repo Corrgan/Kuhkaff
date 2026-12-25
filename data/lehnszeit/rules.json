@@ -41,6 +41,13 @@
     "favor_skip": 10, "favor_corvee": 1, "favor_paid": 3, "favor_unpaid": 12, "favor_land": 15,
     "farms_per_plot": 4, "land_price": 360, "land_luck": 15
   },
+  "bailiff": {"min": 5, "max": 95, "distrust_fades": 10, "favor_caught": 15, "influences": [
+    {"source": "reputation", "when": "", "per": 5, "value": 1, "answers": []},
+    {"source": "distrust", "when": "", "per": 2, "value": -1, "answers": []},
+    {"source": "repeat", "when": "", "per": 1, "value": -15, "answers": []},
+    {"source": "situation", "when": "harvest_0", "per": 1, "value": 25, "answers": ["bad_year"]},
+    {"source": "situation", "when": "harvest_2", "per": 1, "value": -25, "answers": ["bad_year"]}
+  ]},
   "bankruptcy": {"family_money": 480, "reputation": 8, "emergency_sale_percent": 70, "seizure_percent": 60},
   "rumour": {"shock_percent": 20, "true_percent": 70},
   "score": {"stock_percent": 80, "plot_value": 240, "reputation_value": 12, "breeder_cows": 6},

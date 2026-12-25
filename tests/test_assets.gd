@@ -35,12 +35,31 @@ func test_pictures_match_their_table() -> void:
 			if img == null:
 				ok(false, "%s: Bild %s fehlt oder ist kaputt" % [name, file])
 				continue
-			ok(img.get_width() == int(size[0]) and img.get_height() == int(size[1]), "%s: %s ist %s, angegeben ist %s" % [name, file, img.get_size(), size])
+			var want := Vector2i(int(size[0]), int(size[1]))
+			if e.has("columns"):
+				want *= Vector2i(int(e["columns"]), ceili(float(e["count"]) / float(e["columns"])))
+			ok(img.get_size() == want, "%s: %s ist %s, angegeben ist %s" % [name, file, img.get_size(), want])
 			ok(not img.is_invisible(), "%s: %s ist leer" % [name, file])
 		for move: String in e.get("moves", {}):
 			var m: Dictionary = e["moves"][move]
 			ok(_whole(m["fps"], 1, 60) and not (m["frames"] as Array).is_empty(), "%s: Bewegung %s" % [name, move])
 			ok((m["frames"] as Array).all(func(n: Variant) -> bool: return _whole(n, 0, files.size() - 1)), "%s: Bewegung %s nennt Bilder, die es nicht gibt" % [name, move])
+		if e.has("columns"):
+			ok(_whole(e["count"], 1, 1000) and _whole(e["columns"], 1, 64) and _whole(e["fps"], 1, 60) and (e["at"] as Array).size() == 2, name + ": Angaben zum Bilderbogen")
+		for s: Dictionary in e.get("says", []):
+			ok(s["text"] == "ANSWER" or Texts.has_key(s["text"]), "%s: Sprechtext %s fehlt" % [name, s["text"]])
+			ok(_whole(s["from"], 0, s["to"]) and _whole(s["to"], s["from"], int(e["count"]) - 1), "%s: Bilder für %s" % [name, s["text"]])
+		for what: String in e.get("pays", {}):
+			ok(what in ["cost", "rent", "fine"] and _whole(e["pays"][what], 0, int(e["count"]) - 1) and (e["pays_at"] as Array).size() == 2 and (e["pays_between"] as Array).size() == 2, "%s: Betrag %s" % [name, what])
+		if e.has("rise"):
+			ok(_whole(e["rise"], 1, 100) and (e["moves"] as Dictionary).has("rise"), name + ": Aufstieg")
+		if e.has("plaid"):
+			var cloth: Dictionary = e["plaid"]
+			ok(_whole(cloth["field"], 1, 16) and (cloth["light"] as Array).size() == 3 and (cloth["shade"] as Array).size() == 3, name + ": Karo")
+			var lines: Dictionary = cloth["lines"]
+			ok(_whole(lines["gap"], 0, 320) and _whole(lines["width"], 1, 16) and (lines["at"] as Array).size() == 2, name + ": Überkaro")
+			for color: String in [cloth["mark_light"], cloth["mark_shade"], lines["light"], lines["shade"]] + cloth["light"] + cloth["shade"]:
+				ok(Color.html_is_valid(color), "%s: Farbe %s" % [name, color])
 		for color: String in (e.get("swap", {}) as Dictionary).keys() + (e.get("swap", {}) as Dictionary).values() + ([e["shirt"]] if e.has("shirt") else []):
 			ok(Color.html_is_valid(color), "%s: Farbe %s" % [name, color])
 	for file: String in DirAccess.get_files_at(Art.FOLDER):
@@ -118,6 +137,11 @@ func test_texts_of_the_interface() -> void:
 			else:
 				used[key] = true
 				ok(have.has(key), "Text fehlt: %s (%s)" % [key, path.get_file()])
+	# Sprechtexte stehen nicht im Programm, sondern beim Bilderbogen.
+	var table: Dictionary = _json(Art.TABLE)
+	for name: String in table:
+		for s: Dictionary in table[name].get("says", []):
+			used[s["text"]] = true
 	for term: String in Main.TERMS:
 		for part: String in ["HEAD", "TEXT"]:
 			used["HELP_%s_%s" % [term, part]] = true

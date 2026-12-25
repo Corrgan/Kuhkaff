@@ -47,5 +47,15 @@ Hier steht, was die Regeln der Lehnszeit (Fassung 0.1) offen lassen und was der 
 - **Reihenfolge:** Der Anfang rückt jede Runde einen Hof weiter, bei gerader Hofzahl zum Jahreswechsel zwei. Sonst hätte bei vier Höfen
   jeden Herbst derselbe die erste Wahl auf dem Viehmarkt.
 - **Hofwertung:** Vermögen in Pfennig (Geld, Vorräte zu 80 Prozent, Vieh, 20 Groschen je Stück Land) plus 1 Groschen je Punkt Ansehen.
+- **Der Vogt** kommt im Herbst, bevor man die Runde beendet. Gezahlt wird wie bisher beim Abschluss, dann ist auch der Erlös des Herbstes da.
+- **Nachlass und Strafe:** schlechtes Jahr 40, versteckte Kuh 55, Schinken 35 Prozent weniger Zins. Der Schinken kostet immer 4 Groschen.
+  Die Strafe ist anderthalbmal so hoch wie der Nachlass, der durchgehen sollte. Dazu sinkt die Gunst um 15, und das Misstrauen steigt.
+- **Einflüsse auf die Chance:** Ansehen +1 je 5 Punkte über 50 (darunter weniger), Misstrauen −1 je 2 Punkte, dieselbe Masche −15 je Merker,
+  „schlechtes Jahr“ +25 nach schlechter und −25 nach guter Ernte. Unter 5 und über 95 Prozent geht es nie.
+- **Vergessen:** Misstrauen sinkt um 10 im Jahr. Eine Masche setzt zwei Merker, jedes Jahr verschwindet einer.
+- **Laden und neu wählen:** Dieselbe Antwort geht nach dem Laden wieder gleich aus, sonst wäre die Partie nicht nachspielbar. Jede andere
+  Antwort hat ihren eigenen Wurf, aus dem einen lässt sich nichts über die anderen lernen. Vorhersagen lässt sich nichts, wer aber lädt,
+  weiß danach, wie diese eine Antwort ausgeht.
+- **Skills, Talente, Perks** gibt es noch nicht. Die Liste je Hof ist da und leer, die Rechnung liest sie schon.
 - **Bester Züchter:** Wert der sechs besten Tiere in Groschen.
 - **Spielstände** aus fremder Hand: Die Form wird geprüft, damit nichts abstürzt. Ob jemand sein Geld im Editor verdoppelt hat, sieht der Kern nicht.

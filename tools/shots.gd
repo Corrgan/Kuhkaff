@@ -105,6 +105,8 @@ func _go() -> void:
 	await hand.press("slot:1")
 	await shot("speichern")
 
+	await _bailiff()
+
 	await _begin(18, 2, 4, 2)
 	await _until("handover")
 	await shot("geraet-weitergeben")
@@ -120,6 +122,42 @@ func _go() -> void:
 	await shot("endstand")
 	print("%d Bilder in %s %s" % [taken, folder, hand.trouble])
 	quit(0 if hand.trouble == "" else 1)
+
+
+## Der Vogt: Auftritt, Auswahl mit Aufschlüsselung und alle drei Ausgänge, jeweils wenn der Betrag aufsteigt.
+func _bailiff() -> void:
+	for want: String in ["ehrlich", "geschafft", "erwischt"]:
+		await _begin(21, 2, 4)
+		var rules: Dictionary = main.data["rules"]["bailiff"]
+		var kept: Array = [rules["min"], rules["max"]]
+		if want == "ehrlich":
+			main.game.visit_bailiff()
+			await hand.frames(40)
+			await shot("vogt-auftritt")
+		else:
+			main.game.visit_bailiff()
+		await hand.press("bailiff_skip")
+		if want == "ehrlich":
+			main.game.bailiff.buttons[1].grab_focus()
+			await shot("vogt-auswahl")
+			main.game.bailiff.toggle_why()
+			await shot("vogt-aufschluesselung")
+		else:
+			# Nur fürs Bild: Der Ausgang steht fest.
+			rules["min"] = 100 if want == "geschafft" else 0
+			rules["max"] = rules["min"]
+		await hand.press("answer:honest" if want == "ehrlich" else "answer:ham")
+		var due: int = main.game.bailiff._due.size()
+		while main.game.bailiff.phase == "outcome":
+			if main.game.bailiff._due.size() < due:
+				due = main.game.bailiff._due.size()
+				await create_timer(0.55).timeout
+				await shot("vogt-%s-betrag" % want)
+			await process_frame
+		await shot("vogt-%s-ende" % want)
+		await hand.press("bailiff_close")
+		rules["min"] = kept[0]
+		rules["max"] = kept[1]
 
 
 ## Beginnt mitten in einer Partie: Bis dahin spielt eine Regel-KI den eigenen Hof.

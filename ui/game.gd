@@ -14,6 +14,7 @@ const GoodsPage := preload("res://ui/pages/goods.gd")
 const PeoplePage := preload("res://ui/pages/people.gd")
 const NearPage := preload("res://ui/pages/near.gd")
 const TradeWindow := preload("res://ui/trade_window.gd")
+const BailiffWindow := preload("res://ui/bailiff_window.gd")
 
 const TABS: Array[String] = ["fields", "cows", "goods", "people", "market", "near"]
 const PANEL: float = 500.0
@@ -32,6 +33,7 @@ var _before_market: String = "fields"
 var page: Page
 var map: Map
 var trade: TradeWindow
+var bailiff: BailiffWindow
 ## Der eigene Zug läuft, Seiten und Knöpfe sind da.
 var awake: bool = false
 var idle_msec: int = IDLE_MSEC
@@ -68,6 +70,8 @@ func _ready() -> void:
 	_build_feed()
 	trade = TradeWindow.new(self)
 	add_child(trade)
+	bailiff = BailiffWindow.new(self)
+	add_child(bailiff)
 	for s: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/sprueche.json")):
 		if (s["epoche"] as Array).has("alle") or (s["epoche"] as Array).has(data["rules"]["id"]):
 			_sayings.append(s["text"])
@@ -189,7 +193,7 @@ func _process(_delta: float) -> void:
 		return
 	if _dirty:
 		refresh_now()
-	if not trade.visible and not _sayings.is_empty() and Time.get_ticks_msec() - _last_input > idle_msec:
+	if not trade.visible and not bailiff.visible and not _sayings.is_empty() and Time.get_ticks_msec() - _last_input > idle_msec:
 		_last_input = Time.get_ticks_msec()
 		chatter()
 
@@ -197,6 +201,7 @@ func _process(_delta: float) -> void:
 ## Ein Mensch setzt sich ans Gerät. Erst ab jetzt darf seine Sicht aufs Bild.
 func take_seat(who: int) -> void:
 	viewer = who
+	bailiff.close()
 	sub = []
 	page.amounts.clear()
 	_want_focus = true
@@ -243,6 +248,13 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if focus_behavior_recursive == Control.FOCUS_BEHAVIOR_DISABLED or not awake:
+		return
+	if bailiff.visible:
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			bailiff.step_back()
+		elif (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_I) or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_X):
+			bailiff.toggle_why()
 		return
 	var number: int = -1
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -373,7 +385,28 @@ func _on_end() -> void:
 		_refresh_end()
 		_show_hint(_end)
 		return
+	if bailiff_waits():
+		visit_bailiff()
+		return
 	act({"type": "end_turn"})
+
+
+## Zu Martini lässt der Vogt keinen gehen, ohne dass er ihm geantwortet hat.
+func bailiff_waits() -> bool:
+	var b: Dictionary = _view["bailiff"]
+	return not b.is_empty() and b["answer"] == ""
+
+
+func visit_bailiff() -> void:
+	bailiff.open(_view)
+
+
+## Zurück auf den Hof. Gewarnt wurde schon, der nächste Druck auf „Runde beenden“ gilt.
+func leave_bailiff() -> void:
+	bailiff.close()
+	_sure = true
+	_want_focus = true
+	refresh()
 
 
 func _open_work() -> Array:
@@ -403,6 +436,8 @@ func refresh() -> void:
 func refresh_now() -> void:
 	_dirty = false
 	_view = play.view(viewer)
+	if bailiff.visible:
+		return
 	if trade.visible:
 		_refresh_top()
 		trade.show_view(_view, focus_behavior_recursive != Control.FOCUS_BEHAVIOR_DISABLED)
@@ -515,6 +550,8 @@ func number(key: String) -> int:
 
 
 func every_button() -> Array[Button]:
+	if bailiff.visible:
+		return bailiff.buttons.duplicate()
 	var out: Array[Button] = trade.every_button() if trade.visible else _tab_buttons + page.buttons + ([_end] as Array[Button])
 	for c: Node in _bar.get_children():
 		if c is Button:

@@ -272,8 +272,8 @@ func _cell(side: int, cow: Dictionary, column: String) -> String:
 		"state":
 			return Texts.say("UI_STATE_NEW" if not cow["revealed"] else "UI_STATE_LISTED" if not (cow["sale"] as Dictionary).is_empty() else "UI_STATE_CALF" if not cow["adult"] else "UI_STATE_HOME")
 	if side == BUY:
-		return Texts.say("UI_STATE_GONE") if cow["blocked"] else Texts.money(cow["ask"])
-	return Texts.money(cow["day_price"]) if cow.has("day_price") else "?"
+		return Texts.say("UI_STATE_GONE") if cow["blocked"] else Texts.money(cow["ask"], "SHORT")
+	return Texts.money(cow["day_price"], "SHORT") if cow.has("day_price") else "?"
 
 
 func _fill_heads(side: int) -> void:

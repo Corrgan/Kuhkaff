@@ -10,8 +10,9 @@ const Closing := preload("res://core/closing.gd")
 const View := preload("res://core/view.gd")
 const StateCheck := preload("res://core/state_check.gd")
 const Trade := preload("res://core/trade.gd")
+const Bailiff := preload("res://core/bailiff.gd")
 
-const FORMAT: int = 3
+const FORMAT: int = 4
 const GOALS: Array[String] = ["estate", "richest", "breeder", "race"]
 
 ## Form jedes Zugs. „farm“ und „type“ kommen immer dazu, unbekannte Felder werden abgelehnt.
@@ -33,6 +34,7 @@ const MOVES: Dictionary = {
 	"sell_cows": {"cows": TYPE_ARRAY},
 	"list_cow": {"cow": TYPE_INT, "price": TYPE_INT, "floor": TYPE_INT, "told": TYPE_ARRAY},
 	"unlist_cow": {"cow": TYPE_INT},
+	"bailiff": {"answer": TYPE_STRING},
 	"end_turn": {},
 }
 const COW_TRADE: Array[String] = ["buy_cows", "bid_cow", "look", "sell_cows", "list_cow", "unlist_cow"]
@@ -111,8 +113,11 @@ func _new_farm(f: Dictionary, count: int) -> Dictionary:
 		"people": start["people"], "hands": 0, "hands_next": 0, "days": 0, "stock": start["stock"].duplicate(), "manure": start["manure"],
 		"fields": [], "meadows": [], "cows": [], "reputation": start["reputation"], "favor": start["favor"], "bust": 0, "bust_rounds": [],
 		"corvee": "none", "land_bid": "", "laborers": 0, "bids": [], "blocked": [], "lies": [], "memory": [],
-		"stats": {"bought": 0, "spent": 0, "sold": 0, "earned": 0, "looks": 0, "near_bought": 0, "near_spent": 0, "near_sold": 0, "near_earned": 0},
+		"traits": [], "bailiff": "", "caught": false, "distrust": 0, "tricks": {},
+		"stats": {"bought": 0, "spent": 0, "sold": 0, "earned": 0, "looks": 0, "near_bought": 0, "near_spent": 0, "near_sold": 0, "near_earned": 0, "tricks": 0, "caught": 0},
 	}
+	for id: String in data["answers"]:
+		farm["tricks"][id] = 0
 	farm["memory"].resize(count)
 	farm["memory"].fill(0)
 	for i: int in int(start["fields"]):
@@ -197,6 +202,8 @@ func legal_moves(farm_id: int) -> Array:
 func _farm_candidates(farm: Dictionary, farm_id: int, out: Array) -> Array:
 	var tries: Array = [{"type": "end_turn"}, {"type": "hire_hand"}, {"type": "hire_laborer"},
 		{"type": "corvee", "mode": "work"}, {"type": "corvee", "mode": "pay"}, {"type": "ask_land", "kind": "field"}, {"type": "ask_land", "kind": "meadow"}]
+	for id: String in data["answers"]:
+		tries.append({"type": "bailiff", "answer": id})
 	for i: int in (farm["fields"] as Array).size():
 		for crop: String in data["crops"]:
 			tries.append({"type": "sow", "field": i, "crop": crop})
@@ -293,6 +300,8 @@ func check(move: Variant) -> String:
 			return _check_hire(type, farm)
 		"ask_land":
 			return _check_land(move, farm)
+		"bailiff":
+			return Bailiff.check(data, state, move, _season())
 	return ""
 
 
@@ -451,6 +460,8 @@ func _execute(move: Dictionary) -> Array:
 			state["laborers_hired"] += 1
 		"ask_land":
 			farm["land_bid"] = move["kind"]
+		"bailiff":
+			return Bailiff.execute(data, state, move)
 		"end_turn":
 			_end_turn()
 	return []

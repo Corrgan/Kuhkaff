@@ -17,7 +17,7 @@ const Words := preload("res://ui/words.gd")
 const EPOCH: String = "res://data/lehnszeit"
 const NAME_MAX: int = 22
 const SEED_MAX: int = 999999
-const TERMS: Array[String] = ["START", "KEYS", "TURN", "DAYS", "SEASONS", "TITHE", "CORVEE", "RENT", "FAVOR", "REPUTATION", "SCHEFFEL", "FUDER", "KANNE", "MONEY", "PRICES", "SOIL", "MANURE", "HAY",
+const TERMS: Array[String] = ["START", "KEYS", "TURN", "DAYS", "SEASONS", "TITHE", "CORVEE", "RENT", "BAILIFF", "FAVOR", "REPUTATION", "SCHEFFEL", "FUDER", "KANNE", "MONEY", "PRICES", "SOIL", "MANURE", "HAY",
 	"LABOR", "MARKET", "LOOK", "BID", "SELL", "QUIRK", "LIE", "SETTLE", "SHIRT", "BUST", "SCORE"]
 const TAB_TERM: Dictionary = {"fields": "SOIL", "cows": "HAY", "goods": "PRICES", "people": "CORVEE", "market": "MARKET", "near": "SHIRT"}
 

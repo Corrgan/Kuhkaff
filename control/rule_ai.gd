@@ -13,7 +13,7 @@ const SPRING: int = 0
 const SUMMER: int = 1
 const AUTUMN: int = 2
 const WINTER: int = 3
-const STAGES: Array[String] = ["corvee", "care", "summer", "sow", "goods", "sell_cows", "buy_cows", "care", "hay", "hands", "land", "manure", "end"]
+const STAGES: Array[String] = ["corvee", "care", "summer", "sow", "goods", "sell_cows", "buy_cows", "care", "hay", "hands", "land", "manure", "bailiff", "end"]
 
 var data: Dictionary
 var character: Dictionary
@@ -534,6 +534,22 @@ func _plans_manure(view: Dictionary) -> Array:
 			loads -= 1
 			days -= _work("manure")
 	return [] if moves.is_empty() else [_plan("manure", moves)]
+
+
+## Was der Vogt zu hören bekommt. Ob einer schummelt, ist Charaktersache; die Chance nennt die Sicht.
+func _plans_bailiff(view: Dictionary) -> Array:
+	var b: Dictionary = view["bailiff"]
+	if b.is_empty() or b["answer"] != "":
+		return []
+	var honest: Array = []
+	var tricks: Array = []
+	for c: Dictionary in b["choices"]:
+		var plan: Dictionary = _plan("bailiff", [_move(view, "bailiff", {"answer": c["id"]})], -(int(c["good"]) * int(c["percent"]) + int(c["bad"]) * (100 - int(c["percent"]))) / 100)
+		if c["safe"]:
+			honest.append(plan)
+		elif int(c["percent"]) >= int(character["cheat_from"]) and (c["id"] != "hide_cow" or not (view["me"]["cows"] as Array).is_empty()):
+			tricks.append(plan)
+	return tricks if not tricks.is_empty() and Rng.chance(_rng, character["cheat"]) else honest
 
 
 func _plans_end(view: Dictionary) -> Array:

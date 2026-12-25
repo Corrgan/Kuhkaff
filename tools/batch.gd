@@ -2,7 +2,7 @@ extends SceneTree
 ## Viele Probepartien ohne Grafik. Schreibt je Hof eine CSV-Zeile und eine kurze Auswertung.
 ## Aufruf: godot --headless --path . --script res://tools/batch.gd -- --games 300 --farms 4 --lineup characters --out out/probe
 ## --lineup characters: die vier Charaktere reihum auf allen Plätzen
-## --lineup strategies: reiner Ackerbau, Sorgfalt und Blindkauf aus tools/strategies.json, Rest Charaktere
+## --lineup strategies: reiner Ackerbau, Ackerbau mit Ausreden für den Vogt, Sorgfalt und Blindkauf aus tools/strategies.json, Rest Charaktere
 ## --set rules.lord.rent_per_plot=30,goods.rye.base=20 ändert Datenwerte nur für diesen Lauf
 
 const Args := preload("res://tools/args.gd")

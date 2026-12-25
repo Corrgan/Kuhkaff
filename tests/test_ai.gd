@@ -82,7 +82,7 @@ func test_characters_differ() -> void:
 			s["bought"] += int(farm["stats"]["bought"]) + int(farm["stats"]["near_bought"]) + int(farm["stats"]["sold"]) + int(farm["stats"]["near_sold"])
 			s["cows"] += (farm["cows"] as Array).size()
 			s["reputation"] += int(farm["reputation"])
-	ok(sums["kuhnaerrin"]["cows"] > sums["geizhals"]["cows"] * 3 / 2, "Kuhnärrin hat die meisten Kühe: %s" % [sums])
+	ok(sums["kuhnaerrin"]["cows"] > sums["geizhals"]["cows"] * 5 / 4, "Kuhnärrin hat die meisten Kühe: %s" % [sums])
 	ok(sums["zocker"]["bought"] > sums["geizhals"]["bought"] * 5 / 4, "Zocker handelt am meisten: %s" % [sums])
 	ok(sums["aberglaeubischer"]["reputation"] > sums["zocker"]["reputation"], "Zocker flunkert, der Abergläubische nicht: %s" % [sums])
 

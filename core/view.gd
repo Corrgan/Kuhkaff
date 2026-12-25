@@ -6,6 +6,7 @@ const Cows := preload("res://core/cows.gd")
 const Market := preload("res://core/market.gd")
 const Closing := preload("res://core/closing.gd")
 const Trade := preload("res://core/trade.gd")
+const Bailiff := preload("res://core/bailiff.gd")
 
 
 static func build(data: Dictionary, state: Dictionary, farm_id: int) -> Dictionary:
@@ -32,6 +33,7 @@ static func build(data: Dictionary, state: Dictionary, farm_id: int) -> Dictiona
 		"farms": _public_farms(data, state, farm_id),
 		"traders": _traders(state, farm_id),
 		"offers": Trade.view(data, state, farm_id),
+		"bailiff": Bailiff.view(data, state, farm_id, Closing.season(state)),
 		"ranking": state["ranking"].duplicate(true),
 	}
 
@@ -61,7 +63,7 @@ static func _me(data: Dictionary, state: Dictionary, farm: Dictionary) -> Dictio
 	out["fields"] = farm["fields"].duplicate(true)
 	out["meadows"] = farm["meadows"].duplicate(true)
 	out["hand_wage"] = Closing.hand_wage(data, farm)
-	out["rent"] = Closing.rent(data, farm)
+	out["rent"] = Bailiff.rent(data, farm)
 	out["corvee_fee"] = Closing.corvee_fee(data, state)
 	out["cows"] = []
 	for cow: Dictionary in farm["cows"]:

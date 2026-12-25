@@ -88,6 +88,14 @@ static func event(e: Dictionary) -> String:
 	return Texts.say(e["key"], e["args"])
 
 
+## Ein Posten einer Chance, etwa „Ansehen“.
+static func influence(p: Dictionary) -> String:
+	var source: String = str(p["source"]).to_upper()
+	if source in ["SKILL", "TALENT", "PERK"]:
+		return Texts.say("INFLUENCE_TRAIT", {"kind": "TRAIT_KIND_" + source, "name": "TRAIT_" + str(p["id"]).to_upper()})
+	return Texts.say("INFLUENCE_" + source + ("" if p["id"] == "" else "_" + str(p["id"]).to_upper()))
+
+
 static func rumour(r: Dictionary) -> String:
 	return Texts.say("RUMOUR_UP" if r["up"] else "RUMOUR_DOWN", {"good": good(r["good"])})
 

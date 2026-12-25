@@ -221,6 +221,13 @@ func _pick(side: int, cows: Array) -> void:
 		await press("tick%d:%d" % [side, id])
 
 
+## Wer die Runde beenden will, steht im Herbst vor dem Vogt.
+func _to_bailiff() -> void:
+	for i: int in 2:
+		if not main.game.bailiff.visible:
+			await press("end_turn")
+
+
 func perform(m: Dictionary) -> bool:
 	var page: Control = main.game.page
 	await to_tab(TAB_OF[m["type"]] if TAB_OF.has(m["type"]) else main.game.tab if main.game.tab != "market" else "fields")
@@ -265,6 +272,12 @@ func perform(m: Dictionary) -> bool:
 		"unlist_cow":
 			await _pick(1, [m["cow"]])
 			await press("unlist")
+		"bailiff":
+			await _to_bailiff()
+			await press("bailiff_skip")
+			await press("answer:" + m["answer"])
+			await press("bailiff_skip")
+			await press("bailiff_close")
 		"end_turn":
 			await press("end_turn")
 			if main.game._sure:

@@ -23,7 +23,7 @@ run() { # run <Name> <Godot-Argumente …>
 }
 
 clean() { # Rückgabewert 0 und keine Fehlermeldung von Godot
-	[ "$(cat "$logs/$1.code")" = 0 ] && ! grep -qE "^(SCRIPT )?ERROR|^WARNING|Parse Error" "$logs/$1"
+	[ "$(cat "$logs/$1.code")" = 0 ] && ! grep -qE "^(SCRIPT |SHADER )?ERROR|^WARNING|Parse Error" "$logs/$1"
 }
 
 # --- Git: Geprüft und eingetragen wird dasselbe, und nichts Fremdes ist dabei
@@ -78,10 +78,21 @@ say $? "Spiel startet ohne Fehlermeldung"
 grep -q "^BESTANDEN" "$logs/bedienung" && clean bedienung
 say $? "Drei Runden nur über die Tastatur, gleiche Züge wie ohne Oberfläche"
 
+# Shader übersetzt Godot nur, wenn es ein Bild gibt.
+if command -v xvfb-run > /dev/null; then
+	timeout 300 xvfb-run -a -s "-screen 0 1280x720x24" "$godot" --path . --audio-driver Dummy --resolution 1280x720 --script res://tests/ui_plaid.gd > "$logs/karo" 2>&1
+	grep -q "^BESTANDEN" "$logs/karo" && ! grep -qE "^(SCRIPT |SHADER )?ERROR" "$logs/karo"
+	bad=$?
+	say $bad "Karo des Vogts bei jeder Vergrößerung gleich groß, Shader laufen"
+	[ $bad -eq 0 ] || grep -E "ERROR|falsche" -A1 "$logs/karo" | head -12
+else
+	echo "--      Karo und Shader nicht geprüft, dafür fehlt xvfb-run"
+fi
+
 if [ $failed -ne 0 ]; then
 	echo
 	for name in "${names[@]}"; do
-		clean "$name" || grep -HE "^(SCRIPT )?ERROR|^WARNING|^FEHLER|^        |FEHLGESCHLAGEN|Parse Error|^Züge gleich" "$logs/$name" | head -12
+		clean "$name" || grep -HE "^(SCRIPT |SHADER )?ERROR|^WARNING|^FEHLER|^        |FEHLGESCHLAGEN|Parse Error|^Züge gleich" "$logs/$name" | head -12
 	done
 	echo "NICHT EINTRAGEN: Es gibt Fehler."
 	exit 1

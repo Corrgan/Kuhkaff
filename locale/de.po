@@ -15,6 +15,9 @@ msgstr "{g} Groschen"
 msgid "MONEY_BOTH"
 msgstr "{g} Groschen {p}"
 
+msgid "MONEY_SHORT"
+msgstr "{g} Gr {p}"
+
 msgid "MONEY_PFENNIG"
 msgstr "{p} Pfennig"
 
@@ -570,6 +573,81 @@ msgstr "Gegessen: {n} {unit} {good}."
 msgid "CLOSE_FED"
 msgstr "Das Vieh hat {n} Fuder Heu gefressen."
 
+msgid "REASON_NO_SUCH_ANSWER"
+msgstr "So eine Antwort kennt der Vogt nicht."
+
+msgid "REASON_NO_COW_TO_HIDE"
+msgstr "Du hast keine Kuh, die du verstecken könntest."
+
+msgid "ANSWER_HONEST"
+msgstr "Hier. Abgezählt."
+
+msgid "ANSWER_BAD_YEAR"
+msgstr "Schlechtes Jahr, Herr Vogt."
+
+msgid "ANSWER_HIDE_COW"
+msgstr "Welche Kuh?"
+
+msgid "ANSWER_HAM"
+msgstr "Erst mal ’n Schinken?"
+
+msgid "BAILIFF_HONEST"
+msgstr "Der Vogt zählt nach. Stimmt. Beim Abschluss gehen {money} weg."
+
+msgid "BAILIFF_FOOLED"
+msgstr "„{answer}“ Der Vogt nickt. Es bleibt bei {money}, fällig beim Abschluss."
+
+msgid "BAILIFF_CAUGHT"
+msgstr "„{answer}“ Der Vogt guckt nur. Macht mit Strafe {money}, fällig beim Abschluss. Eine Kerbe gibt es gratis dazu."
+
+msgid "CLOSE_RENT_LESS"
+msgstr "Martini. Der Vogt war mit {money} zufrieden. Mehr muss keiner wissen."
+
+msgid "CLOSE_RENT_CAUGHT"
+msgstr "Martini. Zins und Strafe: {money}. Nächstes Jahr guckt er genauer hin."
+
+msgid "NEWS_BAILIFF_CAUGHT"
+msgstr "{farm} wollte den Vogt für dumm verkaufen. Der Vogt war dagegen."
+
+msgid "INFLUENCE_BASE"
+msgstr "Grundwert"
+
+msgid "INFLUENCE_REPUTATION"
+msgstr "Ansehen"
+
+msgid "INFLUENCE_DISTRUST"
+msgstr "Misstrauen des Vogts"
+
+msgid "INFLUENCE_REPEAT"
+msgstr "Die Masche kennt er schon"
+
+msgid "INFLUENCE_SITUATION_HARVEST_0"
+msgstr "Die Ernte war wirklich schlecht"
+
+msgid "INFLUENCE_SITUATION_HARVEST_1"
+msgstr "Die Ernte war mittel"
+
+msgid "INFLUENCE_SITUATION_HARVEST_2"
+msgstr "Die Ernte war gut, und er weiß es"
+
+msgid "INFLUENCE_LIMIT"
+msgstr "Mehr oder weniger geht nicht"
+
+msgid "INFLUENCE_TRAIT"
+msgstr "{kind} {name}"
+
+msgid "TRAIT_KIND_SKILL"
+msgstr "Können:"
+
+msgid "TRAIT_KIND_TALENT"
+msgstr "Talent:"
+
+msgid "TRAIT_KIND_PERK"
+msgstr "Vorteil:"
+
+msgid "BAILIFF_TOOL_HEAD"
+msgstr "{n} Höfe, je {years} Herbste, 10 Stück Land. Gewinn gegenüber Ehrlichkeit über die ganze Zeit:"
+
 # Bedienung
 msgid "REASON_SAVE_FAILED"
 msgstr "Speichern hat nicht geklappt. Ist die Platte voll?"
@@ -928,6 +1006,63 @@ msgstr "Lehnsherr (Gunst {favor})"
 msgid "UI_LORD_RENT"
 msgstr "Grundzins im Herbst: {money}."
 
+msgid "UI_LORD_WAITS"
+msgstr "Der Vogt steht schon auf dem Hof. Sag ihm was, bevor du die Runde beendest."
+
+msgid "UI_LORD_DONE"
+msgstr "Der Vogt war da. Beim Abschluss gehen {money} weg."
+
+msgid "UI_BAILIFF_GO"
+msgstr "Zum Vogt"
+
+msgid "UI_BAILIFF_GO_HINT"
+msgstr "Einmal im Jahr fragt er, einmal antwortest du."
+
+msgid "UI_BAILIFF_ASKS"
+msgstr "Martini. Der Grundzins macht {rent}. Im Haus sind {money}.\nWarum so viel Prozent? Maus drüber halten, I drücken oder X am Controller."
+
+msgid "UI_BAILIFF_SKIP"
+msgstr "Überspringen"
+
+msgid "UI_BAILIFF_SAFE"
+msgstr "sicher"
+
+msgid "UI_BAILIFF_PAYS"
+msgstr "kostet {money}"
+
+msgid "UI_BAILIFF_ODDS"
+msgstr "klappt: {good}   sonst: {bad}"
+
+msgid "UI_BAILIFF_WHY"
+msgstr "{answer}"
+
+msgid "UI_BAILIFF_WHY_SAFE"
+msgstr "Da gibt es nichts zu würfeln. Er freut sich sogar ein wenig."
+
+msgid "UI_BAILIFF_SUM"
+msgstr "Macht {n} %"
+
+msgid "UI_AMOUNT_BOTH"
+msgstr "{g} Gr {p} Pf"
+
+msgid "UI_AMOUNT_PFENNIG"
+msgstr "{p} Pf"
+
+msgid "UI_SAY_MARTINI"
+msgstr "Martini.\nDer Zins."
+
+msgid "UI_SAY_NA_DENN"
+msgstr "Na denn."
+
+msgid "UI_SAY_SOSO"
+msgstr "Soso."
+
+msgid "UI_SAY_TROUBLE"
+msgstr "Der Zins. Und was\nfür die Mühe."
+
+msgid "UI_SAY_MOO"
+msgstr "Muh."
+
 msgid "UI_LORD_LAND"
 msgstr "Im Winter vergibt er Land. Wer in Gunst steht, bekommt es."
 
@@ -1151,7 +1286,13 @@ msgid "HELP_RENT_HEAD"
 msgstr "Grundzins und Martini"
 
 msgid "HELP_RENT_TEXT"
-msgstr "Im Herbst, zu Martini, wird der Zins fällig: 7½ Groschen für jedes Feld und jede Wiese. Wer nicht zahlen kann, verliert Gunst und rutscht Richtung Pleite."
+msgstr "Im Herbst, zu Martini, wird der Zins fällig: 7½ Groschen für jedes Feld und jede Wiese. Der Vogt holt ihn ab und will von jedem Hof eine Antwort. Wer nicht zahlen kann, verliert Gunst und rutscht Richtung Pleite."
+
+msgid "HELP_BAILIFF_HEAD"
+msgstr "Der Vogt"
+
+msgid "HELP_BAILIFF_TEXT"
+msgstr "Jeden Herbst steht er da und hält die Hand auf. Ehrlich zahlen ist sicher und hebt die Gunst. Ausreden senken den Zins, wenn er sie glaubt. Die Prozente sagen, wie oft das gut geht.\n\nGutes Ansehen hilft. Dieselbe Ausrede zieht im nächsten Jahr schlechter. Ein schlechtes Jahr glaubt er eher, wenn es eins war.\n\nWer auffliegt, zahlt nach und Strafe dazu, verliert Gunst, und der Vogt bleibt ein paar Jahre misstrauisch. Das Dorf erfährt es auch."
 
 msgid "HELP_FAVOR_HEAD"
 msgstr "Gunst"
@@ -1439,7 +1580,7 @@ msgid "UI_LIST_GO_HINT"
 msgstr "Bleibt stehen, bis jemand kauft oder du es dir anders überlegst."
 
 msgid "HELP_KEYS_TEXT"
-msgstr "Maus: Knöpfe klicken, Karte ziehen, Mausrad für den Zoom. Häuser auf der Karte öffnen ihre Seite.\n\nTastatur: Pfeiltasten wählen, Eingabe drückt, Escape geht zurück oder ins Menü. 1 bis 6 oder Q und E wechseln die Seite. K kauft auf dem Viehmarkt. WASD schiebt die Karte, Plus und Minus zoomen. F1 Hilfe, F11 Vollbild.\n\nController: Steuerkreuz oder linker Stick wählt, A drückt, B geht zurück, X kauft auf dem Viehmarkt. Schultertasten wechseln die Seite, rechter Stick schiebt die Karte, die Trigger zoomen. Y Hilfe, Start Menü."
+msgstr "Maus: Knöpfe klicken, Karte ziehen, Mausrad für den Zoom. Häuser auf der Karte öffnen ihre Seite.\n\nTastatur: Pfeiltasten wählen, Eingabe drückt, Escape geht zurück oder ins Menü. 1 bis 6 oder Q und E wechseln die Seite. K kauft auf dem Viehmarkt, I erklärt beim Vogt die Prozente. WASD schiebt die Karte, Plus und Minus zoomen. F1 Hilfe, F11 Vollbild.\n\nController: Steuerkreuz oder linker Stick wählt, A drückt, B geht zurück, X kauft auf dem Viehmarkt und erklärt beim Vogt die Prozente. Schultertasten wechseln die Seite, rechter Stick schiebt die Karte, die Trigger zoomen. Y Hilfe, Start Menü."
 
 msgid "HELP_SEASONS_TEXT"
 msgstr "Frühling: Hafer säen, die meisten Kälber.\nSommer: ernten, mähen, Frondienst.\nHerbst: Roggen säen, großer Viehmarkt, Frondienst, Grundzins, Knechte einstellen.\nWinter: Vieh frisst Heu, der Lehnsherr vergibt Land."

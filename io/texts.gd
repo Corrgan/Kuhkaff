@@ -36,11 +36,12 @@ static func reason(key: String) -> String:
 	return say("REASON_" + key.to_upper())
 
 
-static func money(pfennig: int) -> String:
+## width „SHORT“ für enge Spalten: „88 Gr 10“.
+static func money(pfennig: int, width: String = "BOTH") -> String:
 	var sign_: String = "-" if pfennig < 0 else ""
 	var p: int = absi(pfennig)
 	if p < 12 and p > 0:
 		return sign_ + say("MONEY_PFENNIG", {"p": p})
 	if p % 12 == 0:
-		return sign_ + say("MONEY_GROSCHEN", {"g": p / 12})
-	return sign_ + say("MONEY_BOTH", {"g": p / 12, "p": p % 12})
+		return sign_ + say("MONEY_GROSCHEN" if width == "BOTH" else "UI_STEP_GROSCHEN", {"g": p / 12, "n": p / 12})
+	return sign_ + say("MONEY_" + width, {"g": p / 12, "p": p % 12})
