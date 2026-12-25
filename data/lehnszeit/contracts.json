@@ -1,0 +1,7 @@
+[
+  {"id": "rye", "good": "rye", "weight": [10, 15, 30, 20], "qty": [8, 20], "due": [0, 2], "max_years": [0, 0]},
+  {"id": "oats", "good": "oats", "weight": [10, 15, 25, 20], "qty": [8, 20], "due": [0, 2], "max_years": [0, 0]},
+  {"id": "hay", "good": "hay", "weight": [0, 10, 25, 25], "qty": [3, 8], "due": [0, 1], "max_years": [0, 0]},
+  {"id": "milk", "good": "milk", "weight": [30, 30, 25, 20], "qty": [10, 30], "due": [0, 0], "max_years": [0, 0]},
+  {"id": "cow", "good": "cattle", "weight": [6, 4, 12, 6], "qty": [1, 1], "due": [1, 2], "max_years": [4, 7]}
+]

@@ -1746,3 +1746,201 @@ msgstr "Flunkern"
 
 msgid "HELP_LIE_TEXT"
 msgstr "Beim Verkauf an Nachbarn darfst du Macken verschweigen. Gemerkt wird es immer, spätestens beim Abschluss, und nachgetragen auch. Erzählt der Käufer es herum, kostet es 7 Ansehen."
+
+msgid "TOOL_DUNG_FORK"
+msgstr "Mistforke"
+
+msgid "TOOL_SCYTHE"
+msgstr "Gute Sense"
+
+msgid "TOOL_PLOUGH"
+msgstr "Eisenpflug"
+
+msgid "TOOL_WAGON"
+msgstr "Beschlagener Wagen"
+
+msgid "BUILDING_HOUSE"
+msgstr "Haupthaus"
+
+msgid "BUILDING_STABLE"
+msgstr "Kuhstall"
+
+msgid "BUILDING_BARN"
+msgstr "Scheune"
+
+msgid "BUILDING_GRANARY"
+msgstr "Speicher"
+
+msgid "BUILDING_HAYLOFT"
+msgstr "Heuschober"
+
+msgid "CONDITION_GOOD"
+msgstr "gut"
+
+msgid "CONDITION_WORN"
+msgstr "abgenutzt"
+
+msgid "CONDITION_DAMAGED"
+msgstr "beschädigt"
+
+msgid "CONDITION_RUINED"
+msgstr "baufällig"
+
+msgid "EFFECT_DAYS_SOW"
+msgstr "Arbeitstage je Feld beim Bestellen: {before} → {after}"
+
+msgid "EFFECT_DAYS_HARVEST"
+msgstr "Arbeitstage je Feld bei der Ernte: {before} → {after}"
+
+msgid "EFFECT_DAYS_MOW"
+msgstr "Arbeitstage je Wiese beim Mähen: {before} → {after}"
+
+msgid "EFFECT_DAYS_MANURE"
+msgstr "Arbeitstage je Mistfuhre: {before} → {after}"
+
+msgid "EFFECT_BATCH_SOW"
+msgstr "Felder je Arbeitsgang beim Bestellen: {before} → {after}"
+
+msgid "EFFECT_BATCH_HARVEST"
+msgstr "Felder je Arbeitsgang bei der Ernte: {before} → {after}"
+
+msgid "EFFECT_BATCH_MOW"
+msgstr "Wiesen je Arbeitsgang: {before} → {after}"
+
+msgid "EFFECT_BATCH_MANURE"
+msgstr "Gedüngte Felder je Arbeitstag: {before} → {after}"
+
+msgid "EFFECT_SPOIL"
+msgstr "{good} verdirbt je Jahreszeit: {before} % → {after} %"
+
+msgid "EFFECT_HARVEST"
+msgstr "Kornernte: {before} % → {after} %"
+
+msgid "EFFECT_MILK"
+msgstr "Milch: {before} % → {after} %"
+
+msgid "EFFECT_ILL"
+msgstr "Kuh wird krank, je Jahreszeit: {before} % → {after} %"
+
+msgid "EFFECT_REPUTATION"
+msgstr "Ansehen: {before} → {after}"
+
+msgid "EFFECT_SHABBY"
+msgstr "Ansehen je Jahreszeit: {before} → {after}"
+
+msgid "TOOL_BOUGHT"
+msgstr "{tool} gekauft, für {money}. Der Schmied hat genickt."
+
+msgid "BUILD_STARTED"
+msgstr "Das Gerüst steht. {building}, Stufe {n}, kostet {money}. Nächste Jahreszeit ist es fertig, sagt der Zimmermann."
+
+msgid "REPAIRED"
+msgstr "{building}: geflickt. Hält wieder."
+
+msgid "CLOSE_BUILT"
+msgstr "{building}, Stufe {n}: fertig. Schief ist nur der Boden."
+
+msgid "CLOSE_WORN"
+msgstr "{building}: jetzt {condition}. Wird auch nicht jünger."
+
+msgid "CLOSE_STORM"
+msgstr "Der Sturm hat angefasst. {building}: jetzt {condition}."
+
+msgid "CLOSE_SHABBY"
+msgstr "{building}: baufällig. Das Dorf guckt. Ansehen −{n}."
+
+msgid "CONTRACT_GOOD"
+msgstr "Gesucht: {n} {unit} {good}, spätestens im {season}. Zahlt {money}."
+
+msgid "CONTRACT_COW"
+msgstr "Gesucht: eine Kuh, {color}, höchstens {years} Jahre alt, spätestens im {season}. Zahlt {money}."
+
+msgid "CONTRACT_TAKEN"
+msgstr "Zettel eingesteckt: {n} {unit} {good}, spätestens im {season}, für {money}."
+
+msgid "CONTRACT_TAKEN_COW"
+msgstr "Zettel eingesteckt: eine Kuh, {color}, höchstens {years} Jahre alt, spätestens im {season}, für {money}."
+
+msgid "CONTRACT_DONE"
+msgstr "Geliefert: {n} {unit} {good} für {money}. Auf den ist Verlass."
+
+msgid "CONTRACT_DONE_COW"
+msgstr "{cow} abgeliefert, für {money}. Sie hat sich nicht umgedreht."
+
+msgid "CLOSE_CONTRACT_FAILED"
+msgstr "Auftrag geplatzt: {n} {unit} {good}. Im Kontor hat einer laut geseufzt."
+
+msgid "CLOSE_CONTRACT_FAILED_COW"
+msgstr "Auftrag geplatzt: Die Kuh, {color}, kam nie an. Im Kontor hat einer laut geseufzt."
+
+msgid "NOTICE_UP"
+msgstr "Dein Zettel hängt: {n} {unit} {good}, spätestens im {season}. {money} liegen im Kontor."
+
+msgid "NOTICE_DOWN"
+msgstr "Zettel wieder abgenommen. {money} zurück."
+
+msgid "CLOSE_NOTICE_BACK"
+msgstr "Keiner hat geliefert: {n} {unit} {good}. {money} zurück aus dem Kontor."
+
+msgid "CLOSE_NOTICE_SERVED"
+msgstr "{other} hat geliefert: {n} {unit} {good} für {money}."
+
+msgid "REASON_NO_SUCH_TOOL"
+msgstr "So was hat der Schmied nicht."
+
+msgid "REASON_ALREADY_OWNED"
+msgstr "Hast du schon. Eins reicht."
+
+msgid "REASON_NO_SUCH_BUILDING"
+msgstr "So ein Gebäude steht hier nicht."
+
+msgid "REASON_ALREADY_BUILDING"
+msgstr "Da steht schon ein Gerüst. Eins nach dem anderen."
+
+msgid "REASON_TOP_LEVEL"
+msgstr "Größer wird es nicht."
+
+msgid "REASON_NOTHING_TO_REPAIR"
+msgstr "Da ist nichts kaputt."
+
+msgid "REASON_UNDER_SCAFFOLD"
+msgstr "Da steht das Gerüst. Das wird sowieso neu."
+
+msgid "REASON_NO_SUCH_CONTRACT"
+msgstr "Der Zettel hängt hier nicht."
+
+msgid "REASON_CONTRACT_TAKEN"
+msgstr "Den Zettel hat schon einer."
+
+msgid "REASON_OWN_CONTRACT"
+msgstr "Das ist dein eigener Zettel."
+
+msgid "REASON_CONTRACTS_FULL"
+msgstr "Mehr Aufträge gibt das Kontor dir nicht auf einmal."
+
+msgid "REASON_WRONG_COW"
+msgstr "Die ist nicht gemeint."
+
+msgid "REASON_NOTICE_UP"
+msgstr "Von dir hängt schon ein Zettel."
+
+msgid "REASON_BAD_DUE"
+msgstr "Diese Frist geht nicht."
+
+msgid "REASON_GOODS_SPOIL"
+msgstr "Das hält nicht so lange. Nur noch in dieser Jahreszeit."
+
+msgid "DATA_ERR_DUE"
+msgstr "{path}: Was nach einer Runde verdirbt, braucht eine Frist in derselben Jahreszeit (0)."
+
+msgid "BATCH_TOWN"
+msgstr "Schmied, Zimmerei, Kontor, {who}: {list}. Geflickt {repairs}. Aufträge je Hof: angenommen {taken}, erfüllt {done} (davon für Höfe {near}), geplatzt {failed}"
+
+msgid "CONTRACT_PART"
+msgstr "{n} {unit} {good} im Kontor abgegeben. Fehlen noch {rest}. Geld gibt es, wenn alles da ist."
+
+msgid "CLOSE_CONTRACT_LOST"
+msgstr "Schon gelieferte {n} {unit} {good} sind weg. Das Kontor nennt das Lagerkosten."
+
+msgid "REASON_MORE_THAN_OPEN"
+msgstr "So viel fehlt gar nicht mehr."

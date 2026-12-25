@@ -13,10 +13,17 @@ const SPRING: int = 0
 const SUMMER: int = 1
 const AUTUMN: int = 2
 const WINTER: int = 3
-const STAGES: Array[String] = ["corvee", "care", "summer", "sow", "goods", "sell_cows", "buy_cows", "care", "hay", "hands", "land", "manure", "bailiff", "end"]
+const STAGES: Array[String] = ["corvee", "care", "tools", "summer", "sow", "office", "goods", "sell_cows", "buy_cows", "care", "hay", "hands", "land", "build", "repair", "manure", "post", "bailiff", "end"]
+## Arbeitsschritte bei Schmied, Zimmerei und Kontor.
+const TOWN: Array[String] = ["tools", "office", "build", "repair", "post"]
+## Was einem Computerspieler ein freier Arbeitstag wert ist, in Pfennig: im Sommer knapp, sonst selten.
+const DAY_SUMMER: int = 14
+const DAY_ELSE: int = 7
 
 var data: Dictionary
 var character: Dictionary
+## Arbeitsschritte, die ausfallen, etwa TOWN, solange eine Bedienung diese Orte noch nicht kennt.
+var closed: Array = []
 var _round: int = -1
 var _stage: int = 0
 ## Eigene Kühe, über die in dieser Runde schon entschieden ist.
@@ -91,7 +98,7 @@ func waehle(_view: Dictionary, plans: Array) -> int:
 
 func plaene(view: Dictionary) -> Array:
 	while _stage < STAGES.size() - 1:
-		var plans: Array = call("_plans_" + STAGES[_stage], view)
+		var plans: Array = [] if closed.has(STAGES[_stage]) else call("_plans_" + STAGES[_stage], view)
 		if not plans.is_empty():
 			return plans
 		_stage += 1
@@ -110,6 +117,11 @@ func _move(view: Dictionary, type: String, args: Dictionary = {}) -> Dictionary:
 
 func _work(name: String) -> int:
 	return data["rules"]["work"][name]
+
+
+## Tage je Feld oder Wiese, mit der eigenen Ausrüstung.
+func _days(view: Dictionary, name: String) -> int:
+	return view["me"]["work"][name]["days"]
 
 
 func _price(view: Dictionary, good: String) -> int:
@@ -156,11 +168,11 @@ func _day_need(view: Dictionary) -> int:
 	for cow: Dictionary in me["cows"]:
 		need += int(cow["care_days"])
 	if view["season"] == SUMMER:
-		need += (me["meadows"] as Array).size() * _work("mow")
+		need += (me["meadows"] as Array).size() * _days(view, "mow")
 		for field: Dictionary in me["fields"]:
-			need += _work("harvest") if field["crop"] != "" else 0
+			need += _days(view, "harvest") if field["crop"] != "" else 0
 	elif view["season"] == AUTUMN:
-		need += (me["fields"] as Array).size() / 3 * _work("sow") + (2 * _work("look") if character["looks"] else 0)
+		need += (me["fields"] as Array).size() / 3 * _days(view, "sow") + (2 * _work("look") if character["looks"] else 0)
 	return need
 
 
@@ -206,7 +218,7 @@ func _summer_plan(view: Dictionary, jobs: Array, with_help: bool) -> Dictionary:
 	var moves: Array = []
 	var gain: int = 0
 	for job: Array in jobs:
-		var cost: int = _work(job[1]["type"])
+		var cost: int = _days(view, job[1]["type"])
 		if with_help and days < cost and money >= wage and wage < int(job[0]) and hired < int(labor["laborers_max"]):
 			moves.append(_move(view, "hire_laborer"))
 			days += _work("laborer_days")
@@ -265,7 +277,7 @@ func _sow_plan(view: Dictionary, crop_id: String, free: Array, count: int) -> Di
 	var level: int = view["market"][crop["good"]]["level"]
 	var moves: Array = []
 	for k: int in mini(count, free.size()):
-		if days < _work("sow"):
+		if days < _days(view, "sow"):
 			break
 		if stock < seed_:
 			var lack: int = seed_ - stock
@@ -277,7 +289,7 @@ func _sow_plan(view: Dictionary, crop_id: String, free: Array, count: int) -> Di
 			level = quote["level"]
 			stock += lack
 		stock -= seed_
-		days -= _work("sow")
+		days -= _days(view, "sow")
 		moves.append(_move(view, "sow", {"field": free[k][1], "crop": crop_id}))
 	return _plan("sow", moves)
 
@@ -290,6 +302,17 @@ func _bad_day(view: Dictionary) -> bool:
 
 ## Was übrig ist, wenn Essen, Saat und Winterfutter zurückgelegt sind.
 func _spare(view: Dictionary, good: String) -> int:
+	return _free(view, good) - _promised(view, good)
+
+
+func _promised(view: Dictionary, good: String) -> int:
+	var sum: int = 0
+	for c: Dictionary in view["office"]["held"]:
+		sum += int(c["open"]) if c["good"] == good else 0
+	return sum
+
+
+func _free(view: Dictionary, good: String) -> int:
 	var me: Dictionary = view["me"]
 	var stock: Dictionary = me["stock"]
 	var season: int = view["season"]
@@ -501,7 +524,7 @@ func _plans_hands(view: Dictionary) -> Array:
 	var fields: int = (me["fields"] as Array).size() * 2 / 3
 	var cows: int = _adults(view)
 	var own: int = int(me["people"]) * _work("days_per_person") + int(me["hands_next"]) * _work("hand_days")
-	var summer: int = fields * _work("harvest") + (me["meadows"] as Array).size() * _work("mow") + cows + 2
+	var summer: int = fields * _days(view, "harvest") + (me["meadows"] as Array).size() * _days(view, "mow") + cows + 2
 	var autumn: int = cows + fields + 9
 	# Freie Tage im übrigen Jahr bringen auch etwas: mehr Blicke, mehr Mist auf dem Feld.
 	var gain: int = (maxi(0, summer - own) + maxi(0, autumn - own)) * 20 + 200 - year_cost
@@ -522,6 +545,8 @@ func _plans_manure(view: Dictionary) -> Array:
 	var me: Dictionary = view["me"]
 	var loads: int = int(me["manure"]) / int(data["rules"]["field"]["manure_per_field"])
 	var days: int = me["days"]
+	var work: Dictionary = me["work"]["manure"]
+	var left: int = int(work["batch"]) - 1 if int(work["next"]) == 0 else 0
 	var order: Array = []
 	for i: int in (me["fields"] as Array).size():
 		if not me["fields"][i]["manured"]:
@@ -529,11 +554,222 @@ func _plans_manure(view: Dictionary) -> Array:
 	order.sort()
 	var moves: Array = []
 	for entry: Array in order:
-		if loads > 0 and days >= _work("manure") and int(entry[0]) < int(data["rules"]["field"]["soil_max"]):
+		if loads > 0 and (left > 0 or days >= int(work["days"])) and int(entry[0]) < int(data["rules"]["field"]["soil_max"]):
 			moves.append(_move(view, "manure", {"field": entry[1]}))
 			loads -= 1
-			days -= _work("manure")
+			days -= 0 if left > 0 else int(work["days"])
+			left = left - 1 if left > 0 else int(work["batch"]) - 1
 	return [] if moves.is_empty() else [_plan("manure", moves)]
+
+
+# --- Schmied, Zimmerei, Kontor ---------------------------------------------------------------------
+
+func _years_left(view: Dictionary) -> int:
+	return (int(view["rounds"]) - int(view["round"])) / 4
+
+
+## Was für Schmied, Zimmerei und eigene Zettel übrig ist. Vor der Ernte bleibt der halbe Grundzins liegen, sonst fehlt er zu Martini.
+func _budget(view: Dictionary) -> int:
+	var rent: int = int(view["me"]["rent"]) / 2 if view["season"] == SPRING or view["season"] == SUMMER else 0
+	return int(view["me"]["money"]) - _dues(view) - int(character["reserve"]) - rent
+
+
+## Wer sein letztes Geld ausgibt, wagt den ganzen Preis; wer reichlich hat, nur einen Teil davon.
+func _stake(view: Dictionary, price: int) -> int:
+	return price * price / maxi(1, _budget(view))
+
+
+func _plans_tools(view: Dictionary) -> Array:
+	if _bad_day(view):
+		return []
+	var plans: Array = []
+	for t: Dictionary in view["smith"]["tools"]:
+		if t["reason"] == "" and int(t["price"]) <= _budget(view):
+			plans.append(_plan("buy_tool", [_move(view, "buy_tool", {"tool": t["id"]})], _years_left(view) * _tool_year(view, t["id"]) - int(t["price"]) + int(character["wish"].get(t["id"], 0)), _stake(view, t["price"]), false))
+	return [] if plans.is_empty() else [_plan("no_tool", [])] + plans
+
+
+## Gesparte Arbeitstage im Jahr, in Pfennig.
+func _tool_year(view: Dictionary, id: String) -> int:
+	var me: Dictionary = view["me"]
+	var tool: Dictionary = data["tools"][id]
+	var now: Dictionary = me["work"][tool["work"]]
+	var jobs: int = (me["fields"] as Array).size() * 2 / 3
+	match tool["work"]:
+		"mow":
+			jobs = (me["meadows"] as Array).size()
+		"manure":
+			jobs = mini((me["fields"] as Array).size(), _adults(view) * 4 / int(data["rules"]["field"]["manure_per_field"]))
+	var before: int = (jobs + int(now["batch"]) - 1) / int(now["batch"]) * int(now["days"])
+	var batch: int = maxi(now["batch"], tool["batch"])
+	var after: int = (jobs + batch - 1) / batch * mini(now["days"], tool["days"])
+	return (before - after) * (DAY_SUMMER if tool["work"] in ["mow", "harvest"] else DAY_ELSE)
+
+
+func _plans_build(view: Dictionary) -> Array:
+	if _bad_day(view):
+		return []
+	var plans: Array = []
+	for b: Dictionary in view["carpenter"]["buildings"]:
+		var next: Dictionary = b["build"]
+		if not next.is_empty() and next["reason"] == "" and int(next["price"]) <= _budget(view):
+			plans.append(_plan("build", [_move(view, "build", {"building": b["id"]})], _years_left(view) * _building_year(view, next["effects"]) - int(next["price"]) + int(character["wish"].get(b["id"], 0)), _stake(view, next["price"])))
+	return [] if plans.is_empty() else [_plan("no_build", [])] + plans
+
+
+## Grobe Schätzung, was der Ausbau im Jahr bringt, in Pfennig.
+func _building_year(view: Dictionary, effects: Array) -> int:
+	var me: Dictionary = view["me"]
+	var corn: int = (me["fields"] as Array).size() * 2 / 3 * 30
+	var sum: int = 0
+	for e: Dictionary in effects:
+		var more: int = int(e["args"]["after"]) - int(e["args"]["before"])
+		match e["key"]:
+			"EFFECT_HARVEST":
+				sum += corn * more / 100 * _price(view, "rye")
+			"EFFECT_MILK":
+				sum += _adults(view) * 30 * more / 100 * _price(view, "milk")
+			"EFFECT_ILL":
+				sum -= _adults(view) * more * 3
+			"EFFECT_SPOIL":
+				# Etwa ein halber Vorrat liegt drei Jahreszeiten lang.
+				var stored: int = (me["meadows"] as Array).size() * int(data["rules"]["field"]["hay_per_meadow"]) if e["args"]["good"] == "GOOD_HAY" else corn / 2
+				sum -= stored * more * 3 / 200 * _price(view, str(e["args"]["good"]).trim_prefix("GOOD_").to_lower())
+	return sum
+
+
+## Geflickt wird ab dem Zustand, den der Charakter nicht mehr mit ansehen kann, und nur mit übrigen Tagen.
+func _plans_repair(view: Dictionary) -> Array:
+	var money: int = int(view["me"]["money"]) - _dues(view)
+	var days: int = view["me"]["days"]
+	var ids: Array = []
+	for b: Dictionary in view["carpenter"]["buildings"]:
+		var fix: Dictionary = b["repair"]
+		if not fix.is_empty() and not b["site"] and int(b["condition"]) >= int(character["repair_from"]) and int(fix["price"]) <= money and int(fix["days"]) <= days:
+			ids.append(b["id"])
+			money -= int(fix["price"])
+			days -= int(fix["days"])
+	return [] if ids.is_empty() else [_plan("repair", [_move(view, "repair", {"buildings": ids})])]
+
+
+## Ein Auftrag gilt auch fürs Ansehen: Pünktlich bringt etwas, Platzen kostet.
+func _honour(view: Dictionary, kept: bool) -> int:
+	return int(view["office"]["reputation_done" if kept else "reputation_failed"]) * int(data["rules"]["score"]["reputation_value"])
+
+
+func _plans_office(view: Dictionary) -> Array:
+	var plans: Array = []
+	for c: Dictionary in view["office"]["held"]:
+		var plan: Dictionary = _deliver_plan(view, c, [])
+		if not plan.is_empty():
+			# Am letzten Tag zählt auch, was ein geplatzter Auftrag an Ansehen kostet.
+			plan["gain"] += _honour(view, false) if int(c["due_in"]) == 0 else 0
+			plans.append(plan)
+		var part: Dictionary = _part_plan(view, c)
+		if not part.is_empty():
+			plans.append(part)
+	if not _bad_day(view) and (view["office"]["held"] as Array).size() < int(character["contracts"]):
+		for c: Dictionary in view["office"]["notices"]:
+			if c["reason"] != "" or not ((character["contract_goods"] as Array).is_empty() or (character["contract_goods"] as Array).has(c["good"])):
+				continue
+			var take: Dictionary = _move(view, "take_contract", {"contract": c["id"]})
+			for plan: Dictionary in [_deliver_plan(view, c, [take]), _bet_plan(view, c, take), _hunt_plan(view, c, take)]:
+				if not plan.is_empty():
+					plans.append(plan)
+	return [] if plans.is_empty() else [_plan("office_done", [])] + plans
+
+
+## Alles auf einmal liefern. Was fehlt, wird dazugekauft. {} = geht gerade nicht.
+func _deliver_plan(view: Dictionary, c: Dictionary, before: Array) -> Dictionary:
+	var me: Dictionary = view["me"]
+	var id: String = "deliver" if before.is_empty() else "take_deliver"
+	var gain: int = int(c["price"]) + _honour(view, true)
+	if c["good"] == "cattle":
+		var worst: Dictionary = {}
+		for cow: Dictionary in me["cows"]:
+			if (c["cows"] as Array).has(cow["id"]) and (worst.is_empty() or int(cow["value"]) < int(worst["value"])):
+				worst = cow
+		return {} if worst.is_empty() else _plan(id, before + [_move(view, "deliver", {"contract": c["id"], "qty": 1, "cow": worst["id"]})], gain - int(worst["value"]), 0, false, -1)
+	var good: String = c["good"]
+	var qty: int = c.get("open", c["qty"])
+	# Was schon für andere Aufträge versprochen ist, zählt nicht mit, dieser hier schon.
+	var spare: int = clampi(_spare(view, good) + (qty if before.is_empty() else 0), 0, me["stock"][good])
+	var lack: int = maxi(0, qty - spare)
+	var moves: Array = before.duplicate()
+	if lack > 0:
+		var cost: int = _buy_quote(view, good, lack, view["market"][good]["level"])["total"]
+		if cost > int(me["money"]) - _dues(view):
+			return {}
+		gain -= cost
+		moves.append(_move(view, "buy_good", {"good": good, "qty": lack}))
+	gain -= (qty - lack) * _price(view, good)
+	moves.append(_move(view, "deliver", {"contract": c["id"], "qty": qty, "cow": 0}))
+	return _plan(id, moves, gain, 0, false)
+
+
+## Einen Teil vorab bringen, dann verdirbt er nicht im eigenen Speicher. Platzt der Auftrag, ist er weg,
+## deshalb nur, wenn der Rest bis zur Frist wohl zusammenkommt: aus der eigenen Ernte oder mit Geld in der Hinterhand.
+func _part_plan(view: Dictionary, c: Dictionary) -> Dictionary:
+	if c["good"] == "cattle" or int(c["due_in"]) == 0:
+		return {}
+	var good: String = c["good"]
+	var have: int = clampi(_free(view, good), 0, view["me"]["stock"][good])
+	var rest: int = int(c["open"]) - have
+	if have < 1 or rest < 1:
+		return {}
+	var sure: bool = _coming(view, good) >= rest * 5 / 4
+	if not sure:
+		sure = int(_buy_quote(view, good, rest, view["market"][good]["level"])["total"]) * 13 / 10 <= _budget(view)
+	return _plan("deliver_part", [_move(view, "deliver", {"contract": c["id"], "qty": have, "cow": 0})], have * _price(view, good) / 10 + 1, 0, false) if sure else {}
+
+
+## Was diesen Sommer noch in den Speicher kommt, nach dem Zehnten.
+func _coming(view: Dictionary, good: String) -> int:
+	if view["season"] != SUMMER:
+		return 0
+	var sum: int = 0
+	for field: Dictionary in view["me"]["fields"]:
+		if field["harvested"] and data["crops"][field["crop"]]["good"] == good:
+			var crop: Dictionary = data["crops"][field["crop"]]
+			sum += int(crop["seed"]) * int(crop["yield_tenths"][view["harvest_grade"]]) * (int(field["soil"]) + int(data["rules"]["field"]["soil_offset"])) / 1000 * 9 / 10
+	return sum
+
+
+## Annehmen, ohne die Ware zu haben: Bis zur Frist soll der Preis fallen.
+func _bet_plan(view: Dictionary, c: Dictionary, take: Dictionary) -> Dictionary:
+	if not character["contract_bet"] or c["good"] == "cattle" or int(c["due_in"]) == 0:
+		return {}
+	var g: Dictionary = data["goods"][c["good"]]
+	var grade: int = maxi(1, view["harvest_grade"])
+	var later: int = int(c["qty"]) * int(g["base"]) * int(g["season"][(int(view["season"]) + 1) % 4]) * int(g["harvest"][grade]) / 10000 * 106 / 100
+	return _plan("bet", [take], int(c["price"]) + _honour(view, true) - later, int(c["price"]) / 5, false)
+
+
+## Gesucht wird eine Kuh, und auf dem Viehmarkt steht eine, die nach allem Anschein passt.
+func _hunt_plan(view: Dictionary, c: Dictionary, take: Dictionary) -> Dictionary:
+	if c["good"] != "cattle" or int(c["due_in"]) == 0 or not character["trade_cows"] or (character["omens"]["colors"] as Array).has(c["color"]):
+		return {}
+	var best: Dictionary = {}
+	for offer: Dictionary in view["offers"]:
+		var age: Dictionary = offer["spans"]["age"]
+		if offer["adult"] and not offer["blocked"] and offer["color"] == c["color"] and not age["said"] and int(age["to"]) / 4 <= int(c["max_years"]) and (best.is_empty() or int(offer["ask"]) < int(best["ask"])):
+			best = offer
+	if best.is_empty() or int(best["ask"]) > int(view["me"]["money"]) - _dues(view):
+		return {}
+	return _plan("hunt_cow", [take, _move(view, "buy_cows", {"cows": [best["id"]]})], int(c["price"]) + _honour(view, true) - int(best["ask"]), 40, false)
+
+
+## Eigener Zettel: Wem im Winter Hafer für die Saat fehlt, der bietet etwas mehr, als der Markt zahlt, und zahlt weniger, als er nimmt.
+func _plans_post(view: Dictionary) -> Array:
+	var me: Dictionary = view["me"]
+	if int(character["posts"]) == 0 or view["season"] != WINTER or view["office"]["post"]["reason"] != "" or int(view["office"]["post"]["due_max"]["oats"]) < 1:
+		return []
+	var free: int = (me["fields"] as Array).filter(func(f: Dictionary) -> bool: return f["crop"] == "").size()
+	var lack: int = maxi(0, free - (me["fields"] as Array).size() / 3) * int(data["crops"]["oats"]["seed"]) - int(me["stock"]["oats"])
+	var price: int = lack * int(data["goods"]["oats"]["base"]) * int(view["market"]["oats"]["level"]) / Market.FULL * int(character["posts"]) / 100
+	if lack <= 0 or price < 1 or price > _budget(view):
+		return []
+	return [_plan("post", [_move(view, "post_contract", {"good": "oats", "qty": lack, "price": price, "due_in": 1})])]
 
 
 ## Was der Vogt zu hören bekommt. Ob einer schummelt, ist Charaktersache; die Chance nennt die Sicht.

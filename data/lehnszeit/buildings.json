@@ -1,0 +1,10 @@
+[
+  {"id": "house", "goods": [], "levels": [
+    {"price": 540, "days": 6, "effects": [{"on": "reputation", "value": 5}]},
+    {"price": 960, "days": 10, "effects": [{"on": "reputation", "value": 5}]}
+  ]},
+  {"id": "stable", "goods": [], "levels": [{"price": 480, "days": 6, "effects": [{"on": "milk", "value": 110}, {"on": "ill", "value": 50}]}]},
+  {"id": "barn", "goods": [], "levels": [{"price": 336, "days": 5, "effects": [{"on": "harvest", "value": 105}]}]},
+  {"id": "granary", "goods": ["rye", "oats"], "levels": [{"price": 264, "days": 4, "effects": [{"on": "spoil", "value": 0}]}]},
+  {"id": "hayloft", "goods": ["hay"], "levels": [{"price": 180, "days": 3, "effects": [{"on": "spoil", "value": 0}]}]}
+]

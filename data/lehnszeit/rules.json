@@ -48,6 +48,8 @@
     {"source": "situation", "when": "harvest_0", "per": 1, "value": 25, "answers": ["bad_year"]},
     {"source": "situation", "when": "harvest_2", "per": 1, "value": -25, "answers": ["bad_year"]}
   ]},
+  "buildings": {"wear_rounds": [10, 14], "storm_weather": ["autumn_storm"], "storm_percent": 25},
+  "contracts": {"notices": 3, "held_max": 2, "premium": [115, 125], "reputation_done": 2, "reputation_failed": 4, "own_due_max": 3},
   "bankruptcy": {"family_money": 480, "reputation": 8, "emergency_sale_percent": 70, "seizure_percent": 60},
   "rumour": {"shock_percent": 20, "true_percent": 70},
   "score": {"stock_percent": 80, "plot_value": 240, "reputation_value": 12, "breeder_cows": 6},

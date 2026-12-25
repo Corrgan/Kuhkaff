@@ -95,6 +95,16 @@ func test_every_legal_move_works() -> void:
 					ok(got["ok"], "angeboten, aber abgelehnt (%s): %s" % [got["reason"], move])
 		if not session.step():
 			break
+	# Die Computerspieler liefern fast immer sofort und nehmen einen eigenen Zettel nie wieder ab.
+	var other: Game = new_game()
+	other.state["farms"][0]["stock"].merge({"rye": 50, "oats": 50, "hay": 50, "milk": 50}, true)
+	for c: Dictionary in other.view(0)["office"]["notices"].slice(0, 2):
+		accept(other, {"farm": 0, "type": "take_contract", "contract": c["id"]})
+	accept(other, {"farm": 0, "type": "post_contract", "good": "rye", "qty": 3, "price": 40, "due_in": 1})
+	for m: Dictionary in other.legal_moves(0):
+		seen[m["type"]] = true
+		for move: Dictionary in _spelled_out(m):
+			ok(copy_of(other).apply(move)["ok"], "angeboten, aber abgelehnt: %s" % [move])
 	for type: String in Game.MOVES:
 		ok(seen.has(type), "nie als erlaubt angeboten: " + type)
 
