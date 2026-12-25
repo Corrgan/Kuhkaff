@@ -8,7 +8,7 @@ const Art := preload("res://ui/art.gd")
 
 
 static func picture(cow: Dictionary) -> Texture2D:
-	return Art.frame("kuh_" + str(cow["color"]).trim_prefix("COLOR_").to_lower())
+	return Art.frame(Art.cow(cow))
 
 
 static func lines(cow: Dictionary) -> Array:

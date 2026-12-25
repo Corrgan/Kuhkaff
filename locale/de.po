@@ -18,6 +18,12 @@ msgstr "{g} Groschen {p}"
 msgid "MONEY_SHORT"
 msgstr "{g} Gr {p}"
 
+msgid "DAYS_ONE"
+msgstr "1 Arbeitstag"
+
+msgid "DAYS_MANY"
+msgstr "{n} Arbeitstage"
+
 msgid "MONEY_PFENNIG"
 msgstr "{p} Pfennig"
 
@@ -935,19 +941,19 @@ msgid "UI_SOW_NONE"
 msgstr "Säen"
 
 msgid "UI_SOW_HINT"
-msgstr "Kostet {days} Tage und {seed} Scheffel {good}. Bringt im Sommer {low}, {mid} oder {high} Scheffel, je nach Wetter. Ein Zehntel nimmt der Zehnte. Ein leeres Feld erholt sich."
+msgstr "Kostet {days} und {seed} Scheffel {good}. Bringt im Sommer {low}, {mid} oder {high} Scheffel, je nach Wetter. Ein Zehntel nimmt der Zehnte. Ein leeres Feld erholt sich."
 
 msgid "UI_HARVEST"
 msgstr "Ernten"
 
 msgid "UI_HARVEST_HINT"
-msgstr "Kostet {days} Tage. Bringt {n} Scheffel {good}, davon geht der Zehnte ab. Im Speicher liegt es nach dem Abschluss."
+msgstr "Kostet {days}. Bringt {n} Scheffel {good}, davon geht der Zehnte ab. Im Speicher liegt es nach dem Abschluss."
 
 msgid "UI_MANURE"
 msgstr "Düngen"
 
 msgid "UI_MANURE_HINT"
-msgstr "Kostet {days} Tag und {n} Fuhren Mist (da: {have}). Boden {soil} wird um {gain} besser, höchstens 75."
+msgstr "Kostet {days} und {n} Fuhren Mist (da: {have}). Boden {soil} wird um {gain} besser, höchstens 75."
 
 msgid "UI_MEADOW_TITLE"
 msgstr "Wiese {n}"
@@ -962,7 +968,7 @@ msgid "UI_MOW"
 msgstr "Mähen"
 
 msgid "UI_MOW_HINT"
-msgstr "Kostet {days} Tage. Bringt {n} Fuder Heu fürs Vieh im Winter."
+msgstr "Kostet {days}. Bringt {n} Fuder Heu fürs Vieh im Winter."
 
 msgid "UI_COWS_HEAD"
 msgstr "Stall ({n} Stück Vieh)"
@@ -980,7 +986,7 @@ msgid "UI_CARE_DONE"
 msgstr "Versorgt"
 
 msgid "UI_CARE_HINT"
-msgstr "Kostet {days} Arbeitstage. Unversorgt gibt sie nur ein Drittel der Milch und wird krank."
+msgstr "Kostet {days}. Unversorgt gibt sie nur ein Drittel der Milch und wird krank."
 
 msgid "UI_SELL_COW"
 msgstr "Verkaufen …"
@@ -1085,7 +1091,7 @@ msgid "UI_CORVEE_NONE"
 msgstr "In dieser Jahreszeit will der Lehnsherr nichts."
 
 msgid "UI_CORVEE_OPEN"
-msgstr "Der Vogt wartet. Arbeitstage: {days}. Vergessen wird teurer als Freikaufen."
+msgstr "Der Vogt wartet. Das kostet {days}. Vergessen wird teurer als Freikaufen."
 
 msgid "UI_CORVEE_WORK"
 msgstr "Abgearbeitet. Der Vogt hat genickt."
@@ -1097,7 +1103,7 @@ msgid "UI_CORVEE_GO"
 msgstr "Hingehen"
 
 msgid "UI_CORVEE_GO_HINT"
-msgstr "Kostet {days} Arbeitstage. Bringt {favor} Gunst."
+msgstr "Kostet {days}. Bringt {favor} Gunst."
 
 msgid "UI_CORVEE_BUY"
 msgstr "Freikaufen"
@@ -1115,13 +1121,13 @@ msgid "UI_LABORER"
 msgstr "Tagelöhner holen"
 
 msgid "UI_LABORER_HINT"
-msgstr "Kostet {money}, bringt sofort {days} Arbeitstage. Jeder weitere wird teurer, auch wenn ihn der Nachbar holt."
+msgstr "Kostet {money}, bringt sofort {days}. Jeder weitere wird teurer, auch wenn ihn der Nachbar holt."
 
 msgid "UI_HAND"
 msgstr "Knecht einstellen"
 
 msgid "UI_HAND_HINT"
-msgstr "Arbeitet ab Winter ein Jahr. Bringt {days} Arbeitstage je Runde, kostet {money} Lohn je Runde und isst {n} Scheffel mit."
+msgstr "Arbeitet ab Winter ein Jahr. Bringt {days} je Runde, kostet {money} Lohn je Runde und isst {n} Scheffel mit."
 
 msgid "UI_LORD_HEAD"
 msgstr "Lehnsherr (Gunst {favor})"
@@ -1649,7 +1655,7 @@ msgid "UI_TRADE_LOOK"
 msgstr "Genauer ansehen"
 
 msgid "UI_TRADE_LOOK_HINT"
-msgstr "Kostet Arbeitstage: {days}. Macht die Spannen enger und deckt mit Glück Macken auf."
+msgstr "Kostet {days}. Macht die Spannen enger und deckt mit Glück Macken auf."
 
 msgid "UI_TRADE_SELL"
 msgstr "An den Markt: {money}"

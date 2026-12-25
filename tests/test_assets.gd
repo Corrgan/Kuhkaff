@@ -44,7 +44,8 @@ func test_pictures_match_their_table() -> void:
 		if e.has("shadow"):
 			used[e["shadow"]] = true
 			ok(_read(e["shadow"]) != null and (e["shadow_offset"] as Array).size() == 2, "%s: Schatten %s fehlt oder ist kaputt" % [name, e["shadow"]])
-		for file: String in files:
+		ok(not e.has("masks") or (e["masks"] as Array).size() == files.size() and e.has("swap"), name + ": Masken")
+		for file: String in files + e.get("masks", []):
 			used[file] = true
 			var img: Image = _read(file)
 			if img == null:
@@ -113,10 +114,28 @@ func test_map_fits() -> void:
 			ok(area.has_point(Art.vec(at)), "%s außerhalb: %s" % [part, at])
 	var rules: Dictionary = epoch()["rules"]
 	for i: int in int(rules["game"]["farms_max"]):
-		ok(table.has(Art.farmer(i)), "Figur für Hof %d" % i)
+		for check: int in range(1, 9):
+			ok(table.has(Art.farmer(i, check)), "Figur für Hof %d, Karostufe %d" % [i, check])
+	same((m["cow_poses"] as Array).size(), (m["cows"] as Array).size(), "je Weideplatz eine Haltung")
 	for breed: Dictionary in epoch()["breeds"].values():
 		for color: String in breed["colors"]:
-			ok(table.has("kuh_" + color.trim_prefix("COLOR_").to_lower()), "Bild für " + color)
+			for pose: String in m["cow_poses"] + ["steht-rechtsunten"]:
+				for adult: bool in [true, false]:
+					var art: String = Art.cow({"breed": breed["id"], "color": color, "adult": adult}, pose)
+					ok(table.has(art), "Bild für " + art)
+
+
+## Angebote, eigene Kühe und Nachbars Vieh kommen aus verschiedenen Stellen der Sicht. Aus jeder muss ein Bild werden.
+func test_every_cow_in_view_has_a_picture() -> void:
+	var table: Dictionary = Art.table()
+	var game: Game = new_game(7, 4)
+	var view: Dictionary = game.view(0)
+	var cows: Array = view["offers"] + view["me"]["cows"]
+	for farm: Dictionary in view["farms"]:
+		cows += farm.get("herd", [])
+	ok(not (view["offers"] as Array).is_empty(), "Kein Angebot zum Prüfen")
+	for cow: Dictionary in cows:
+		ok(cow.has("adult") and table.has(Art.cow(cow)), "Kuh ohne Bild: %s" % [cow])
 
 
 ## Ohne diese Beizettel würde Godot die Bilder umwandeln, und im fertigen Paket fehlten die rohen Dateien.

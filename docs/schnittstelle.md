@@ -119,7 +119,7 @@ in dieser Runde weg). Verkauft ein Hof an einen anderen, erfährt er es im Beric
 | `bailiff` | nur im Herbst, sonst {}. Vor der Antwort `choices[]`: `id`, `safe`, `percent` (genau damit wird gewürfelt), `parts` (woraus sich die Chance ergibt), `good`/`bad` = was zu zahlen ist, wenn es klappt oder nicht. Danach `answer`, `caught` und `bill` |
 | `farms[]` | Öffentliches über alle Höfe, auch `shirt` und `shirt_check` (1 = riesige Karos bis 8 = winzige) |
 | `traders[]` | Name, Typ, `attitude` (-1 nachtragend, 0, 1 freundlich) |
-| `offers[]` | alles, was zu haben ist. Vom Markt: `trader` ≥ 0, von einem Hof: `owner` ≥ 0. `ask` = genannter Preis, `spans` = Alter, Milch, Gesundheit und nach dem Hinsehen Gemüt als `from`/`to`, mit `said` = nur laut Verkäufer, `told` = zugegebene, `found` = selbst entdeckte Macken, dazu `looked`, `bid_done`, `blocked` |
+| `offers[]` | alles, was zu haben ist. Vom Markt: `trader` ≥ 0, von einem Hof: `owner` ≥ 0. `adult` = kein Kalb, `ask` = genannter Preis, `spans` = Alter, Milch, Gesundheit und nach dem Hinsehen Gemüt als `from`/`to`, mit `said` = nur laut Verkäufer, `told` = zugegebene, `found` = selbst entdeckte Macken, dazu `looked`, `bid_done`, `blocked` |
 | `ranking` | nach dem Ende: Liste aus `[Punkte, Hof]` |
 
 `bill` ist die Rechnung des Vogts in Pfennig: `rent` (gezahlter Zins), `fine` (Strafe), `cost` (Schinken), `total` als Summe und `cut` als
@@ -155,10 +155,10 @@ Ereignisse als Satz, mit `#` Auszüge aus der Sicht.
 {"crop":"oats","farm":0,"field":3,"type":"sow"}
 {"farm":0,"good":"rye","qty":5,"type":"sell_good"}
     Verkauft: 5 Scheffel Roggen für 6 Groschen 11.
-# offers[0] = {"ask":876,"bid_done":false,"blocked":false,"breed":"geest","color":"COLOR_RED","found":[],"id":9,"looked":false,"name":"Rosa","owner":-1,"spans":{"age":{"from":12,"said":true,"to":24},"health":{"from":75,"said":true,"to":100},"milk":{"from":240,"said":false,"to":320}},"told":[],"trader":5,"weight":190}
+# offers[0] = {"adult":true,"ask":876,"bid_done":false,"blocked":false,"breed":"geest","color":"COLOR_RED","found":[],"id":9,"looked":false,"name":"Rosa","owner":-1,"spans":{"age":{"from":12,"said":true,"to":24},"health":{"from":75,"said":true,"to":100},"milk":{"from":240,"said":false,"to":320}},"told":[],"trader":5,"weight":190}
 {"cow":9,"farm":0,"type":"look"}
     Rosa genau angesehen. Rosa hat zurückgeguckt.
-# offers[0] = {"ask":876,"bid_done":false,"blocked":false,"breed":"geest","color":"COLOR_RED","found":[],"id":9,"looked":true,"name":"Rosa","owner":-1,"spans":{"age":{"from":33,"said":false,"to":38},"health":{"from":62,"said":false,"to":74},"milk":{"from":293,"said":false,"to":320},"temper":{"from":70,"said":false,"to":95}},"told":[],"trader":5,"weight":190}
+# offers[0] = {"adult":true,"ask":876,"bid_done":false,"blocked":false,"breed":"geest","color":"COLOR_RED","found":[],"id":9,"looked":true,"name":"Rosa","owner":-1,"spans":{"age":{"from":33,"said":false,"to":38},"health":{"from":62,"said":false,"to":74},"milk":{"from":293,"said":false,"to":320},"temper":{"from":70,"said":false,"to":95}},"told":[],"trader":5,"weight":190}
 {"amount":700,"cow":9,"farm":0,"type":"bid_cow"}
     „Joa.“ Base Trine schlägt ein: Rosa für 58 Groschen 4.
 {"cow":1,"farm":0,"floor":889,"price":1066,"told":[],"type":"list_cow"}
@@ -193,10 +193,14 @@ Beim Laden wird alles gegen `core/schema.gd` geprüft. Skripte, `.tres` und `.pc
 und nicht im Programm. Wer ein PNG ersetzt, ändert nur diesen Eintrag. Die Felder erklärt der Kopf von `ui/art.gd`.
 `assets/map.json` legt fest, was wo auf der Karte steht; `things` darf beliebig lang werden, `in` begrenzt etwas auf Jahreszeiten (0 bis 3).
 
-Häuser, Pflanzen, Tiere, Boden und Wetter kommen aus den Bausteinen der Zeichner. `python3 tools/import_art.py <Ordner>` holt alles, was
+Häuser, Pflanzen, Leute, Tiere, Boden und Wetter kommen aus den Bausteinen der Zeichner. `python3 tools/import_art.py <Ordner>` holt alles, was
 die Karte nennt, nach `assets/art/lehnszeit/` und schreibt `assets/graphics_lehnszeit.json` neu. Beides nicht von Hand ändern. Wege und Wasser
 stehen in `land` als Rasterpunkte (x = 16 · (i − j), y = 8 · (i + j)). Das Werkzeug bricht ab, wenn ein Weg am Wasser liegt, ein Feld
 den Weg berührt oder ein Bild nicht zu seinen Maßen passt.
+
+Wer für welchen Hof auf der Karte steht, regelt `FARMERS` in dem Werkzeug. Das Hemd bekommt die Hoffarbe, gefärbt wird nur unter der Maske
+(`masks`). Die Karos zeigen den Besitz aus der Sicht (`shirt_check`): Stufe 1 und 2 groß, 3 und 4 mittel, ab 5 klein. Kühe haben die Gestalt
+ihrer Rasse, die Fellfarbe wird getauscht. Welche Haltung ein Platz auf der Weide bekommt, steht in `cow_poses` der Karte.
 
 Filme wie der Besuch des Vogts sind Bilderbögen (`vogt_*`): Bilder nebeneinander, `columns` je Zeile, `count` insgesamt. Dort steht auch,
 wann wer spricht (`says`) und wann welcher Betrag aufsteigt (`pays`).

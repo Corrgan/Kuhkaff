@@ -99,7 +99,7 @@ func _go() -> void:
 	var lost: String = Journal.session
 	main.queue_free()
 	await hand.frames(3)
-	FileAccess.open(Journal.folder.path_join(Journal.RUNNING), FileAccess.WRITE).store_string(lost)
+	FileAccess.open(Journal.folder.path_join(Journal.RUNNING % OS.get_process_id()), FileAccess.WRITE).store_string(lost)
 	main = Main.instantiate()
 	root.add_child(main)
 	hand.main = main

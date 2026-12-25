@@ -123,6 +123,32 @@ func test_nothing_personal_gets_out() -> void:
 	Privacy._paths = []
 
 
+## Zwei Spiele nebeneinander: Das zweite hält das erste nicht für abgestürzt. Ist es wirklich weg, schon.
+func test_running_game_is_no_crash() -> void:
+	if OS.get_name() != "Linux":
+		return
+	var folder: String = _folder()
+	var pid: int = OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://tests/crash.gd", "--", ProjectSettings.globalize_path(folder), "wartet"])
+	var note: String = folder.path_join(Journal.RUNNING % pid)
+	for i: int in 200:
+		if FileAccess.file_exists(note):
+			break
+		OS.delay_msec(50)
+	ok(FileAccess.file_exists(note), "das andere Spiel hat sich angemeldet")
+	Journal.folder = folder
+	Journal.start("zweites Spiel")
+	same(Journal.crashed, "", "das andere Spiel läuft noch")
+	Journal.stop()
+	ok(FileAccess.file_exists(note), "der Zettel des anderen bleibt liegen")
+	OS.kill(pid)
+	OS.delay_msec(300)
+	Journal.start("danach")
+	ok(Journal.crashed != "", "jetzt ist es wirklich weg")
+	Journal.stop()
+	_clear(folder)
+	Journal.session = ""
+
+
 func test_script_error_lands_in_the_journal() -> void:
 	var folder: String = _folder()
 	Journal.folder = folder

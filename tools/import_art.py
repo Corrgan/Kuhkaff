@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Übernimmt Bausteine der Epoche in assets/art/lehnszeit/ und schreibt assets/graphics_lehnszeit.json neu.
 
-    python3 tools/import_art.py <Ordner mit gebaeude/, tiere/ und natur/>
+    python3 tools/import_art.py <Ordner mit gebaeude/, leute/, natur/ und tiere/>
 
 Geholt wird nur, was assets/map.json nennt. Maße, Fußpunkte, Bildzahl und Takt stehen in den bausteine.json der Zeichner.
+Dazu kommen die Hofleute in allen Hoffarben und Karogrößen und die Kühe jeder Rasse und Farbe.
 Boden, Weg und Wasser setzt das Werkzeug nach „land“ in assets/map.json aus Kacheln zusammen, Felder und Wiesen ebenso.
 Mehrfach ausführen schadet nicht: Gleiche Bausteine ergeben gleiche Dateien. Braucht Python mit Pillow.
 """
@@ -28,6 +29,18 @@ FIELDS = {"feld_brache": ["feld-brache"] * 3 + ["feld-verschneit"], "feld_gesaet
           "feld_stoppel": ["feld-stoppeln"] * 3 + ["feld-verschneit"]}
 MEADOWS = {"wiese": ["wiese-hoch-fruehling", "wiese-hoch-sommer", "wiese-hoch-herbst", "wiese-kurz-winter"],
            "wiese_gemaeht": ["wiese-kurz-fruehling", "wiese-gemaeht-sommer", "wiese-gemaeht-herbst", "wiese-kurz-winter"]}
+# Wer für welchen Hof auf der Karte steht: Figur, Haltung, Hoffarbe der Zeichner, Farbe der Stoffprobe in Listen
+FARMERS = [("bauer", "steht1", "rot", "#ad2f3b"), ("baeuerin", "steht1", "blau", "#4064a6"), ("bauer", "steht2", "senf", "#cc9843"),
+           ("oma", "steht1", "gruen", "#1f5646"), ("baeuerin", "steht2", "flieder", "#8c5b9c"), ("bauer", "steht1", "natur", "#74778c"),
+           ("oma", "steht2", "tuerkis", "#239690"), ("baeuerin", "steht1", "anthrazit", "#46465f")]
+BREEDS = {"marsh": "kuh-marsch", "geest": "kuh-geest", "moor": "kuh-moor"}
+# Fell: tiefster Ton, Schatten, Grundton, Licht. Gescheckte haben die Farbe des Fells unter den Flecken.
+FUR = {"kuh-marsch": ["", "#28325f", "#46465f", "#74778c"], "kuh-geest": ["#5a2a30", "#8d4332", "#bc6b3d", "#e0995d"],
+       "kuh-moor": ["#46465f", "#74778c", "#a8aaa6", "#dbd8c1"], "kalb": ["#5a2a30", "#8d4332", "#bc6b3d", "#e0995d"]}
+COATS = {"red": ["#5a2a30", "#8d4332", "#bc6b3d", "#e0995d"], "red_pied": ["#5a2a30", "#8d4332", "#bc6b3d", "#e0995d"],
+         "brown": ["#4c2f38", "#4c2f38", "#79493a", "#a87144"], "black": ["#2b1c30", "#2b1c30", "#2f2f45", "#46465f"],
+         "black_pied": ["#28325f", "#28325f", "#46465f", "#74778c"], "blue_pied": ["#46465f", "#46465f", "#74778c", "#a8aaa6"],
+         "grey": ["#46465f", "#74778c", "#a8aaa6", "#dbd8c1"]}
 
 table = {}
 written = set()
@@ -133,6 +146,39 @@ def seasonal(name, entries):
 def animal(src, name):
     m = src.moves[name]
     table[name] = src.moving(name) | src.shadow(m["schatten"]["datei"].removesuffix(".png"), m["anker"], m["schatten"]["anker"])
+
+
+def person(src, name):
+    """Der Schatten der Leute ist so groß wie das Bild und hat denselben Fußpunkt."""
+    anchor = src.moves[name]["anker"]
+    return src.moving(name) | src.shadow(name + "-schatten", anchor, anchor)
+
+
+def farmers(src):
+    for i, (who, pose, color, cloth) in enumerate(FARMERS):
+        for check in ("arm", "mittel", "reich"):
+            name = "%s-%s-%s-unten" % (who, check, pose)
+            e = person(src, name) | {"shirt": cloth}
+            swap = {a: b for a, b in src.data["hoffarben"][who][color].items() if a != b}
+            if swap:
+                e["swap"] = swap
+                e["masks"] = [save(src.picture("%s-%d-hemd" % (name, n + 1)), "%s-%02d-hemd.png" % (name, n)) for n in range(len(e["files"]))]
+            table["hof_%d-%s" % (i, check)] = e
+
+
+def cattle(src, poses):
+    """Rasse gibt die Gestalt, die Fellfarbe wird getauscht. Kälber stehen nur."""
+    def beast(name, art, color):
+        m = src.moves[name]
+        swap = {a: b for a, b in zip(FUR[art], COATS[color]) if a and a != b}
+        return src.moving(name) | src.shadow(m["schatten"]["datei"].removesuffix(".png"), m["anker"], m["schatten"]["anker"]) | ({"swap": swap} if swap else {})
+    for breed in load(os.path.join(ROOT, "data/lehnszeit/breeds.json")):
+        for color in [c.removeprefix("COLOR_").lower() for c in breed["colors"]]:
+            for pose in poses:
+                art = BREEDS[breed["id"]]
+                table["kuh_%s_%s-%s" % (breed["id"], color, pose)] = beast(art + "-" + pose, art, color)
+                calf = "steht-" + pose.split("-")[1]
+                table["kalb_%s-%s" % (color, calf)] = beast("kalb-" + calf, "kalb", color)
 
 
 def house(src, name):
@@ -311,6 +357,7 @@ def main():
         sys.exit(__doc__)
     folder = sys.argv[1]
     houses, animals, nature = Parts(os.path.join(folder, "gebaeude")), Parts(os.path.join(folder, "tiere")), Parts(os.path.join(folder, "natur"), "bausteine")
+    people = Parts(os.path.join(folder, "leute"))
     plan = load(os.path.join(ROOT, "assets/map.json"))
     own = load(os.path.join(ROOT, "assets/graphics.json"))
     os.makedirs(OUT, exist_ok=True)
@@ -321,9 +368,13 @@ def main():
         acre(nature, name, 4, 3, tiles)
     for name in sorted(set(plan["weather"].values())):
         table[name] = nature.moving(name)
+    farmers(people)
+    cattle(animals, sorted(set(plan["cow_poses"]) | {"steht-rechtsunten"}))
     for name in sorted({t["art"] for t in plan["things"]} - set(own)):
         if name in animals.moves:
             animal(animals, name)
+        elif name in people.moves:
+            table[name] = person(people, name)
         elif name in houses.data["gebaeude"] or name in houses.data["einzelteile"]:
             house(houses, name)
         else:

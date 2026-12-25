@@ -377,7 +377,7 @@ func show_slots(saving: bool, from: String) -> void:
 func _fill_slots(saving: bool) -> void:
 	_button("back", Texts.say("UI_BACK"), _step_back)
 	if _message != "":
-		sheet.page.text(_message, Look.RED, Look.TEXT)
+		sheet.page.text(_message, Look.GREEN if _message == Texts.say("UI_SAVED") else Look.RED, Look.TEXT)
 	for slot: String in Saves.SLOTS:
 		if saving and slot == "auto":
 			continue

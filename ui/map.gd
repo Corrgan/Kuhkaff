@@ -198,7 +198,7 @@ func show_view(v: Dictionary) -> void:
 	for i: int in mini(me["meadows"].size(), plan["meadows"].size()):
 		_ground("wiese_gemaeht" if me["meadows"][i]["mowed"] or int(v["season"]) >= 2 else "wiese", Art.vec(plan["meadows"][i]))
 	for i: int in mini(me["cows"].size(), plan["cows"].size()):
-		_own.append_array(_place("kuh_" + str(me["cows"][i]["color"]).trim_prefix("COLOR_").to_lower(), Art.vec(plan["cows"][i]), "cows"))
+		_own.append_array(_place(Art.cow(me["cows"][i], plan["cow_poses"][i]), Art.vec(plan["cows"][i]), "cows"))
 	_names = {"cows": "UI_TAB_COWS", "goods": "UI_TAB_GOODS", "fields": "UI_TAB_FIELDS", "people": "UI_TAB_PEOPLE", "market": "UI_TAB_MARKET"}
 	var slot: int = 0
 	for i: int in (v["farms"] as Array).size():
@@ -209,7 +209,7 @@ func show_view(v: Dictionary) -> void:
 			slot += 1
 		_names[key] = farm["name"]
 		if farm["alive"]:
-			_own.append_array(_place(Art.farmer(farm["shirt"]), Art.vec(plan["figures"][key]), key))
+			_own.append_array(_place(Art.farmer(farm["shirt"], farm["shirt_check"]), Art.vec(plan["figures"][key]), key))
 
 
 func _ground(name: String, at: Vector2) -> void:

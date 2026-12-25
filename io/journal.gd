@@ -7,7 +7,8 @@ const Privacy := preload("res://io/privacy.gd")
 
 const KEEP: int = 5
 const MAX_BYTES: int = 1024 * 1024
-const RUNNING: String = "laeuft.txt"
+## Je laufendem Spiel ein Zettel mit der Prozessnummer im Namen. Bleibt er liegen, war das Ende kein schönes.
+const RUNNING: String = "laeuft-%d.txt"
 
 static var folder: String = "user://protokolle"
 static var detailed: bool = false
@@ -53,8 +54,7 @@ class Watch extends Logger:
 static func start(head: String) -> void:
 	stop()
 	DirAccess.make_dir_recursive_absolute(folder)
-	var before: String = FileAccess.get_file_as_string(folder.path_join(RUNNING)) if FileAccess.file_exists(folder.path_join(RUNNING)) else ""
-	crashed = before if before != "" and FileAccess.file_exists(folder.path_join(before + ".txt")) else ""
+	crashed = _find_crash()
 	# Der neue Name kommt immer hinter die alten, auch wenn die Uhr zurückgestellt wurde. Sonst räumte _prune ihn gleich weg.
 	session = "sitzung-" + stamp()
 	var old: Array = _sessions()
@@ -63,13 +63,33 @@ static func start(head: String) -> void:
 	_text = FileAccess.open(folder.path_join(session + ".txt"), FileAccess.WRITE)
 	_written = 0
 	_last = ""
-	var mark := FileAccess.open(folder.path_join(RUNNING), FileAccess.WRITE)
+	var mark := FileAccess.open(folder.path_join(RUNNING % OS.get_process_id()), FileAccess.WRITE)
 	if mark != null:
 		mark.store_string(session)
 	_prune()
 	_watch = Watch.new(problem)
 	OS.add_logger(_watch)
 	line(head)
+
+
+## Räumt liegen gebliebene Zettel weg und nennt die letzte Sitzung, die nicht ordentlich zu Ende ging.
+static func _find_crash() -> String:
+	var found: String = ""
+	for file: String in DirAccess.get_files_at(folder):
+		if not file.begins_with("laeuft") or _still_plays(int(file.get_basename().get_slice("-", 1))):
+			continue
+		var lost: String = FileAccess.get_file_as_string(folder.path_join(file))
+		DirAccess.remove_absolute(folder.path_join(file))
+		if lost > found and FileAccess.file_exists(folder.path_join(lost + ".txt")):
+			found = lost
+	return found
+
+
+## Läuft das Spiel mit dieser Prozessnummer noch? Nur unter Linux zu erfahren, sonst gilt es als beendet.
+static func _still_plays(pid: int) -> bool:
+	if pid <= 0 or pid == OS.get_process_id() or not DirAccess.dir_exists_absolute("/proc/%d" % pid):
+		return false
+	return DirAccess.open("/proc/%d" % pid).read_link("exe") == DirAccess.open("/proc/self").read_link("exe")
 
 
 static func stop() -> void:
@@ -80,7 +100,7 @@ static func stop() -> void:
 	line("Ende")
 	_text = null
 	_moves = null
-	DirAccess.remove_absolute(folder.path_join(RUNNING))
+	DirAccess.remove_absolute(folder.path_join(RUNNING % OS.get_process_id()))
 
 
 static func stamp() -> String:

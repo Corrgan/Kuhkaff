@@ -18,13 +18,15 @@ static func has_key(key: String) -> bool:
 	return String(TranslationServer.translate(key)) != key
 
 
-## Argumente, die selbst Schlüssel sind (GOOD_RYE), werden mit übersetzt. „money“ kommt in Pfennig.
+## Argumente, die selbst Schlüssel sind (GOOD_RYE), werden mit übersetzt. „money“ kommt in Pfennig, „days“ wird zu „1 Arbeitstag“ oder „3 Arbeitstage“.
 static func say(key: String, args: Dictionary = {}) -> String:
 	var filled: Dictionary = {}
 	for name: String in args:
 		var value: Variant = args[name]
 		if name == "money":
 			filled[name] = money(value)
+		elif name == "days":
+			filled[name] = say("DAYS_ONE" if int(value) == 1 else "DAYS_MANY", {"n": value})
 		elif typeof(value) == TYPE_STRING:
 			filled[name] = String(TranslationServer.translate(value))
 		else:

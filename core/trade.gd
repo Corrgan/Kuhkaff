@@ -307,7 +307,7 @@ static func view(data: Dictionary, state: Dictionary, farm_id: int) -> Array:
 	for l: Dictionary in listings(data, state, farm_id):
 		var cow: Dictionary = l["cow"]
 		out.append({"id": cow["id"], "trader": l["trader"], "owner": l["owner"], "name": cow["name"], "color": cow["color"], "breed": cow["breed"],
-			"weight": Cows.seen_weight(cow), "ask": l["ask"], "spans": known(l), "told": (l["told"] as Array).duplicate(),
+			"weight": Cows.seen_weight(cow), "adult": Cows.is_adult(data, cow), "ask": l["ask"], "spans": known(l), "told": (l["told"] as Array).duplicate(),
 			"found": (l["seen"].get("quirks", []) as Array).duplicate(), "looked": not (l["seen"] as Dictionary).is_empty(),
 			"bid_done": (farm["bids"] as Array).has(cow["id"]), "blocked": (farm["blocked"] as Array).has(cow["id"])})
 	return out
