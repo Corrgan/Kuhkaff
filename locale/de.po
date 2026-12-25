@@ -1,0 +1,616 @@
+# Deutsche Anzeigetexte von Kuhkaff (CC BY-SA 4.0)
+msgid ""
+msgstr ""
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "GAME_NAME"
+msgstr "Kuhkaff"
+
+msgid "MONEY_GROSCHEN"
+msgstr "{g} Groschen"
+
+msgid "MONEY_BOTH"
+msgstr "{g} Groschen {p}"
+
+msgid "SEASON_0"
+msgstr "Frühling"
+
+msgid "SEASON_1"
+msgstr "Sommer"
+
+msgid "SEASON_2"
+msgstr "Herbst"
+
+msgid "SEASON_3"
+msgstr "Winter"
+
+msgid "GOAL_ESTATE"
+msgstr "Hofwertung"
+
+msgid "GOAL_RICHEST"
+msgstr "Reichster Bauer"
+
+msgid "GOAL_BREEDER"
+msgstr "Bester Züchter"
+
+msgid "GOAL_RACE"
+msgstr "Wettlauf zum Vermögen"
+
+msgid "GOOD_RYE"
+msgstr "Roggen"
+
+msgid "GOOD_OATS"
+msgstr "Hafer"
+
+msgid "GOOD_HAY"
+msgstr "Heu"
+
+msgid "GOOD_MILK"
+msgstr "Milch"
+
+msgid "GOOD_CATTLE"
+msgstr "Vieh"
+
+msgid "CROP_RYE"
+msgstr "Roggen"
+
+msgid "CROP_OATS"
+msgstr "Hafer"
+
+msgid "LAND_FIELD"
+msgstr "ein Feld"
+
+msgid "LAND_MEADOW"
+msgstr "eine Wiese"
+
+msgid "BREED_MARSH"
+msgstr "Marschkuh"
+
+msgid "BREED_GEEST"
+msgstr "Geestkuh"
+
+msgid "BREED_MOOR"
+msgstr "Moorkuh"
+
+msgid "COLOR_BLACK_PIED"
+msgstr "schwarzbunt"
+
+msgid "COLOR_BLACK"
+msgstr "schwarz"
+
+msgid "COLOR_BLUE_PIED"
+msgstr "blaubunt"
+
+msgid "COLOR_RED"
+msgstr "rot"
+
+msgid "COLOR_RED_PIED"
+msgstr "rotbunt"
+
+msgid "COLOR_BROWN"
+msgstr "braun"
+
+msgid "COLOR_GREY"
+msgstr "grau"
+
+msgid "ASPECT_AGE"
+msgstr "Zähne"
+
+msgid "ASPECT_MILK"
+msgstr "Euter"
+
+msgid "ASPECT_HEALTH"
+msgstr "Gang"
+
+msgid "ASPECT_TEMPER"
+msgstr "Augen"
+
+msgid "MOOD_3"
+msgstr "Hat den ganzen Tag Zeit."
+
+msgid "MOOD_2"
+msgstr "Guckt schon mal zur nächsten Kuh."
+
+msgid "MOOD_1"
+msgstr "Atmet hörbar durch die Nase."
+
+msgid "MOOD_0"
+msgstr "Hat den Hut schon in der Hand."
+
+msgid "CHARACTER_GEIZHALS"
+msgstr "Geizhals"
+
+msgid "CHARACTER_ZOCKER"
+msgstr "Zocker"
+
+msgid "CHARACTER_KUHNAERRIN"
+msgstr "Kuhnärrin"
+
+msgid "CHARACTER_ABERGLAEUBISCHER"
+msgstr "Abergläubischer"
+
+msgid "CHARACTER_"
+msgstr "Mensch"
+
+msgid "TRADER_CHATTERBOX"
+msgstr "Klönschnacker – hält keine Stille aus"
+
+msgid "TRADER_GRUMP"
+msgstr "Brummbär – sagt wenig, und das stimmt meistens"
+
+msgid "TRADER_BIGMOUTH"
+msgstr "Großmaul – bei ihm ist jede Kuh die beste"
+
+msgid "TRADER_HURRIED"
+msgstr "Eilig – die Milch steht zu Hause auf dem Herd"
+
+msgid "TRADER_STICKLER"
+msgstr "Pingelig – hat das alles schriftlich"
+
+msgid "TRADER_COUSIN"
+msgstr "Verwandtschaft – macht dir einen Sonderpreis"
+
+msgid "QUIRK_KICKER"
+msgstr "tritt beim Melken"
+
+msgid "QUIRK_RUNAWAY"
+msgstr "bricht aus"
+
+msgid "QUIRK_GLUTTON"
+msgstr "frisst für zwei"
+
+msgid "QUIRK_SINGER"
+msgstr "gibt nur Milch, wenn gesungen wird"
+
+msgid "QUIRK_NO_PARSONS"
+msgstr "mag keine Pfarrer"
+
+msgid "QUIRK_SOUR_MILK"
+msgstr "gibt Milch, die schon sauer guckt"
+
+msgid "QUIRK_LAP_COW"
+msgstr "hält sich für einen Hofhund"
+
+msgid "QUIRK_BAILIFF_FACE"
+msgstr "sieht aus wie der Vogt"
+
+msgid "QUIRK_FRUGAL"
+msgstr "wird vom Zugucken satt"
+
+msgid "QUIRK_KICKER_EVENT"
+msgstr "{cow} hat getreten. Der Eimer hat verloren."
+
+msgid "QUIRK_RUNAWAY_EVENT"
+msgstr "{cow} war beim Nachbarn. Dessen Kohl ist es nicht mehr."
+
+msgid "QUIRK_GLUTTON_EVENT"
+msgstr "{cow} hat gefressen. Und dann noch mal."
+
+msgid "QUIRK_SINGER_EVENT"
+msgstr "{cow} wollte heute zwei Strophen."
+
+msgid "QUIRK_NO_PARSONS_EVENT"
+msgstr "{cow} hat den Pfarrer übers Heck gejagt. Er will das ansprechen."
+
+msgid "QUIRK_SOUR_MILK_EVENT"
+msgstr "Die Milch von {cow} hat Meinung."
+
+msgid "QUIRK_LAP_COW_EVENT"
+msgstr "{cow} hat am Tor jeden begrüßt. Die Leute mögen das."
+
+msgid "QUIRK_BAILIFF_FACE_EVENT"
+msgstr "{cow} wurde wieder mit dem Vogt verwechselt. Das Dorf lacht, der Vogt nicht."
+
+msgid "QUIRK_FRUGAL_EVENT"
+msgstr "{cow} hat was übrig gelassen."
+
+msgid "WEATHER_SPRING_WET"
+msgstr "Der Frühling ist nass. Die Enten sind zufrieden."
+
+msgid "WEATHER_SPRING_GREY"
+msgstr "Der Frühling ist grau. Also ein ganz normaler."
+
+msgid "WEATHER_SPRING_MILD"
+msgstr "Der Frühling ist mild. Die Alten trauen dem nicht."
+
+msgid "WEATHER_SUMMER_HAIL"
+msgstr "Hagel im Sommer. Kann man nichts machen."
+
+msgid "WEATHER_SUMMER_RAIN"
+msgstr "Der Sommer fiel dieses Jahr auf einen Dienstag."
+
+msgid "WEATHER_SUMMER_DRIZZLE"
+msgstr "Ein bisschen Niesel, ein bisschen Sonne. Man kann nicht klagen, tut es aber."
+
+msgid "WEATHER_SUMMER_SUN"
+msgstr "Sonne satt. Der Nachbar hat gelächelt, hoffentlich ist er nicht krank."
+
+msgid "WEATHER_AUTUMN_STORM"
+msgstr "Herbststurm. Es ist erst Sturm, wenn die Schafe keine Locken mehr haben."
+
+msgid "WEATHER_AUTUMN_FOG"
+msgstr "Nebel. Der Viehmarkt findet statt, man muss ihn nur finden."
+
+msgid "WEATHER_WINTER_MUD"
+msgstr "Ein matschiger Winter. Das Vieh braucht weniger Heu, die Stiefel mehr Fett."
+
+msgid "WEATHER_WINTER_FROST"
+msgstr "Frost. Der Brunnen hat zu."
+
+msgid "WEATHER_WINTER_LONG"
+msgstr "Ein langer Winter. Das Heu geht schneller weg als der Schnee."
+
+msgid "NEWS_HARVEST_0"
+msgstr "Eine schlechte Ernte. Korn wird teuer."
+
+msgid "NEWS_HARVEST_1"
+msgstr "Eine mittlere Ernte. Reicht."
+
+msgid "NEWS_HARVEST_2"
+msgstr "Eine gute Ernte. Keiner gibt es zu."
+
+msgid "RUMOUR_UP"
+msgstr "Im Krug heißt es: {good} wird teurer."
+
+msgid "RUMOUR_DOWN"
+msgstr "Im Krug heißt es: {good} wird billiger."
+
+msgid "GAME_OVER"
+msgstr "Schluss für diese Generation. Vorn liegt: {farm}."
+
+msgid "GOOD_SOLD"
+msgstr "Verkauft: {n} {good} für {money}."
+
+msgid "GOOD_BOUGHT"
+msgstr "Gekauft: {n} {good} für {money}."
+
+msgid "COW_QUICK_SOLD"
+msgstr "{cow} ist verkauft, ohne langes Reden, für {money}."
+
+msgid "COW_SOLD"
+msgstr "Handschlag. {trader} nimmt {cow} für {money}."
+
+msgid "COW_BOUGHT"
+msgstr "Handschlag. {cow} gehört dir, für {money}. Umtausch ausgeschlossen."
+
+msgid "LOOK_AGE"
+msgstr "Zähne von {cow}: zwischen {from} und {to} Jahreszeiten alt."
+
+msgid "LOOK_MILK"
+msgstr "Euter von {cow}: zwischen {from} und {to} Kilo Milch im Jahr."
+
+msgid "LOOK_HEALTH"
+msgstr "Gang von {cow}: Gesundheit zwischen {from} und {to}."
+
+msgid "LOOK_TEMPER"
+msgstr "Augen von {cow}: Gemüt zwischen {from} und {to}."
+
+msgid "HAGGLE_OPEN_BUY"
+msgstr "{trader} will {money} für {cow}."
+
+msgid "HAGGLE_OPEN_SELL"
+msgstr "{trader} bietet {money} für {cow}."
+
+msgid "HAGGLE_SPOTTED"
+msgstr "{trader} guckt genau hin: „{quirk}, was?“"
+
+msgid "HAGGLE_ACCEPT"
+msgstr "{trader} nickt. {money}."
+
+msgid "HAGGLE_COUNTER"
+msgstr "{trader}: „Nee. Aber {money}, weil du es bist.“"
+
+msgid "HAGGLE_INSULT"
+msgstr "{trader}: „Willst du die Kuh oder nur den Strick?“"
+
+msgid "HAGGLE_RIGHT"
+msgstr "{trader} räuspert sich. „Na gut. {money}.“"
+
+msgid "HAGGLE_WRONG"
+msgstr "{trader}: „Wo siehst du das denn? Die Kuh ist beleidigt, und ich auch.“"
+
+msgid "HAGGLE_RIGHT_PRAISE"
+msgstr "{trader} nickt widerwillig. „Stimmt wohl. {money}.“"
+
+msgid "HAGGLE_WRONG_PRAISE"
+msgstr "{trader}: „Reden wir von derselben Kuh?“"
+
+msgid "HAGGLE_HM_YES"
+msgstr "Hm. {trader} wird unruhig. „{money}?“"
+
+msgid "HAGGLE_HM_NO"
+msgstr "Hm. {trader} sagt auch: „Hm.“"
+
+msgid "HAGGLE_CALLBACK"
+msgstr "{trader} ruft hinterher: „{money}! Letztes Wort!“"
+
+msgid "HAGGLE_GONE"
+msgstr "{trader} guckt dir nach. Mehr passiert nicht."
+
+msgid "HAGGLE_REFUSED"
+msgstr "{trader} hat genug und packt ein."
+
+msgid "CLOSE_SPOIL"
+msgstr "Verdorben oder von Mäusen geholt: {n} {good}."
+
+msgid "CLOSE_CORVEE_SKIPPED"
+msgstr "Der Frondienst wurde vergessen. Der Vogt nicht. Kostet {money}."
+
+msgid "CLOSE_HARVEST"
+msgstr "{good} geerntet: {n} Scheffel. Der Zehnte nimmt {tithe} davon."
+
+msgid "CLOSE_ROTTEN"
+msgstr "Auf {n} Feldern steht das Korn noch. Bald liegt es."
+
+msgid "CLOSE_HAY"
+msgstr "{n} Fuder Heu sind drin."
+
+msgid "CLOSE_CALF"
+msgstr "{cow} hat gekalbt. Das Kleine heißt {calf}."
+
+msgid "CLOSE_BULL_CALF"
+msgstr "{cow} hat ein Bullenkalb. Der Schlachter zahlt {money}."
+
+msgid "CLOSE_HUNGRY"
+msgstr "{cow} hat Hunger. Heu ist alle."
+
+msgid "CLOSE_REVEAL"
+msgstr "{cow} hat sich eingelebt. Jetzt weiß man, was man gekauft hat. Macken: {quirks}."
+
+msgid "CLOSE_DEAD"
+msgstr "{cow} ist tot. Mehr gibt es dazu nicht zu sagen."
+
+msgid "CLOSE_MILK"
+msgstr "{n} Kannen Milch gemolken."
+
+msgid "CLOSE_FOOD_BOUGHT"
+msgstr "Der Kornboden ist leer. {n} Scheffel dazugekauft, für {money}. Teuer, aber man isst ja mit."
+
+msgid "CLOSE_WAGES"
+msgstr "Lohn gezahlt: {money}."
+
+msgid "CLOSE_RENT"
+msgstr "Martini. Der Grundzins ist bezahlt: {money}."
+
+msgid "CLOSE_RENT_UNPAID"
+msgstr "Martini. {money} Grundzins, und kein Geld im Haus. Der Vogt setzt sich schon mal."
+
+msgid "CLOSE_LIE_FOUND"
+msgstr "{farm} hat {trader} die Kuh {cow} verkauft und etwas vergessen: „{quirk}“. Das Dorf redet."
+
+msgid "CLOSE_EMERGENCY_SALE"
+msgstr "Notverkauf: {n} {good} für {money}."
+
+msgid "CLOSE_FAMILY_HELP"
+msgstr "{farm} ist blank. Die Verwandtschaft hilft und erwähnt das ab jetzt bei jeder Feier."
+
+msgid "CLOSE_SEIZED"
+msgstr "{farm} ist wieder blank. Der Vogt nimmt {n} Stück Vieh mit."
+
+msgid "CLOSE_FARM_LOST"
+msgstr "{farm} fällt an den Lehnsherrn. Die Nachbarn haben es immer gesagt."
+
+msgid "CLOSE_LAND"
+msgstr "{farm} bekommt vom Lehnsherrn {kind}."
+
+msgid "REASON_MOVE_SHAPE"
+msgstr "Dieser Zug ist unvollständig oder verdreht."
+
+msgid "REASON_MOVE_UNKNOWN"
+msgstr "Diesen Zug gibt es nicht."
+
+msgid "REASON_GAME_OVER"
+msgstr "Die Partie ist vorbei."
+
+msgid "REASON_NOT_YOUR_TURN"
+msgstr "Du bist nicht dran."
+
+msgid "REASON_NEGOTIATION_OPEN"
+msgstr "Erst zu Ende handeln, dann weglaufen."
+
+msgid "REASON_NO_NEGOTIATION"
+msgstr "Hier feilscht gerade keiner."
+
+msgid "REASON_ALREADY_AGREED"
+msgstr "Ihr seid euch schon einig. Hand drauf oder gehen."
+
+msgid "REASON_NO_DAYS"
+msgstr "Dafür reichen die Arbeitstage nicht."
+
+msgid "REASON_NO_MONEY"
+msgstr "Dafür reicht das Geld nicht."
+
+msgid "REASON_NO_STOCK"
+msgstr "So viel liegt nicht im Lager."
+
+msgid "REASON_NO_SEED"
+msgstr "Es fehlt Saatgut."
+
+msgid "REASON_NO_MANURE"
+msgstr "Nicht genug Mist. Hört man auch selten."
+
+msgid "REASON_NO_SUCH_FIELD"
+msgstr "Dieses Feld gibt es nicht."
+
+msgid "REASON_NO_SUCH_MEADOW"
+msgstr "Diese Wiese gibt es nicht."
+
+msgid "REASON_NO_SUCH_COW"
+msgstr "Diese Kuh steht hier nicht."
+
+msgid "REASON_NO_SUCH_CROP"
+msgstr "Das wächst hier nicht."
+
+msgid "REASON_NO_SUCH_GOOD"
+msgstr "Damit handelt keiner."
+
+msgid "REASON_NO_SUCH_TRADER"
+msgstr "Diesen Händler kennt keiner."
+
+msgid "REASON_NO_SUCH_ASPECT"
+msgstr "Da gibt es nichts zu gucken."
+
+msgid "REASON_NO_SUCH_QUIRK"
+msgstr "Diese Macke hat sie nicht."
+
+msgid "REASON_WRONG_SEASON"
+msgstr "Dafür ist die falsche Jahreszeit."
+
+msgid "REASON_FIELD_TAKEN"
+msgstr "Auf dem Feld steht schon was."
+
+msgid "REASON_FIELD_EMPTY"
+msgstr "Auf dem Feld steht nichts."
+
+msgid "REASON_ALREADY_DONE"
+msgstr "Das ist schon erledigt."
+
+msgid "REASON_BAD_QUANTITY"
+msgstr "Diese Menge geht nicht."
+
+msgid "REASON_NOBODY_LEFT"
+msgstr "Mehr Leute gibt es nicht."
+
+msgid "REASON_BAD_REPUTATION"
+msgstr "Bei dir will keiner arbeiten."
+
+msgid "REASON_NO_MARKET_DAY"
+msgstr "Dafür musst du erst zum Markt."
+
+msgid "REASON_TRADER_AWAY"
+msgstr "Der Händler ist nicht da."
+
+msgid "REASON_TRADER_DONE"
+msgstr "Der Händler will heute nicht mehr."
+
+msgid "REASON_COW_TOO_NEW"
+msgstr "Die hast du gerade erst gekauft. Lern sie erst mal kennen."
+
+msgid "REASON_BID_MUST_RISE"
+msgstr "Weniger bieten als eben? Das macht man nicht."
+
+msgid "REASON_BID_MUST_FALL"
+msgstr "Mehr verlangen als eben? Das macht man nicht."
+
+msgid "REASON_BID_ABOVE_PRICE"
+msgstr "So viel will er gar nicht haben."
+
+msgid "REASON_BID_BELOW_OFFER"
+msgstr "Er bietet schon mehr als das."
+
+msgid "REASON_CONFIG_SEED"
+msgstr "Der Startwert muss eine ganze Zahl sein."
+
+msgid "REASON_CONFIG_FARMS"
+msgstr "Es fehlt die Liste der Höfe."
+
+msgid "REASON_CONFIG_FARM_COUNT"
+msgstr "So viele Höfe passen nicht ins Dorf."
+
+msgid "REASON_CONFIG_FARM"
+msgstr "Ein Hof ist unvollständig beschrieben."
+
+msgid "REASON_CONFIG_ROUNDS"
+msgstr "Diese Rundenzahl ist nicht vorgesehen."
+
+msgid "REASON_CONFIG_GOAL"
+msgstr "Dieses Siegziel gibt es nicht."
+
+msgid "REASON_SAVE_BROKEN"
+msgstr "Der Spielstand ist beschädigt."
+
+msgid "REASON_SAVE_FORMAT"
+msgstr "Der Spielstand stammt aus einer anderen Fassung."
+
+msgid "REASON_SAVE_OTHER_DATA"
+msgstr "Der Spielstand gehört zu anderen Spieldaten oder Mods."
+
+msgid "DATA_ERR_FILE"
+msgstr "{path}: Datei fehlt, ist zu groß oder nicht lesbar."
+
+msgid "DATA_ERR_JSON"
+msgstr "{file}, Zeile {line}: kein gültiges JSON ({detail})."
+
+msgid "DATA_ERR_FRACTION"
+msgstr "{file}{path}: Kommazahlen sind nicht erlaubt, nur ganze Zahlen."
+
+msgid "DATA_ERR_OBJECT"
+msgstr "{path}: Hier wird ein Block mit Feldern erwartet."
+
+msgid "DATA_ERR_MISSING"
+msgstr "{path}: Das Feld fehlt."
+
+msgid "DATA_ERR_UNKNOWN"
+msgstr "{path}: Dieses Feld gibt es nicht. Tippfehler?"
+
+msgid "DATA_ERR_INT"
+msgstr "{path}: Ganze Zahl von {min} bis {max} erwartet, gefunden: {found}."
+
+msgid "DATA_ERR_BOOL"
+msgstr "{path}: true oder false erwartet, gefunden: {found}."
+
+msgid "DATA_ERR_TEXT"
+msgstr "{path}: Text erwartet, gefunden: {found}."
+
+msgid "DATA_ERR_ID"
+msgstr "{path}: Kennung aus a-z, 0-9 und _ erwartet, gefunden: {found}."
+
+msgid "DATA_ERR_LIST"
+msgstr "{path}: Nicht leere Liste erwartet."
+
+msgid "DATA_ERR_COUNT"
+msgstr "{path}: Liste mit {n} ganzen Zahlen erwartet."
+
+msgid "DATA_ERR_PAIR"
+msgstr "{path}: Der kleinere Wert muss vorn stehen."
+
+msgid "DATA_ERR_DOUBLE"
+msgstr "{path}: Die Kennung {id} kommt doppelt vor."
+
+msgid "DATA_ERR_LINK"
+msgstr "{path}: Verweis auf unbekannten Eintrag {id}."
+
+msgid "DATA_ERR_NEEDED"
+msgstr "{path}: Der Eintrag {id} wird gebraucht und fehlt."
+
+msgid "DATA_ERR_WEATHER"
+msgstr "{path}: Für Jahreszeit {n} fehlt das Wetter."
+
+msgid "PLAY_ROUND"
+msgstr "Runde {n}: {season} im Jahr {year}"
+
+msgid "PLAY_END"
+msgstr "Endstand nach {n} Runden"
+
+msgid "PLAY_RANK"
+msgstr "{rank}. {farm} ({character}): {score} Punkte, {money}, {cows} Stück Vieh, {plots} Stück Land, Ansehen {reputation}, Pleiten {bust}, Karostufe {check}"
+
+msgid "PLAY_REJECTED"
+msgstr "Vom Kern abgelehnte Züge: {n}"
+
+msgid "PLAY_HASH"
+msgstr "Prüfwert: {hash}"
+
+msgid "PLAY_REPLAY"
+msgstr "Nachgespielt aus {n} Zügen, Prüfwert: {hash}"
+
+msgid "BATCH_HEAD"
+msgstr "{games} Partien mit {farms} Höfen, Startwerte ab {first}, Besetzung {lineup}. Geld in Groschen."
+
+msgid "BATCH_COLUMNS"
+msgstr "Wer                Höfe  Siege  Rang Verm.Ø Verm.M  P10   Kühe  Land  Ans.  Pleite Verlor. Kauf  je Gr. Verk. je Gr. Blicke"
+
+msgid "BATCH_YEARS"
+msgstr "Vermögen nach Jahren, {who}: {list}"
+
+msgid "BATCH_PRICE"
+msgstr "Preisstand {good}: tiefster {low} %, höchster {high} % (Grenzen {min} bis {max} %)"
+
+msgid "BATCH_BUST"
+msgstr "Pleiten: {n} von {all} Höfen, früheste in Runde {first}, davon {early} in Runde 1 bis 4"
+
+msgid "BATCH_REJECTED"
+msgstr "Abgelehnte Züge der Computerspieler: {list}"
