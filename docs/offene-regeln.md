@@ -12,6 +12,11 @@ Hier steht, was die Regeln der Lehnszeit (Fassung 0.1) offen lassen und was der 
    eine begrenzte Sommerweide, ist eine Regelfrage und hier nicht eingebaut.
 4. **Scheinverkäufe.** Zwei Höfe können sich Kühe für einen Pfennig zuschieben. Die Regeln verbieten es nicht, der Kern auch nicht.
    Computerhöfe tun es nicht.
+5. **Schwund bei kaputten Gebäuden.** Die Regel sagt, Heu und Korn verderben „entsprechend mehr“, wenn Schober oder Speicher herunterkommen.
+   Gemeint sein kann ein Zehntel mehr als sonst (statt 5 dann 5,5 Prozent) oder zehn Prozentpunkte mehr (statt 5 dann 15). Bis zur Entscheidung
+   passiert nichts: `spoil_permille` in `conditions.json` steht auf 0. Für die erste Lesart gehören dort 0, 0, 5, 10 hin, für die zweite 0, 0, 100, 200.
+6. **Aufträge unter Freunden.** Zwei Menschen können sich Zettel über einen Scheffel für einen Pfennig zuschieben und so Ansehen und später
+   Erfahrung sammeln. Der Kern verbietet es nicht, zählt solche Aufträge aber eigens (`contracts_near`).
 
 ## Gesetzte Abläufe
 
@@ -59,3 +64,21 @@ Hier steht, was die Regeln der Lehnszeit (Fassung 0.1) offen lassen und was der 
 - **Skills, Talente, Perks** gibt es noch nicht. Die Liste je Hof ist da und leer, die Rechnung liest sie schon.
 - **Bester Züchter:** Wert der sechs besten Tiere in Groschen.
 - **Spielstände** aus fremder Hand: Die Form wird geprüft, damit nichts abstürzt. Ob jemand sein Geld im Editor verdoppelt hat, sieht der Kern nicht.
+- **Verfall:** Jedes Gebäude hat seine eigene Uhr, alle 10 bis 14 Runden geht es eine Stufe abwärts. Bei einem Herbststurm trifft es jedes
+  Gebäude mit 25 Prozent zusätzlich. Die Regel nennt für den Sturm keine Zahl.
+- **Folgen des Zustands:** „0, 10, 20 % weniger Milch“ gilt für abgenutzt, beschädigt und baufällig. Jedes baufällige Gebäude kostet für sich 1 Ansehen.
+- **Kuhstall 2:** Kühe werden halb so oft krank. Die Regel sagt nur „seltener“.
+- **Bauen:** Geld und Arbeitstage gehen beim Auftrag weg. Der Abschluss dieser Runde rechnet noch mit dem alten Gebäude, danach steht das neue und ist heil.
+  Solange das Gerüst steht, wird dort nicht geflickt.
+- **Flicken** macht ein Gebäude in einem Gang wieder gut, egal wie weit es herunter war.
+- **Haupthaus:** Die 5 Ansehen gibt es einmal, wenn es fertig ist. Bessere Chancen bei der Partnersuche kommen mit der Familie.
+- **Wertung:** Ausrüstung und Ausbau zählen nicht zum Vermögen, im Kontor hinterlegtes Geld schon.
+- **Zettel aus dem Dorf** hängen eine Jahreszeit, immer drei verschiedene Waren, egal wie viele Höfe mitspielen. Mengen, Fristen und Häufigkeit
+  stehen in `contracts.json`; die Regel nennt dafür keine Zahlen.
+- **Frist:** Bis zum Ende der genannten Jahreszeit darf geliefert werden.
+- **Gesuchte Kuh:** ausgewachsen, richtige Farbe, höchstens so alt wie genannt (volle Jahre). Der Tagespreis ist der Wert einer durchschnittlichen Kuh,
+  die passt. Wie beim Viehmarkt muss sie sich erst eingelebt haben, eine frisch gekaufte geht also erst nächste Runde.
+- **Teillieferungen** liegen im Kontor. Platzt der Auftrag, bekommt auch der Hof die Ware nicht, der den Zettel ausgehängt hat, nur sein Geld zurück.
+- **Eigene Zettel** gibt es für Waren, nicht für Kühe, mit höchstens drei Jahreszeiten Frist. Solange ihn keiner hat, darf man ihn abnehmen.
+- **Pleite und Kontor:** Bevor Vorräte verkauft werden, kommt ein eigener freier Zettel ab. Fällt ein Hof, platzen seine angenommenen Aufträge.
+  Hat jemand seinen Zettel angenommen, gilt der weiter und wird aus dem hinterlegten Geld bezahlt.

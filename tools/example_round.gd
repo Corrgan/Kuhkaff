@@ -33,6 +33,12 @@ func _init() -> void:
 	var own: Dictionary = session.game.view(0)["me"]["cows"][0]
 	_do({"type": "list_cow", "cow": own["id"], "price": int(own["value"]) * 12 / 10, "floor": own["value"], "told": own["quirks"]})
 	_do({"type": "care", "cow": offer["id"]})
+	var stock: Dictionary = session.game.view(0)["me"]["stock"]
+	var notices: Array = session.game.view(0)["office"]["notices"].filter(func(c: Dictionary) -> bool: return int(c["due_in"]) > 0 and int(stock.get(c["good"], 0)) >= 2)
+	var notice: Dictionary = notices[0]
+	print("# aus office.notices: ", JSON.stringify(notice))
+	_do({"type": "take_contract", "contract": notice["id"]})
+	_do({"type": "deliver", "contract": notice["id"], "qty": 2, "cow": 0})
 	_do({"type": "end_turn"})
 	while session.step():
 		pass

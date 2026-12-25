@@ -101,6 +101,13 @@ Jeder Zug trägt `farm` und `type`. Fehlende oder zusätzliche Felder führen zu
 | `list_cow` | `cow`, `price`, `floor`, `told` | anderen Höfen anbieten; `told` sind die genannten Macken, der Rest gilt als verschwiegen. Noch einmal ändert das Angebot |
 | `unlist_cow` | `cow` | Angebot zurückziehen |
 | `bailiff` | `answer`: „honest“, „bad_year“, „hide_cow“, „ham“ | Herbst, einmal; gewürfelt wird sofort, gezahlt beim Abschluss. Wer nichts sagt, zahlt ehrlich |
+| `buy_tool` | `tool` | immer, beim Schmied; jedes Stück einmal, kostet keine Arbeitstage |
+| `build` | `building` | immer, in der Zimmerei; Geld und Arbeitstage sofort, fertig nach dem Abschluss dieser Runde. Ein Bau zur Zeit |
+| `repair` | `buildings` (Liste) | flickt ein oder mehrere Gebäude, alle oder keins |
+| `take_contract` | `contract` | Zettel im Kontor annehmen, höchstens zwei gleichzeitig |
+| `deliver` | `contract`, `qty`, `cow` | liefern, auch in Teilen. `cow` ist bei Waren 0. Bei einem Kuh-Auftrag ist `qty` 1 und `cow` die Kuh |
+| `post_contract` | `good`, `qty`, `price`, `due_in` | eigenen Zettel aushängen; `price` für alles zusammen wird hinterlegt. `due_in` 0 = noch diese Jahreszeit |
+| `withdraw_contract` | – | eigenen Zettel abnehmen, solange ihn keiner angenommen hat |
 | `end_turn` | – | nächster Hof; nach dem letzten kommt der Abschluss |
 
 Auf ein Gegengebot folgt `BID_YES` (gekauft), `BID_NO` (genannter Preis gilt weiter) oder `BID_INSULT` (diese Kuh ist für diesen Hof
@@ -117,6 +124,9 @@ in dieser Runde weg). Verkauft ein Hof an einen anderen, erfährt er es im Beric
 | `me` | eigener Hof: Geld, Tage, Lager, Felder, Wiesen, Kühe, Gunst, Ansehen, Zins, Lohn |
 | `me.cows[]` | bekannte Kühe mit allen Werten, `day_price` (zahlt der Markt heute) und `sale` ({} oder `price`, `floor`, `told`); frisch gekaufte (`revealed` = false) nur mit `info`, dem Wissen vom Kauf |
 | `bailiff` | nur im Herbst, sonst {}. Vor der Antwort `choices[]`: `id`, `safe`, `percent` (genau damit wird gewürfelt), `parts` (woraus sich die Chance ergibt), `good`/`bad` = was zu zahlen ist, wenn es klappt oder nicht. Danach `answer`, `caught` und `bill` |
+| `me.tools`, `me.work` | eigene Ausrüstung; je Arbeit (`sow`, `harvest`, `mow`, `manure`) `days` je Arbeitsgang, `batch` = Felder oder Wiesen je Arbeitsgang, `next` = was das nächste Stück kostet (0, wenn der letzte Arbeitsgang noch reicht) |
+| `smith`, `carpenter`, `office` | alles für die Anzeige an diesen Orten, siehe unten |
+| `farms[].buildings` | je Gebäude `level`, `condition` (0 gut bis 3 baufällig), `site` (Gerüst steht); das sehen alle |
 | `farms[]` | Öffentliches über alle Höfe, auch `shirt` und `shirt_check` (1 = riesige Karos bis 8 = winzige) |
 | `traders[]` | Name, Typ, `attitude` (-1 nachtragend, 0, 1 freundlich) |
 | `offers[]` | alles, was zu haben ist. Vom Markt: `trader` ≥ 0, von einem Hof: `owner` ≥ 0. `adult` = kein Kalb, `ask` = genannter Preis, `spans` = Alter, Milch, Gesundheit und nach dem Hinsehen Gemüt als `from`/`to`, mit `said` = nur laut Verkäufer, `told` = zugegebene, `found` = selbst entdeckte Macken, dazu `looked`, `bid_done`, `blocked` |
@@ -126,6 +136,67 @@ in dieser Runde weg). Verkauft ein Hof an einen anderen, erfährt er es im Beric
 Nachlass. Chancen, Misstrauen und die Antwort eines Hofs sehen andere nicht, nur wer erwischt wurde, steht im Dorftratsch.
 
 Der niedrigste Preis (`floor`) steht nur in der Sicht des Hofs, der ihn festgelegt hat. `tests/test_trade.gd` und `tests/test_view.gd` wachen darüber.
+
+## Schmied, Zimmerei, Kontor
+
+Je Ort steht in der Sicht fertig, was angezeigt wird. `reason` ist überall leer, wenn der Zug jetzt geht, sonst der Grundschlüssel für
+`Texts.reason`. Ob der Hof überhaupt dran ist, prüft weiter `game.check`. `effects` sind Paare `{key, args}` für `Texts.say`, in `args` stehen
+`before` und `after`. **Arbeitstage nie aus `rules.work` anzeigen, sondern aus `me.work`**, sonst stimmen sie nach einem Kauf nicht mehr.
+
+`view["smith"]["tools"][]`:
+
+| Feld | Inhalt |
+|---|---|
+| `id`, `price`, `owned`, `reason` | Name als Text: `TOOL_…` |
+| `effects` | vorher und nachher; bei gekauften Stücken steht in `before`, wie es ohne sie wäre |
+
+`view["carpenter"]`:
+
+| Feld | Inhalt |
+|---|---|
+| `buildings[]` | `id` (Text `BUILDING_…`), `level`, `condition` (0 bis 3), `condition_id` (Text `CONDITION_…`), `site` = hier steht das Gerüst |
+| `buildings[].build` | nächster Ausbau: `level`, `price`, `days`, `reason`, `effects`; {} = mehr geht nicht |
+| `buildings[].repair` | `price`, `days`, `reason`, `effects`; {} = nichts zu flicken |
+| `site` | Gebäude im Bau oder "" |
+| `repair_all` | „alles flicken“: `buildings` (so in den Zug `repair`), `price`, `days`, `reason` |
+
+`view["office"]`:
+
+| Feld | Inhalt |
+|---|---|
+| `notices[]` | hängende Zettel, `reason` gilt fürs Annehmen |
+| `held[]` | angenommene Aufträge, `reason` gilt fürs Liefern; dazu `open` = was noch fehlt und `qty_max` = was davon jetzt gleich hin kann |
+| `own` | eigener Zettel, {} = keiner; dazu `taken`, `reason` gilt fürs Abnehmen |
+| `post` | `reason` = warum gerade kein eigener Zettel geht, `due_max` je Ware = längste Frist |
+| `held_max`, `done`, `failed`, `reputation_done`, `reputation_failed` | Obergrenze, Zähler des Hofs, Ansehen für erfüllt und geplatzt |
+
+Jeder Zettel hat `id`, `owner` (-1 = aus dem Dorf, sonst der Hof), `good` („cattle“ = eine Kuh), `qty`, `delivered`, `price` für alles zusammen,
+`day_value` (Tagespreis derselben Menge heute), `due_in` (0 = nur noch diese Jahreszeit), bei Kühen `color` und `max_years`, und `text` als
+fertigen Satz `{key, args}`. `cows` nennt die eigenen Kühe, die passen.
+
+Geliefertes liegt im Kontor, bis alles da ist: Erst mit dem letzten Stück gibt es Geld, Ansehen und beim Zettel eines Hofs die Ware für ihn.
+Ist die Frist um, ist es weg. Teile meldet `CONTRACT_PART`, den Abschluss `CONTRACT_DONE`, einen geplatzten Auftrag der Bericht mit
+`CLOSE_CONTRACT_FAILED` und `CLOSE_CONTRACT_LOST`. Wer einen Zettel ausgehängt hat, liest dort `CLOSE_NOTICE_SERVED` oder `CLOSE_NOTICE_BACK`.
+
+| Ablehnungsgrund | bei |
+|---|---|
+| `no_such_tool`, `already_owned` | `buy_tool` |
+| `no_such_building`, `already_building`, `top_level` | `build` |
+| `no_such_building`, `nothing_to_repair`, `under_scaffold` | `repair` |
+| `no_such_contract`, `contract_taken`, `own_contract`, `contracts_full` | `take_contract` |
+| `no_such_contract`, `bad_quantity`, `more_than_open`, `no_stock`, `no_such_cow`, `cow_too_new`, `wrong_cow` | `deliver` |
+| `no_such_good`, `notice_up`, `bad_quantity`, `bad_due`, `goods_spoil` | `post_contract` |
+| `no_such_contract`, `contract_taken` | `withdraw_contract` |
+
+Dazu wie überall `no_money`, `no_days` und `move_shape`.
+
+Im Spielstand stehen je Hof `tools`, `work_left` (angefangene Arbeitsgänge), `buildings` (`level`, `condition`, `wear`), `site` und in `stats` die
+Zähler `contracts_taken`, `contracts_done`, `contracts_near` (davon für andere Höfe) und `contracts_failed`; alle Zettel liegen in `contracts`.
+`wear`, die Runden bis zur nächsten Stufe abwärts, bleibt geheim. Spielstände der vorigen Fassung lehnt der Kern mit `save_format` ab.
+
+Die Angebote stehen in `tools.json`, `buildings.json`, `conditions.json` und `contracts.json`, Fristen, Aufschlag und Verfall in `rules.json` unter
+`contracts` und `buildings`. In `characters.json` steuern `wish` (Vorlieben in Pfennig), `repair_from`, `contracts`, `contract_bet`, `contract_goods` und
+`posts`, wie Computerspieler damit umgehen. `rule_ai.gd` hat dazu `closed`: Arbeitsschritte, die ausfallen, `TOWN` steht für alle drei Orte.
 
 ## Chancen und Fähigkeiten
 
@@ -148,28 +219,34 @@ Echte Ausgabe von `tools/example_round.gd` (Startwert 7, Hof 0 ist ein Mensch). 
 Ereignisse als Satz, mit `#` Auszüge aus der Sicht.
 
 ```
-# Frühling, Tage 20, 60 Groschen, Der Frühling ist mild. Die Alten trauen dem nicht.
+# Frühling, Tage 20, 60 Groschen, Der Frühling ist nass. Die Enten sind zufrieden.
 {"cow":1,"farm":0,"type":"care"}
 {"cow":2,"farm":0,"type":"care"}
 {"crop":"oats","farm":0,"field":2,"type":"sow"}
 {"crop":"oats","farm":0,"field":3,"type":"sow"}
 {"farm":0,"good":"rye","qty":5,"type":"sell_good"}
     Verkauft: 5 Scheffel Roggen für 6 Groschen 11.
-# offers[0] = {"adult":true,"ask":876,"bid_done":false,"blocked":false,"breed":"geest","color":"COLOR_RED","found":[],"id":9,"looked":false,"name":"Rosa","owner":-1,"spans":{"age":{"from":12,"said":true,"to":24},"health":{"from":75,"said":true,"to":100},"milk":{"from":240,"said":false,"to":320}},"told":[],"trader":5,"weight":190}
+# offers[0] = {"adult":true,"ask":528,"bid_done":false,"blocked":false,"breed":"moor","color":"COLOR_BROWN","found":[],"id":9,"looked":false,"name":"Meta","owner":-1,"spans":{"age":{"from":36,"said":true,"to":48},"health":{"from":75,"said":true,"to":100},"milk":{"from":240,"said":true,"to":320}},"told":[],"trader":3,"weight":170}
 {"cow":9,"farm":0,"type":"look"}
-    Rosa genau angesehen. Rosa hat zurückgeguckt.
-# offers[0] = {"adult":true,"ask":876,"bid_done":false,"blocked":false,"breed":"geest","color":"COLOR_RED","found":[],"id":9,"looked":true,"name":"Rosa","owner":-1,"spans":{"age":{"from":33,"said":false,"to":38},"health":{"from":62,"said":false,"to":74},"milk":{"from":293,"said":false,"to":320},"temper":{"from":70,"said":false,"to":95}},"told":[],"trader":5,"weight":190}
-{"amount":700,"cow":9,"farm":0,"type":"bid_cow"}
-    „Joa.“ Base Trine schlägt ein: Rosa für 58 Groschen 4.
+    Meta genau angesehen. Meta hat zurückgeguckt.
+# offers[0] = {"adult":true,"ask":528,"bid_done":false,"blocked":false,"breed":"moor","color":"COLOR_BROWN","found":[],"id":9,"looked":true,"name":"Meta","owner":-1,"spans":{"age":{"from":45,"said":false,"to":50},"health":{"from":64,"said":false,"to":76},"milk":{"from":262,"said":false,"to":302},"temper":{"from":70,"said":false,"to":95}},"told":[],"trader":3,"weight":170}
+{"amount":422,"cow":9,"farm":0,"type":"bid_cow"}
+    „Joa.“ Antje Flink schlägt ein: Meta für 35 Groschen 2.
 {"cow":1,"farm":0,"floor":889,"price":1066,"told":[],"type":"list_cow"}
-    Magda steht zum Verkauf, für 88 Groschen 10. Jetzt müssen die Nachbarn nur noch gucken.
+    Inge steht zum Verkauf, für 88 Groschen 10. Jetzt müssen die Nachbarn nur noch gucken.
 {"cow":9,"farm":0,"type":"care"}
+# aus office.notices: {"color":"","cows":[],"day_value":284,"delivered":0,"due_in":2,"good":"rye","id":15,"max_years":0,"owner":-1,"price":345,"qty":17,"reason":"","text":{"args":{"good":"GOOD_RYE","money":345,"n":17,"season":"SEASON_2","unit":"UNIT_RYE"},"key":"CONTRACT_GOOD"}}
+{"contract":15,"farm":0,"type":"take_contract"}
+    Zettel eingesteckt: 17 Scheffel Roggen, spätestens im Herbst, für 28 Groschen 9.
+{"contract":15,"cow":0,"farm":0,"qty":2,"type":"deliver"}
+    2 Scheffel Roggen im Kontor abgegeben. Fehlen noch 15. Geld gibt es, wenn alles da ist.
 {"farm":0,"type":"end_turn"}
-# Sommer, 8 Groschen 7, report:
-    Rosa hat sich eingelebt. Jetzt weiß man, was man gekauft hat. Macken: 0.
-    25 Kannen Milch gemolken.
+# Sommer, 36 Groschen 9, report:
+    Meta hat ein Bullenkalb. Der Schlachter zahlt 5 Groschen.
+    Meta hat sich eingelebt. Jetzt weiß man, was man gekauft hat. Macken: 0.
+    22 Kannen Milch gemolken.
     Gegessen: 6 Scheffel Roggen.
-# state_hash = 3582e75807a884c3042e15acd37c8cf18e677306cf77719d16e9b5a73cf4e3b3
+# state_hash = 3aad5b417a8fee60278c0169ed2e37d863aad90e9e208f9255477ce18e262cb1
 ```
 
 ## Eigene Steuerung einhängen
@@ -222,4 +299,5 @@ GODOT=/pfad/zu/godot tools/package.sh                    # Pakete für Linux und
 godot --headless --path . --script res://tools/play.gd -- --seed 7 --farms 4 --story --replay
 godot --headless --path . --script res://tools/bailiff.gd                    # lohnt sich Schummeln beim Vogt?
 godot --headless --path . --script res://tools/batch.gd -- --games 300 --farms 4 --lineup characters --out out/probe
+godot --headless --path . --script res://tools/batch.gd -- --games 300 --probe scythe --out out/sense   # was bringt ein Stück? Vergleich mit --probe none
 ```
