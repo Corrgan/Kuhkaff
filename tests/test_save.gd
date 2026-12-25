@@ -1,0 +1,52 @@
+extends "res://tests/case.gd"
+
+
+func test_same_hash_after_loading() -> void:
+	var game: Game = new_game(5, 4, "rule")
+	var session: Session = Session.for_game(game)
+	var in_haggle: bool = false
+	for i: int in 900:
+		session.step()
+		if i % 60 == 0 or (not in_haggle and not game.state["negotiation"].is_empty()):
+			in_haggle = in_haggle or not game.state["negotiation"].is_empty()
+			var loaded: Dictionary = Game.from_json(game.data, game.to_json())
+			ok(loaded["ok"], "lädt nicht: %s" % loaded["reason"])
+			if loaded["ok"]:
+				same(loaded["game"].state_hash(), game.state_hash(), "Prüfwert nach dem Laden, Schritt %d" % i)
+	ok(in_haggle, "kein Speicherpunkt mitten im Feilschen erwischt")
+
+
+func test_goes_on_the_same_after_loading() -> void:
+	var game: Game = new_game(6)
+	end_turns(game, 9)
+	var twin: Game = Game.from_json(game.data, game.to_json())["game"]
+	end_turns(game, 30)
+	end_turns(twin, 30)
+	same(twin.state_hash(), game.state_hash(), "Verlauf nach dem Laden")
+
+
+func test_only_whole_numbers() -> void:
+	var game: Game = new_game(5, 5, "rule")
+	Session.for_game(game).run_to_end()
+	ok(not _has_fraction(game.state), "Kommazahl im Zustand")
+
+
+func _has_fraction(v: Variant) -> bool:
+	if v is Dictionary:
+		return v.values().any(_has_fraction)
+	if v is Array:
+		return v.any(_has_fraction)
+	return v is float
+
+
+func test_refuses_broken_saves() -> void:
+	var game: Game = new_game()
+	var text: String = game.to_json()
+	same(Game.from_json(game.data, text.left(500))["reason"], "save_broken", "abgeschnitten")
+	same(Game.from_json(game.data, "[]")["reason"], "save_broken", "falsche Form")
+	same(Game.from_json(game.data, text.replace("\"format\":1", "\"format\":99"))["reason"], "save_format", "Fassung")
+	same(Game.from_json(game.data, text.replace("\"money\":720", "\"money\":\"viel\""))["reason"], "save_broken", "Text statt Zahl")
+	same(Game.from_json(game.data, text.replace("\"money\":720", "\"money\":7.5"))["reason"], "save_broken", "Kommazahl")
+	var other: Dictionary = epoch()
+	other["rules"]["start"]["money"] = 9999
+	same(Game.from_json(other, text)["reason"], "save_other_data", "andere Daten")

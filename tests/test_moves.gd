@@ -1,0 +1,132 @@
+extends "res://tests/case.gd"
+
+
+func test_refuses_wrong_shape() -> void:
+	var game: Game = new_game()
+	refuse(game, null, "move_shape")
+	refuse(game, "end_turn", "move_shape")
+	refuse(game, {}, "move_unknown")
+	refuse(game, {"farm": 0, "type": "gold_drucken"}, "move_unknown")
+	refuse(game, {"type": "end_turn"}, "move_shape")
+	refuse(game, {"farm": 0, "type": "sow", "field": 2}, "move_shape")
+	refuse(game, {"farm": 0, "type": "sow", "field": 2.0, "crop": "oats"}, "move_shape")
+	refuse(game, {"farm": 0, "type": "end_turn", "money": 5000}, "move_shape")
+	refuse(game, {"farm": 1, "type": "end_turn"}, "not_your_turn")
+	refuse(game, {"farm": -1, "type": "end_turn"}, "not_your_turn")
+	refuse(game, {"farm": 99, "type": "end_turn"}, "not_your_turn")
+
+
+func test_refuses_forbidden_work() -> void:
+	var game: Game = new_game()
+	refuse(game, {"farm": 0, "type": "sow", "field": 0, "crop": "oats"}, "field_taken")
+	refuse(game, {"farm": 0, "type": "sow", "field": 3, "crop": "rye"}, "wrong_season")
+	refuse(game, {"farm": 0, "type": "sow", "field": 3, "crop": "hanf"}, "no_such_crop")
+	refuse(game, {"farm": 0, "type": "sow", "field": -1, "crop": "oats"}, "no_such_field")
+	refuse(game, {"farm": 0, "type": "sow", "field": 6, "crop": "oats"}, "no_such_field")
+	refuse(game, {"farm": 0, "type": "harvest", "field": 0}, "wrong_season")
+	refuse(game, {"farm": 0, "type": "mow", "meadow": 0}, "wrong_season")
+	refuse(game, {"farm": 0, "type": "corvee", "mode": "work"}, "wrong_season")
+	refuse(game, {"farm": 0, "type": "hire_hand"}, "wrong_season")
+	refuse(game, {"farm": 0, "type": "hire_laborer"}, "wrong_season")
+	refuse(game, {"farm": 0, "type": "ask_land", "kind": "field"}, "wrong_season")
+	refuse(game, {"farm": 0, "type": "care", "cow": 999}, "no_such_cow")
+	refuse(game, {"farm": 0, "type": "care", "cow": game.state["farms"][1]["cows"][0]["id"]}, "no_such_cow")
+	accept(game, {"farm": 0, "type": "sow", "field": 2, "crop": "oats"})
+	accept(game, {"farm": 0, "type": "sow", "field": 3, "crop": "oats"})
+	refuse(game, {"farm": 0, "type": "sow", "field": 4, "crop": "oats"}, "no_seed")
+	game.state["farms"][0]["days"] = 0
+	game.state["farms"][0]["stock"]["oats"] = 50
+	refuse(game, {"farm": 0, "type": "sow", "field": 4, "crop": "oats"}, "no_days")
+
+
+func test_refuses_forbidden_trade() -> void:
+	var game: Game = new_game()
+	refuse(game, {"farm": 0, "type": "sell_good", "good": "rye", "qty": 15}, "no_stock")
+	refuse(game, {"farm": 0, "type": "sell_good", "good": "rye", "qty": -5}, "bad_quantity")
+	refuse(game, {"farm": 0, "type": "sell_good", "good": "rye", "qty": 0}, "bad_quantity")
+	refuse(game, {"farm": 0, "type": "sell_good", "good": "cattle", "qty": 1}, "no_such_good")
+	refuse(game, {"farm": 0, "type": "buy_good", "good": "rye", "qty": 400}, "no_money")
+	refuse(game, {"farm": 0, "type": "buy_good", "good": "rye", "qty": 9223372036854775807}, "bad_quantity")
+	refuse(game, {"farm": 0, "type": "silence"}, "no_negotiation")
+	var offer: int = game.state["offers"][0]["id"]
+	if int(game.state["offers"][0]["place"]) == -1:
+		refuse(game, {"farm": 0, "type": "haggle_buy", "cow": offer}, "no_market_day")
+		refuse(game, {"farm": 0, "type": "look", "cow": offer, "aspect": "age"}, "no_market_day")
+	accept(game, {"farm": 0, "type": "market_day"})
+	refuse(game, {"farm": 0, "type": "market_day"}, "already_done")
+	refuse(game, {"farm": 0, "type": "look", "cow": offer, "aspect": "limit"}, "no_such_aspect")
+	accept(game, {"farm": 0, "type": "haggle_buy", "cow": offer})
+	refuse(game, {"farm": 0, "type": "end_turn"}, "negotiation_open")
+	refuse(game, {"farm": 0, "type": "bid", "amount": 999999}, "bad_quantity")
+	refuse(game, {"farm": 0, "type": "bid", "amount": 721}, "no_money")
+	refuse(game, {"farm": 0, "type": "complain", "what": "limit"}, "no_such_aspect")
+
+
+func test_buy_then_sell_never_pays() -> void:
+	var game: Game = new_game()
+	var farm: Dictionary = game.state["farms"][0]
+	accept(game, {"farm": 0, "type": "market_day"})
+	for i: int in 30:
+		accept(game, {"farm": 0, "type": "buy_good", "good": "rye", "qty": 1})
+	accept(game, {"farm": 0, "type": "sell_good", "good": "rye", "qty": 30})
+	ok(int(farm["money"]) < 720, "Kreisgeschäft bringt Geld: %d" % farm["money"])
+
+
+## Kein Müll darf den Zustand ändern oder einen Laufzeitfehler auslösen (den fängt der Testläufer).
+func test_garbage_changes_nothing() -> void:
+	var game: Game = new_game(3)
+	to_season(game, Closing.AUTUMN)
+	accept(game, {"farm": game.current_farm(), "type": "market_day"})
+	var r: Array = Rng.seeded(99)
+	var junk: Array = [null, true, 1.5, -1, 0, 1, 7, 1 << 62, "", "rye", "age", "work", "field", [], [1], ["kicker", "kicker"], {}, {"a": 1}]
+	var types: Array = Game.MOVES.keys()
+	for i: int in 4000:
+		var type: String = Rng.pick(r, types)
+		var move: Dictionary = {"farm": game.current_farm() if Rng.chance(r, 80) else Rng.pick(r, junk), "type": type}
+		for key: String in Game.MOVES[type]:
+			move[key] = Rng.pick(r, junk)
+		if game.check(move) == "":
+			continue
+		var before: String = game.state_hash() if i % 20 == 0 else ""
+		ok(not game.apply(move)["ok"], "Müll angenommen: %s" % [move])
+		if before != "":
+			same(game.state_hash(), before, "Müll hat etwas geändert: %s" % [move])
+
+
+func test_every_legal_move_works() -> void:
+	var game: Game = new_game(21, 4, "rule")
+	var session: Session = Session.for_game(game)
+	var seen: Dictionary = {}
+	for i: int in 1500:
+		if i % 25 == 0 or not game.state["negotiation"].is_empty() and i % 5 == 0:
+			for m: Dictionary in game.legal_moves(game.current_farm()):
+				seen[m["type"]] = true
+				for move: Dictionary in _spelled_out(m):
+					var got: Dictionary = copy_of(game).apply(move)
+					ok(got["ok"], "angeboten, aber abgelehnt (%s): %s" % [got["reason"], move])
+		if not session.step():
+			break
+	for type: String in Game.MOVES:
+		ok(seen.has(type), "nie als erlaubt angeboten: " + type)
+
+
+func _spelled_out(m: Dictionary) -> Array:
+	for field: String in ["qty", "amount"]:
+		if m.has(field + "_min"):
+			var low: Dictionary = {"farm": m["farm"], "type": m["type"], field: m[field + "_min"]}
+			if m.has("good"):
+				low["good"] = m["good"]
+			var high: Dictionary = low.duplicate()
+			high[field] = m[field + "_max"]
+			return [low, high]
+	return [m]
+
+
+func test_config_is_checked() -> void:
+	var data: Dictionary = epoch()
+	var farm: Dictionary = {"name": "A", "control": "human"}
+	same(Game.create(data, {"farms": [farm, farm, farm, farm]})["reason"], "config_seed", "ohne Startwert")
+	same(Game.create(data, {"seed": 1, "farms": [farm, farm, farm]})["reason"], "config_farm_count", "3 Höfe")
+	same(Game.create(data, {"seed": 1, "farms": [farm, farm, farm, farm, farm, farm, farm, farm, farm]})["reason"], "config_farm_count", "9 Höfe")
+	same(Game.create(data, {"seed": 1, "farms": [farm, farm, farm, farm], "rounds": 1000})["reason"], "config_rounds", "Runden")
+	same(Game.create(data, {"seed": 1, "farms": [farm, farm, farm, farm], "goal": {"type": "race"}})["reason"], "config_goal", "Wettlauf ohne Ziel")
