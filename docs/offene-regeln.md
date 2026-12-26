@@ -22,6 +22,45 @@ Diese Punkte lassen die Regeln offen. Entschieden ist die einfachste Lösung in 
 - **Aufträge unter Freunden:** Ansehen und Erfahrung gibt es bei Zetteln von Höfen nur, wenn die Ware beim Aushängen mindestens 5 Groschen
   Tageswert hat (`own_value_min`). Das Geld fließt immer, die Strafe fürs Platzen gilt immer.
 
+- **Lagern (Regel 7):** Jahreszeitenpreise von Roggen [120,112,84,98] auf [165,104,70,118] und von Hafer [118,110,86,98] auf [162,104,72,117]
+  (Frühling, Sommer, Herbst, Winter). 40 Scheffel vom Herbst bis zum Frühling brachten vorher -4 % nach Schwund, jetzt +11 bis +15 %.
+  In 300 Partien: Pleiten 117 → 98 von 1200, mittleres Vermögen rund 100 Gr höher, Siege Geizhals 31,7 → 39,3 %, Zocker 4,3 → 3,7 %,
+  Kuhnärrin 27,7 → 25,0 %, Abergläubischer 36,3 → 32,0 %.
+
+- **Pleite als Geschäft:** Vor der Verwandtschaft werden Kühe über dem Anfangsbestand (2) notverkauft, zu 60 % des Werts, die billigsten zuerst.
+  Decken sie die Schulden, ist es keine Pleite (`CLOSE_FORCED_SALE`). Der Trick „alles in Kühe vor Martini“ brachte vorher im Mittel über 40
+  Startwerte 726 Pf mehr Vermögen als ehrliches Wirtschaften, jetzt 42 Pf (besser noch in 24 von 40). **Offen:** Der Rest kommt daher, dass die
+  Verwandtschaft 40 Gr gibt, mehr als manchem ehrlichen Hof nach dem Zins bleibt. Außerdem bleiben die zwei wertvollsten Kühe, wer vorher
+  billige gegen teure tauscht, behält die teuren. In 300 Partien sanken die Pleiten dadurch von 98 auf 87 von 1200.
+
+- **Erfahrung aus Ware:** Zählt erst, wenn der Verkauf mehr eingebracht hat, als vorher für dieselbe Ware beim Markt ausgegeben wurde. Sonst gäbe
+  Hin- und Herhandeln Erfahrung.
+- **Erfahrung aus Vieh:** Nur über dem höchsten Preis, der je für diese Kuh bezahlt wurde. Kühe vom Spielstart und geborene zählen mit ihrem Wert als bezahlt.
+- **Meisterstück** kostet keinen eigenen Punkt. **Umlernen** setzt alle Punkte zurück.
+- **Gute Kinderstube:** Der Erbe bekommt je Stufe einen Punkt extra.
+- **Handschlag** wirkt auf das nächste Gegengebot, **Kuhflüsterer** auf jedes Angebot, **Alle Mann** macht die Ernte dieses Sommers ohne Arbeitstage.
+- **Abgesprochene Aufträge** zwischen befreundeten Höfen können weiter etwa 10 Erfahrung je Runde bringen.
+- **Kühe geben weniger:** Vernachlässigte oder hungrige Kühe geben ein Drittel der Milch.
+
+- **Familie, Ansehen:** Je volle 10 Punkte über oder unter 50, zur 50 hin gerundet (59 und 41 ändern nichts). Lehre und Krug rechnen gleich.
+- **Anzeigen:** Aus jeder Mitgift-Stufe höchstens eine, Reihenfolge gewürfelt. „15 Gr“ sind 180 Pfennig. Ein Kalb ist unter dem Erwachsenenalter.
+- **Flunkern im Krug:** Der Bonus gilt auch, wenn es auffliegt; nur das Ansehen sinkt. Ein Korb kostet 1 Ansehen.
+- **Kinder:** Der Wurf kommt jeden Frühling, solange verheiratet. Kleine essen halb, Erwachsene voll, Lehrlinge außer Haus gar nicht.
+- **Lehre:** Ein Versuch je Kind und Runde, ein Kind je Meister. Lehrgeld zahlt nur, wer genommen wird, den Umschlag auch ohne Zusage.
+  „Amt“ ist die vierte Lehrstelle.
+- **Helfer** arbeiten, wenn ihr Hof den Zug beendet, mit denselben Zügen und Arbeitstagen wie ein Mensch. Ohne eigenen Plan drehen sie
+  Roggen, Hafer, Brache. Die Zimmerlehre lässt den Grundzins in der Kasse, die Kontorlehre Essen, Saat und Winterheu im Speicher.
+- **Tod** trifft nur, wer den Hof führt: Husten, dann Bett, dann erst der Tod. Partner und Mudder sterben nicht. Alter beim Start 36 bis 44.
+- **Erbe:** Jedes Kind kann es werden, auch ein kleines. Bis zur Wahl geht kein anderer Zug. Wer mitten aus der Lehre kommt, hat nichts gelernt.
+  Der verwitwete Partner arbeitet als zweite Kraft weiter.
+- **Tod ohne Kinder:** Der Hof fällt nicht. Ein entfernter Neffe oder eine Nichte übernimmt sofort, ohne Wahl und ohne Gelerntes, im Alter wie
+  beim Start. Die beste Kuh geht trotzdem an den Lehnsherrn. Das ersetzt „kein Erbe ist ein erlaubter Ausgang“; ein Spielende allein durch
+  Würfelpech soll es nicht geben.
+
+- **Heusparer** wirkt auf den Bedarf des ganzen Stalls, bevor gefüttert wird.
+- **Kälberglück:** +5 Punkte je Stufe nur zur Kalbzeit im Frühling. Mit 2 Punkten rund 51 statt 42 % Kälber im Jahr; in allen Jahreszeiten
+  wären es 64 % gewesen.
+
 ## Gesetzte Abläufe
 
 - **Winterkorn am Anfang:** Zwei der sechs Felder tragen beim Start schon Roggen, sonst gäbe es im ersten Sommer keinen.
@@ -53,8 +92,15 @@ Diese Punkte lassen die Regeln offen. Entschieden ist die einfachste Lösung in 
 - **Neues Land:** Im Winter vergibt der Lehnsherr je 4 Höfe ein Stück für 30 Groschen. Gunst entscheidet, dazu etwas Zufall. Danach sinkt die Gunst um 15.
 - **Pleite:** Wer am Abschluss im Minus ist, verkauft erst seine Vorräte zu 70 Prozent. Reicht das nicht, kommt die nächste Stufe:
   40 Groschen von der Verwandtschaft, dann Pfändung zu 60 Prozent des Werts, dann ist der Hof weg. Die Stufen gelten für die ganze Partie.
-- **Reihenfolge:** Der Anfang rückt jede Runde einen Hof weiter, bei gerader Hofzahl zum Jahreswechsel zwei. Sonst hätte bei vier Höfen
-  jeden Herbst derselbe die erste Wahl auf dem Viehmarkt.
+- **Reihenfolge:** Der Anfang rückt jede Runde einen lebenden Hof weiter, bei gerader Zahl (ab vier) zum Jahreswechsel zwei. Sonst hätte bei
+  vier Höfen jeden Herbst derselbe die erste Wahl auf dem Viehmarkt. Leben nur noch zwei, wechseln sie sich streng ab. Dann beginnt im Herbst
+  immer derselbe: Beides zugleich (nie zweimal hintereinander, Herbst wechselnd) geht zu zweit nicht.
+- **Sieger:** Lebende Höfe stehen immer vor gefallenen. Unter Gefallenen gewinnt, wer später fiel. Fallen alle, gibt es keinen Sieger
+  (`GAME_OVER_NOBODY`). Gleichstand: erst Ansehen, dann Hofnummer.
+- **Gerüchte:** Der Ruck eines Gerüchts wirkt beim nächsten Abschluss, also nachdem man es gelesen hat.
+- **Entdeckte Macken** bleiben gemerkt, solange dieselbe Kuh angeboten wird, die engeren Spannen verfallen je Runde. Wird das Angebot
+  zurückgezogen und neu eingestellt, ist auch die Macke vergessen.
+- **Startwert** höchstens 999999 (auch im Minus), wie in der Bedienung.
 - **Hofwertung:** Vermögen in Pfennig (Geld, Vorräte zu 80 Prozent, Vieh, 20 Groschen je Stück Land) plus 1 Groschen je Punkt Ansehen.
 - **Der Vogt** kommt im Herbst, bevor man die Runde beendet. Gezahlt wird wie bisher beim Abschluss, dann ist auch der Erlös des Herbstes da.
 - **Nachlass und Strafe:** schlechtes Jahr 40, versteckte Kuh 55, Schinken 35 Prozent weniger Zins. Der Schinken kostet immer 4 Groschen.
@@ -65,7 +111,6 @@ Diese Punkte lassen die Regeln offen. Entschieden ist die einfachste Lösung in 
 - **Laden und neu wählen:** Dieselbe Antwort geht nach dem Laden wieder gleich aus, sonst wäre die Partie nicht nachspielbar. Jede andere
   Antwort hat ihren eigenen Wurf, aus dem einen lässt sich nichts über die anderen lernen. Vorhersagen lässt sich nichts, wer aber lädt,
   weiß danach, wie diese eine Antwort ausgeht.
-- **Skills, Talente, Perks** gibt es noch nicht. Die Liste je Hof ist da und leer, die Rechnung liest sie schon.
 - **Bester Züchter:** Wert der sechs besten Tiere in Groschen.
 - **Spielstände** aus fremder Hand: Die Form wird geprüft, damit nichts abstürzt. Ob jemand sein Geld im Editor verdoppelt hat, sieht der Kern nicht.
 - **Verfall:** Jedes Gebäude hat seine eigene Uhr, alle 10 bis 14 Runden geht es eine Stufe abwärts. Bei einem Herbststurm trifft es jedes

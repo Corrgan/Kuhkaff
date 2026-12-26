@@ -80,6 +80,15 @@ func _sheets() -> void:
 	await hand.begin(18, 2, 4, 2)
 	await _until("handover")
 	await shot("geraet-weitergeben")
+	await hand.begin(7, 9, 4)
+	var state: Dictionary = main.game.play.session.game.state
+	for kid: Array in [["Wiebke", true, "smith"], ["Hinnerk", false, "carpenter"]]:
+		state["farms"][0]["kids"].append({"id": state["next_id"], "name": kid[0], "female": kid[1], "born": int(state["round"]) - 30, "gift": "smith", "learned": kid[2], "trade": "", "until": 0, "asked": -1})
+		state["next_id"] += 1
+	state["farms"][0]["heir_due"] = true
+	main.game.refresh()
+	await hand.frames(4)
+	await shot("erbe")
 	await hand.begin(19, 39, 8)
 	await shot("winter-letzte-runde")
 	await hand.hold_end()

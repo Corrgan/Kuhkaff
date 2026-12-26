@@ -90,7 +90,7 @@ Jeder Zug trägt `farm` und `type`. Fehlende oder zusätzliche Felder führen zu
 | `manure` | `field` | immer, wenn genug Mist da ist |
 | `care` | `cow` | jede erwachsene Kuh, jede Runde |
 | `corvee` | `mode`: „work“ oder „pay“ | Sommer, Herbst |
-| `buy_good`, `sell_good` | `good`, `qty` | immer |
+| `buy_good`, `sell_good` | `good`, `qty` | immer; höchstens `trade.max_qty` (500) je Zug |
 | `hire_laborer` | – | Sommer, Herbst |
 | `hire_hand` | – | Herbst, für das ganze Folgejahr |
 | `ask_land` | `kind`: „field“ oder „meadow“ | Winter |
@@ -108,6 +108,14 @@ Jeder Zug trägt `farm` und `type`. Fehlende oder zusätzliche Felder führen zu
 | `deliver` | `contract`, `qty`, `cow` | liefern, auch in Teilen. `cow` ist bei Waren 0. Bei einem Kuh-Auftrag ist `qty` 1 und `cow` die Kuh |
 | `post_contract` | `good`, `qty`, `price`, `due_in` | eigenen Zettel aushängen; `price` für alles zusammen wird hinterlegt. `due_in` 0 = noch diese Jahreszeit |
 | `withdraw_contract` | – | eigenen Zettel abnehmen, solange ihn keiner angenommen hat |
+| `learn` | `talent` | immer, wenn ein Punkt frei ist |
+| `relearn` | – | alle Punkte zurück, gegen Geld |
+| `use_master` | `talent`, `cow` | aktives Meisterstück, einmal je Jahr; `cow` 0, wenn keine Kuh gemeint ist |
+| `propose` | `suitor`, `present`, `dance`, `brag` | ledig, ein Versuch je Jahreszeit |
+| `apprentice` | `child`, `trade` („smith“, „carpenter“, „office“, „official“), `bribe` | Kind ab 8 Runden |
+| `choose_heir` | `child` | nach einem Todesfall; bis dahin geht nichts anderes |
+| `plan_field` | `field`, `crop` („oats“, „rye“, „rest“, "") | was die Kinder auf dem Feld säen sollen |
+| `set_wish` | `good`, `price` | ab diesem Preis verkauft ein Kontorlehrling; 0 = nie |
 | `end_turn` | – | nächster Hof; nach dem letzten kommt der Abschluss |
 
 Auf ein Gegengebot folgt `BID_YES` (gekauft), `BID_NO` (genannter Preis gilt weiter) oder `BID_INSULT` (diese Kuh ist für diesen Hof
@@ -130,7 +138,7 @@ in dieser Runde weg). Verkauft ein Hof an einen anderen, erfährt er es im Beric
 | `farms[]` | Öffentliches über alle Höfe, auch `shirt` und `shirt_check` (1 = riesige Karos bis 8 = winzige) |
 | `traders[]` | Name, Typ, `attitude` (-1 nachtragend, 0, 1 freundlich) |
 | `offers[]` | alles, was zu haben ist. Vom Markt: `trader` ≥ 0, von einem Hof: `owner` ≥ 0. `adult` = kein Kalb, `ask` = genannter Preis, `spans` = Alter, Milch, Gesundheit und nach dem Hinsehen Gemüt als `from`/`to`, mit `said` = nur laut Verkäufer, `told` = zugegebene, `found` = selbst entdeckte Macken, dazu `looked`, `bid_done`, `blocked` |
-| `ranking` | nach dem Ende: Liste aus `[Punkte, Hof]` |
+| `ranking` | nach dem Ende: Liste aus `[Punkte, Hof]`, Lebende vor Gefallenen. Sind alle gefallen, gibt es keinen Sieger (Meldung `GAME_OVER_NOBODY`) |
 
 `bill` ist die Rechnung des Vogts in Pfennig: `rent` (gezahlter Zins), `fine` (Strafe), `cost` (Schinken), `total` als Summe und `cut` als
 Nachlass. Chancen, Misstrauen und die Antwort eines Hofs sehen andere nicht, nur wer erwischt wurde, steht im Dorftratsch.
@@ -197,6 +205,33 @@ Zähler `contracts_taken`, `contracts_done`, `contracts_near` (davon für andere
 Die Angebote stehen in `tools.json`, `buildings.json`, `conditions.json` und `contracts.json`, Fristen, Aufschlag und Verfall in `rules.json` unter
 `contracts` und `buildings`. In `characters.json` steuern `wish` (Vorlieben in Pfennig), `repair_from`, `contracts`, `contract_bet`, `contract_goods` und
 `posts`, wie Computerspieler damit umgehen. `rule_ai.gd` hat dazu `closed`: Arbeitsschritte, die ausfallen, `TOWN` steht für alle drei Orte.
+
+## Stufen und Talente
+
+`me.talents`: `xp`, `level`, `xp_into`/`xp_next` (Fortschritt zur nächsten Stufe), `points` (frei), `armed` (Handschlag wartet), `free_harvest`,
+`relearn` {`price`, `reason`} und `trees[]` mit `id` (Text `TREE_…`), `points`, `full`, `talents[]` (`id`, `row`, `col`, `level`, `max`, `reason`
+fürs Lernen, `effect`, `value`, `hint` als Satz) und `masters[]` (dazu `active`, bei aktiven `ready` = Grund oder ""). Namen: `TRAIT_…`.
+`farms[].level` sehen alle. `me.seed` = Saatbedarf je Frucht für diesen Hof, `me.hay_percent` = Heubedarf in Prozent, `offers[].floor` nur, wenn
+der Hof ihn mit Talent sieht. Ereignisse: `TALENT_LEARNED`, `TALENTS_RESET`, `MASTER_USED`.
+
+## Familie
+
+`me.family`: `head` {`name`, `female`, `years`, `health` 0 gesund, 1 Husten, 2 Bett}, `partner` ({} = ledig; `name`, `female`, `kind`, `look`),
+`elder` (Elternteil als zweite Kraft nach einem Erbe, sonst ""), `retired` (Mudder auf dem Altenteil), `lead` (was der Kopf gelernt hat),
+`heir_due`, `asked`, `children_max`, die Preise `present_price`, `apprentice_price`, `bribe_price`, `dance_days`.
+
+`suitors[]`: `id`, `name`, `female`, `kind` (Text `SUITOR_…`), `tier`, `look`, `dowry` {`money`, `cows`, `calves`, `fields`, `days`},
+`choices[]` = alle acht Zusammenstellungen aus `present`/`dance`/`brag` mit `percent`, `parts`, `reason`.
+
+Stirbt der Kopf und es gibt Kinder, ist `heir_due` gesetzt und nur `choose_heir` geht. Ohne Kinder übernimmt sofort Verwandtschaft
+(`NEWS_NEPHEW` / `NEWS_NIECE` mit `farm` und `name`), `heir_due` bleibt aus.
+
+`children[]`: `id`, `name`, `female`, `years`, `rounds`, `adult`, `gift`, `learned`, `trade` (gerade in der Lehre), `rounds_left`, `helps`
+("" = hilft nicht), `apply[]` je Lehre `trade` (Text `TRADE_…`), `percent`, `parts`, `reason` und `bribe` {`percent`, `parts`, `reason`}.
+
+Außerdem `me.food_need` (Korn je Jahreszeit), `me.wish`, `farms[].married` und `farms[].children`. Gründe in `parts`: `source` „situation“ mit
+`id` house, present, dance, brag, gift, bribe, apprenticed (Text `INFLUENCE_SITUATION_…`) und `source` „reputation“. Was die Helfer getan haben,
+steht als `CHORE_…` im Bericht, mit `n`, `money` und `d_<ware>` (Änderung mit Vorzeichen).
 
 ## Chancen und Fähigkeiten
 

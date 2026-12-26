@@ -623,6 +623,8 @@ func perform(m: Dictionary) -> bool:
 				await command("x")
 		"buy_tool":
 			await tile(str(m["tool"]))
+		"choose_heir":
+			await press("heir:%d" % m["child"])
 		"take_contract":
 			await tile("c%d" % m["contract"])
 		"deliver":

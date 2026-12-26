@@ -1,0 +1,7 @@
+[
+  {"id": "diligent", "tier": 0, "weight": 1, "chance": 65, "money": 0, "cows": 0, "calves": 0, "fields": 0, "days": 2},
+  {"id": "money", "tier": 1, "weight": 1, "chance": 45, "money": 180, "cows": 0, "calves": 0, "fields": 0, "days": 0},
+  {"id": "calf", "tier": 1, "weight": 1, "chance": 45, "money": 0, "cows": 0, "calves": 1, "fields": 0, "days": 0},
+  {"id": "cow", "tier": 2, "weight": 1, "chance": 30, "money": 240, "cows": 1, "calves": 0, "fields": 0, "days": 0},
+  {"id": "acre", "tier": 3, "weight": 1, "chance": 15, "money": 360, "cows": 1, "calves": 0, "fields": 1, "days": 0}
+]

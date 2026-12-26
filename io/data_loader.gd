@@ -4,7 +4,7 @@ extends RefCounted
 const Canon := preload("res://core/canon.gd")
 const Schema := preload("res://core/schema.gd")
 
-const PARTS: Array[String] = ["rules", "names", "goods", "crops", "breeds", "quirks", "traders", "weather", "characters", "answers", "traits", "tools", "buildings", "conditions", "contracts"]
+const PARTS: Array[String] = ["rules", "names", "goods", "crops", "breeds", "quirks", "traders", "weather", "characters", "answers", "talents", "suitors", "traits", "tools", "buildings", "conditions", "contracts"]
 const MAX_BYTES: int = 4 * 1024 * 1024
 
 
@@ -59,7 +59,7 @@ static func _merged(base: Variant, extra: Variant) -> Variant:
 		for item: Variant in extra:
 			var at: int = -1
 			for i: int in out.size():
-				if typeof(item) == TYPE_DICTIONARY and typeof(out[i]) == TYPE_DICTIONARY and item.get("id") == out[i].get("id"):
+				if typeof(item) == TYPE_DICTIONARY and typeof(out[i]) == TYPE_DICTIONARY and typeof(item.get("id")) == typeof(out[i].get("id")) and item.get("id") == out[i].get("id"):
 					at = i
 			if at < 0:
 				out.append(item)

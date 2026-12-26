@@ -56,10 +56,12 @@ func test_refuses_forbidden_trade() -> void:
 func test_buy_then_sell_never_pays() -> void:
 	var game: Game = new_game()
 	var farm: Dictionary = game.state["farms"][0]
+	# Genug für dreißig Käufe auch im teuren Frühling.
+	farm["money"] = 2000
 	for i: int in 30:
 		accept(game, {"farm": 0, "type": "buy_good", "good": "rye", "qty": 1})
 	accept(game, {"farm": 0, "type": "sell_good", "good": "rye", "qty": 30})
-	ok(int(farm["money"]) < 720, "Kreisgeschäft bringt Geld: %d" % farm["money"])
+	ok(int(farm["money"]) < 2000, "Kreisgeschäft bringt Geld: %d" % farm["money"])
 
 
 ## Kein Müll darf den Zustand ändern oder einen Laufzeitfehler auslösen (den fängt der Testläufer).
@@ -105,6 +107,13 @@ func test_every_legal_move_works() -> void:
 		seen[m["type"]] = true
 		for move: Dictionary in _spelled_out(m):
 			ok(copy_of(other).apply(move)["ok"], "angeboten, aber abgelehnt: %s" % [move])
+	# Einen Erben wählt man nur nach einem Todesfall.
+	var mourning: Game = new_game()
+	mourning.state["farms"][0]["kids"].append({"id": 999999, "name": "Wiard", "female": false, "born": 0, "gift": "smith", "learned": "", "trade": "", "until": 0, "asked": -1})
+	mourning.state["farms"][0]["heir_due"] = true
+	for m: Dictionary in mourning.legal_moves(0):
+		seen[m["type"]] = true
+		ok(copy_of(mourning).apply(m)["ok"], "angeboten, aber abgelehnt: %s" % [m])
 	for type: String in Game.MOVES:
 		ok(seen.has(type), "nie als erlaubt angeboten: " + type)
 

@@ -172,6 +172,8 @@ func _fill() -> void:
 			_fill_report()
 		"over":
 			_fill_over()
+		"heir":
+			_fill_heir()
 		"handover":
 			_fill_handover()
 		"settings":
@@ -202,6 +204,8 @@ func _on_cancel() -> void:
 			show_start()
 		"report":
 			_report_read()
+		"heir":
+			show_menu()
 
 
 func _step_back() -> void:
@@ -222,6 +226,8 @@ func _on_wants(what: String) -> void:
 			show_help("")
 		"report":
 			show_report()
+		"heir":
+			_open("heir", Texts.say("UI_HEIR_HEAD"), Vector2(360, 262))
 		"handover":
 			_open("handover", Texts.say("UI_HANDOVER_HEAD"), Vector2(300, 110), false, 1.0)
 
@@ -648,6 +654,50 @@ func _fill_over() -> void:
 		score.custom_minimum_size.x = 44
 		row.add_child(score)
 	sheet.page.text(Texts.say("UI_OVER_TEXT"))
+
+
+## Wer führt den Hof weiter? Je Kind eine Karte mit Bild, Lehre und dem, was es mitbringt.
+func _fill_heir() -> void:
+	var family: Dictionary = game.play.view(game.viewer)["me"]["family"]
+	var rules: Dictionary = data["rules"]["family"]
+	sheet.page._list.add_theme_constant_override("separation", 3)
+	var room: TextureRect = Pixel.picture("ui_titel_stube")
+	sheet.page.add(room)
+	var ask: Label = Pixel.label(Texts.say("UI_HEIR_ASK"), Pen.SAND)
+	ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sheet.page.add(ask)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	sheet.page.add(row)
+	for kid: Dictionary in family["children"]:
+		# Wer noch in der Lehre steckt, hat nichts gelernt. Wer keine hatte, kennt den Hof.
+		var lead: String = "none" if kid["trade"] != "" else "home" if kid["learned"] == "" else kid["learned"]
+		var id: int = kid["id"]
+		var b: Button = sheet.page.button(row, "heir:%d" % id, "", Texts.say("UI_HEIR_HINT", {"name": kid["name"]}), "", func() -> void: _choose_heir(id), "Chosen")
+		b.custom_minimum_size = Vector2(82, 112)
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 1)
+		box.set_anchors_preset(Control.PRESET_FULL_RECT)
+		box.offset_left = 4
+		box.offset_right = -4
+		box.offset_top = 4
+		box.offset_bottom = -4
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(box)
+		var face: TextureRect = Pixel.picture(("ui_kopf_tochter" if kid["female"] else "ui_kopf_sohn") if kid["adult"] else ("ui_kopf_maedchen" if kid["female"] else "ui_kopf_junge"))
+		box.add_child(face)
+		var perk: Dictionary = {"percent": rules["lead_sell" if lead == "office" else "lead_discount"], "n": rules["lead_days"]}
+		for line: Array in [[kid["name"], Pen.INK, true], [Texts.say("UI_HEIR_BABY" if int(kid["years"]) == 0 else "UI_HEIR_YEAR" if int(kid["years"]) == 1 else "UI_HEIR_YEARS", {"n": kid["years"]}), Pen.BROWN, false],
+				[Texts.say("UI_LEAD_" + lead.to_upper()), Pen.BROWN, false], [Texts.say("UI_PERK_" + lead.to_upper(), perk), Pen.INK, false]]:
+			var l: Label = Pixel.label(line[0], line[1], line[2])
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			box.add_child(l)
+	_button("heir_menu", Texts.say("UI_MENU"), show_menu, "", "", "Button")
+
+
+func _choose_heir(id: int) -> void:
+	close()
+	game.act({"type": "choose_heir", "child": id})
 
 
 func _fill_handover() -> void:

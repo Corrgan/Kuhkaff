@@ -43,7 +43,7 @@ func same(got: Variant, want: Variant, what: String) -> void:
 
 
 func _go() -> void:
-	var args: Dictionary = Args.parse({"device": "pad", "saves": "user://test_%d" % OS.get_process_id()})
+	var args: Dictionary = Args.parse({"device": "pad", "only": "", "saves": "user://test_%d" % OS.get_process_id()})
 	if args.is_empty():
 		quit(2)
 		return
@@ -58,7 +58,9 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _people, _carpenter, _workshops, _office, _triggers, _all_open, _lost, _evening, _bailiff, _vibration]:
+	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _people, _carpenter, _workshops, _office, _heir, _triggers, _all_open, _lost, _evening, _bailiff, _vibration]:
+		if str(args["only"]) != "" and part.get_method() != args["only"]:
+			continue
 		motor.hits.clear()
 		var before: int = checks
 		await part.call()
@@ -433,7 +435,39 @@ func _office() -> void:
 	same([yard().mode, yard().options().size(), moves().size()], ["pick", 2, before], "Auswahl der Kuh")
 	await hand.pick_option("cow%d" % give)
 	await hand.settle()
-	same([moves()[-1]["type"], moves()[-1]["cow"], (farm["cows"] as Array).map(func(c: Dictionary) -> int: return int(c["id"]))], ["deliver", give, [keep]], "die gewählte Kuh ging, die andere blieb")
+	same([moves()[-1]["type"], moves()[-1]["cow"], (farm["cows"] as Array).any(func(c: Dictionary) -> bool: return int(c["id"]) == give)], ["deliver", give, false], "die gewählte Kuh ging")
+	ok((farm["cows"] as Array).any(func(c: Dictionary) -> bool: return int(c["id"]) == keep), "die andere ist noch da")
+	await hand.leave()
+
+
+## Der Kopf ist gestorben: Ohne Wahl geht nichts, das Menü bleibt erreichbar, auch nach Speichern und Laden.
+func _heir() -> void:
+	await _start(7, 1, 4)
+	var state: Dictionary = main.game.play.session.game.state
+	var farm: Dictionary = state["farms"][0]
+	for kid: Array in [["Wiebke", true, ""], ["Hinnerk", false, "carpenter"]]:
+		farm["kids"].append({"id": state["next_id"], "name": kid[0], "female": kid[1], "born": int(state["round"]) - 30, "gift": "smith", "learned": kid[2], "trade": "", "until": 0, "asked": -1})
+		state["next_id"] += 1
+	farm["heir_due"] = true
+	var chosen: int = farm["kids"][1]["id"]
+	main.game.refresh()
+	await hand.frames(3)
+	same(main.sheet_name, "heir", "die Wahl kommt von selbst")
+	await hand.press("heir_menu")
+	same(main.sheet_name, "menu", "das Menü geht trotzdem")
+	await hand.press("save")
+	await hand.press("slot:1")
+	await hand.press("back")
+	await hand.press("load")
+	await hand.press("slot:1")
+	await hand.frames(5)
+	same(main.sheet_name, "heir", "nach dem Laden steht die Wahl wieder da")
+	await hand.press("heir:%d" % chosen)
+	await hand.frames(5)
+	var after: Dictionary = main.game.play.session.game.state["farms"][0]
+	same([main.sheet_name, after["heir_due"], after["head"]["name"], after["lead"]], ["", false, "Hinnerk", "carpenter"], "der Hof ist übergeben")
+	await hand.option("cows", "look")
+	same(yard().mode, "tiles", "danach geht es weiter")
 	await hand.leave()
 
 

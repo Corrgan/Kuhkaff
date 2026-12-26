@@ -13,7 +13,7 @@ const SPRING: int = 0
 const SUMMER: int = 1
 const AUTUMN: int = 2
 const WINTER: int = 3
-const STAGES: Array[String] = ["corvee", "care", "tools", "summer", "sow", "office", "goods", "sell_cows", "buy_cows", "care", "hay", "hands", "land", "build", "repair", "manure", "post", "bailiff", "end"]
+const STAGES: Array[String] = ["heir", "talents", "court", "apprentice", "corvee", "care", "tools", "summer", "sow", "office", "goods", "sell_cows", "buy_cows", "care", "hay", "hands", "land", "build", "repair", "manure", "post", "bailiff", "end"]
 ## Arbeitsschritte bei Schmied, Zimmerei und Kontor.
 const TOWN: Array[String] = ["tools", "office", "build", "repair", "post"]
 ## Was einem Computerspieler ein freier Arbeitstag wert ist, in Pfennig: im Sommer knapp, sonst selten.
@@ -121,7 +121,7 @@ func _work(name: String) -> int:
 
 ## Tage je Feld oder Wiese, mit der eigenen Ausrüstung.
 func _days(view: Dictionary, name: String) -> int:
-	return view["me"]["work"][name]["days"]
+	return 0 if name == "harvest" and view["me"]["talents"]["free_harvest"] else view["me"]["work"][name]["days"]
 
 
 func _price(view: Dictionary, good: String) -> int:
@@ -133,8 +133,9 @@ func _buy_quote(view: Dictionary, good: String, qty: int, level: int) -> Diction
 	return Market.quote(data, {"market": {good: {"level": level}}, "farms": view["farms"]}, good, qty, true, view["market"][good]["buy_percent"])
 
 
-func _eaters(me: Dictionary) -> int:
-	return int(me["people"]) + maxi(int(me["hands"]), int(me["hands_next"]))
+## Korn je Jahreszeit, mit dem Gesinde, das schon zugesagt ist.
+func _food(me: Dictionary) -> int:
+	return int(me["food_need"]) + maxi(0, int(me["hands_next"]) - int(me["hands"])) * int(data["rules"]["food"]["per_person"])
 
 
 ## Was bis Martini sicher noch abgeht, damit niemand Kühe vom Zins kauft.
@@ -176,6 +177,80 @@ func _day_need(view: Dictionary) -> int:
 	return need
 
 
+## Punkte nach dem Geschmack des Charakters: das erste auf seiner Liste, das gerade geht. Danach der Rest.
+func _plans_talents(view: Dictionary) -> Array:
+	var reasons: Dictionary = {}
+	var order: Array = []
+	for tree: Dictionary in view["me"]["talents"]["trees"]:
+		for t: Dictionary in tree["talents"] + tree["masters"]:
+			reasons[t["id"]] = t["reason"]
+			order.append(t["id"])
+	for id: String in (character["talents"] as Array) + order:
+		if reasons.get(id, "x") == "":
+			return [_plan("learn", [_move(view, "learn", {"talent": id})], 0, 0, false)]
+	return []
+
+
+## Die id des aktiven Meisterstücks dieser Art, wenn es bereit ist, sonst "".
+func _ready_master(view: Dictionary, effect: String) -> String:
+	for tree: Dictionary in view["me"]["talents"]["trees"]:
+		for t: Dictionary in tree["masters"]:
+			if t["effect"] == effect and t.get("ready", "x") == "":
+				return t["id"]
+	return ""
+
+
+# --- Familie ----------------------------------------------------------------------------------------
+
+func _plans_heir(view: Dictionary) -> Array:
+	var family: Dictionary = view["me"]["family"]
+	if not family["heir_due"]:
+		return []
+	var best: Dictionary = {}
+	for kid: Dictionary in family["children"]:
+		if best.is_empty() or int(kid["rounds"]) > int(best["rounds"]):
+			best = kid
+	return [_plan("heir", [_move(view, "choose_heir", {"child": best["id"]})], 0, 0, false)]
+
+
+## Die Anzeige, die nach Mitgift mal Chance am meisten verspricht. Geschenk und Tanz, wenn es nicht wehtut,
+## Schönreden nur, wer auch beim Vogt gern flunkert.
+func _plans_court(view: Dictionary) -> Array:
+	var me: Dictionary = view["me"]
+	var family: Dictionary = me["family"]
+	if family["asked"] or (family["suitors"] as Array).is_empty():
+		return []
+	var present: bool = int(me["money"]) - _dues(view) - int(character["reserve"]) >= int(family["present_price"]) * 3
+	var dance: bool = view["season"] == WINTER and int(me["days"]) >= int(family["dance_days"]) + me["cows"].size()
+	var brag: bool = int(character["cheat"]) >= 70
+	var best: Dictionary = {}
+	var best_value: int = 0
+	for s: Dictionary in family["suitors"]:
+		var d: Dictionary = s["dowry"]
+		var worth: int = int(d["money"]) + int(d["cows"]) * 500 + int(d["calves"]) * 200 + int(d["fields"]) * 1200 + int(d["days"]) * 300
+		for c: Dictionary in s["choices"]:
+			if c["present"] == present and c["dance"] == dance and c["brag"] == brag and c["reason"] == "":
+				# Verheiratet zu sein ist auch ohne Mitgift viel wert: ohne Ehe keine Erben.
+				var value: int = (worth + 900) * int(c["percent"])
+				if value > best_value:
+					best_value = value
+					best = {"suitor": s["id"], "present": present, "dance": dance, "brag": brag}
+	return [] if best.is_empty() else [_plan("propose", [_move(view, "propose", best)])]
+
+
+func _plans_apprentice(view: Dictionary) -> Array:
+	var me: Dictionary = view["me"]
+	var family: Dictionary = me["family"]
+	var spare: int = int(me["money"]) - _dues(view) - int(character["reserve"])
+	for kid: Dictionary in family["children"]:
+		for a: Dictionary in kid["apply"]:
+			if a["trade"] != kid["gift"] or a["reason"] != "" or spare < int(family["apprentice_price"]):
+				continue
+			var bribe: bool = int(character["cheat"]) >= 70 and a["bribe"]["reason"] == "" and spare >= int(family["apprentice_price"]) + int(family["bribe_price"])
+			return [_plan("apprentice", [_move(view, "apprentice", {"child": kid["id"], "trade": a["trade"], "bribe": bribe})])]
+	return []
+
+
 func _plans_care(view: Dictionary) -> Array:
 	var days: int = view["me"]["days"]
 	var moves: Array = []
@@ -204,6 +279,9 @@ func _plans_summer(view: Dictionary) -> Array:
 	if jobs.is_empty():
 		return []
 	jobs.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] if a[0] != b[0] else str(a[1]) < str(b[1]))
+	var all_hands: String = _ready_master(view, "free_harvest")
+	if all_hands != "" and _day_need(view) > int(view["me"]["days"]):
+		return [_plan("all_hands", [_move(view, "use_master", {"talent": all_hands, "cow": 0})], 0, 0, false)]
 	return [_summer_plan(view, jobs, true), _summer_plan(view, jobs, false)]
 
 
@@ -270,7 +348,7 @@ func _plans_sow(view: Dictionary) -> Array:
 func _sow_plan(view: Dictionary, crop_id: String, free: Array, count: int) -> Dictionary:
 	var me: Dictionary = view["me"]
 	var crop: Dictionary = data["crops"][crop_id]
-	var seed_: int = crop["seed"]
+	var seed_: int = me["seed"][crop_id]
 	var stock: int = me["stock"][crop["good"]]
 	var money: int = int(me["money"]) - _dues(view)
 	var days: int = me["days"]
@@ -316,11 +394,11 @@ func _free(view: Dictionary, good: String) -> int:
 	var me: Dictionary = view["me"]
 	var stock: Dictionary = me["stock"]
 	var season: int = view["season"]
-	var food: int = _eaters(me) * int(data["rules"]["food"]["per_person"]) * int([1, 0, 3, 2][season]) * 108 / 100
+	var food: int = _food(me) * int([1, 0, 3, 2][season]) * 108 / 100
 	var seed_oats: int = 0
 	if season == AUTUMN or season == WINTER:
 		for field: Dictionary in me["fields"]:
-			seed_oats += 11 if field["crop"] == "" else 0
+			seed_oats += int(me["seed"]["oats"]) * 11 / 10 if field["crop"] == "" else 0
 		if character["rest_fields"]:
 			seed_oats = maxi(0, seed_oats - (me["fields"] as Array).size() / 3 * 11)
 	match good:
@@ -339,7 +417,7 @@ func _hay_need(view: Dictionary) -> int:
 	for cow: Dictionary in view["me"]["cows"]:
 		var known: Dictionary = {"age": 99 if cow["adult"] else 0, "quirks": cow["quirks"] if cow["revealed"] else cow["info"]["found"]}
 		sum += Cows.hay_need(data, known, percent)
-	return sum
+	return sum - (sum * (100 - int(view["me"]["hay_percent"])) + 50) / 100
 
 
 func _plans_goods(view: Dictionary) -> Array:
@@ -350,7 +428,7 @@ func _plans_goods(view: Dictionary) -> Array:
 	var value_held: int = 0
 	var must: int = maxi(0, _dues(view) + 60 - int(me["money"]))
 	for good: String in ["milk", "hay", "oats", "rye"]:
-		var n: int = _spare(view, good)
+		var n: int = mini(_spare(view, good), int(data["rules"]["trade"]["max_qty"]))
 		if n <= 0:
 			continue
 		now.append(_move(view, "sell_good", {"good": good, "qty": n}))
@@ -469,6 +547,14 @@ func _plans_buy_cows(view: Dictionary) -> Array:
 		if chance <= 0:
 			continue
 		var omen: bool = (character["omens"]["colors"] as Array).has(offer["color"])
+		var whisper: String = _ready_master(view, "whisper")
+		if whisper != "" and not omen and ask > 600:
+			plans.append(_plan("whisper", [_move(view, "use_master", {"talent": whisper, "cow": offer["id"]})], chance + 60, 0, false))
+		var handshake: String = _ready_master(view, "handshake")
+		# Mit Handschlag reicht ein Gebot knapp über unverschämt.
+		var low: int = ask * (insult + 1) / 100
+		if handshake != "" and not offer["bid_done"] and low <= top and low < ask and (not character["looks"] or offer["looked"]):
+			plans.append(_plan("handshake", [_move(view, "use_master", {"talent": handshake, "cow": 0}), _move(view, "bid_cow", {"cow": offer["id"], "amount": low})], value - low + 40, 0, false, 1, omen))
 		if character["looks"] and not offer["looked"]:
 			if int(me["days"]) >= _work("look"):
 				plans.append(_plan("look", [_move(view, "look", {"cow": offer["id"]})], chance, 0, false, 0, omen))

@@ -28,6 +28,7 @@ import zeichnen as Z
 import orte as O
 import schmiede as S
 import stadtorte as T
+import familie as F
 import szenen
 from bauteile import IDX, RGB, Blatt, tausch
 
@@ -261,6 +262,12 @@ def windows():
     banner("zimmerei", O.zimmerei_bild(272))  # so breit wie das Flickfenster
     banner("schmiede", S.schmiede_innen(260))
     banner("kontor", T.kontor_bild(204))
+    banner("stube", F.stube(232, leer=True))
+    # Die Erben: die gemalten Köpfe der Erwachsenen aus dem Entwurf. Die Kinder im Spiel haben noch keine eigenen.
+    entry("ui_kopf_tochter", rgba(F.HB.brustbild(F.gesche_gross)[6:60, 6:78]))
+    entry("ui_kopf_sohn", rgba(F.HB.brustbild(F.hinnerk_gross)[6:60, 6:78]))
+    entry("ui_kopf_maedchen", rgba(F.HB.brustbild(F.gesche)[14:68, 6:78]))
+    entry("ui_kopf_junge", rgba(F.HB.brustbild(F.hinnerk)[14:68, 6:78]))
     with open(os.path.join(ROOT, "data/lehnszeit/breeds.json"), encoding="utf-8") as f:
         breeds = json.load(f)
     for breed in breeds:

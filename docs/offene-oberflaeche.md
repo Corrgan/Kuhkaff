@@ -21,6 +21,7 @@
 - Abschluss: erst die Änderungen als Zeichenreihe, höchstens sechs Meldungen, der Rest auf Seite 2.
 - Das frühere Handelsfenster dient nur noch zum Verkaufen und Anbieten (auch mehrere Kühe); gekauft wird in den Kacheln.
 - Der Endstand zeigt Land, Kühe und Ansehen als Zeichen; acht Höfe passen ohne Rollen.
+- Erbenwahl: eigenes Blatt nach dem Entwurf 11. Die Kinder haben noch keine eigenen Gesichter; es stehen die vier Köpfe aus dem Entwurf (Mädchen, Junge, Frau, Mann). B öffnet das Menü, die Wahl kommt danach wieder.
 - Heile Häuser beim Flicken zeigen Dachrand und Giebel.
 - Das Flickfenster ist 12 Punkte breiter als im Entwurf, damit das fünfte Gebäude hervorguckt.
 - Zu Fron, Land und Gesinde sagt der Regelkern nichts; die Antwortsätze stehen in der Oberfläche.

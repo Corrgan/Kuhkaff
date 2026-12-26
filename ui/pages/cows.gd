@@ -33,8 +33,10 @@ static func hungry(cows: Array) -> Array:
 	return cows.filter(func(c: Dictionary) -> bool: return c["adult"] and not c["cared"])
 
 
-static func winter_hay(data: Dictionary, cows: Array) -> int:
-	return cows.reduce(func(sum: int, c: Dictionary) -> int: return sum + int(data["rules"]["cow"]["hay_adult" if c["adult"] else "hay_calf"]), 0)
+static func winter_hay(data: Dictionary, me: Dictionary) -> int:
+	var full: int = (me["cows"] as Array).reduce(func(sum: int, c: Dictionary) -> int: return sum + int(data["rules"]["cow"]["hay_adult" if c["adult"] else "hay_calf"]), 0)
+	# Wer das Heu sparen gelernt hat, braucht weniger.
+	return full * int(me["hay_percent"]) / 100
 
 
 static func places(ui: Object, v: Dictionary) -> Array:
@@ -50,7 +52,7 @@ static func _shed(ui: Object, v: Dictionary) -> Dictionary:
 	if not cows.is_empty():
 		var none: String = "" if cows.any(func(c: Dictionary) -> bool: return c["revealed"]) else Texts.reason("cow_too_new")
 		out["options"] = [_care_all(ui, open),
-			Places.option("look", "ui_gesund", Texts.say("UI_LOOK_EACH"), {"list": "care"}, {"hint": Texts.say("UI_COWS_HAY", {"n": winter_hay(ui.data, cows), "have": me["stock"]["hay"]})}),
+			Places.option("look", "ui_gesund", Texts.say("UI_LOOK_EACH"), {"list": "care"}, {"hint": Texts.say("UI_COWS_HAY", {"n": winter_hay(ui.data, me), "have": me["stock"]["hay"]})}),
 			Places.option("sell", "ui_zins", Texts.say("UI_SELL"), {"list": "sell"}, {"reason": none, "hint": Texts.say("UI_TRADE_SELL_HINT")})]
 		out["look"] = "care"
 	if milk > 0:
@@ -72,7 +74,7 @@ static func _shed(ui: Object, v: Dictionary) -> Dictionary:
 
 static func _barn(ui: Object, v: Dictionary) -> Dictionary:
 	var have: int = v["me"]["stock"]["hay"]
-	var need: int = winter_hay(ui.data, v["me"]["cows"])
+	var need: int = winter_hay(ui.data, v["me"])
 	var hint: String = Texts.say("UI_COWS_HAY", {"n": need, "have": have})
 	return {"id": "hay", "name": Texts.say("UI_PLACE_HAY"), "line": Texts.say("UI_LINE_HAY", {"n": have, "need": need}), "wares": [["ui_heu", have]], "options": [
 		Places.option("hay_buy", "ui_heu", Texts.say("UI_BUY_HAY"), {"list": "goods_buy", "tile": "hay", "count": true}, {"reason": Goods.why_not(ui, v, "hay", true), "hint": hint}),

@@ -124,6 +124,10 @@ func _process(_delta: float) -> void:
 				trade.shift(c == "next")
 	if _dirty:
 		refresh_now()
+	# Ohne Erben geht nichts weiter: erst die Wahl, dann wieder der Hof.
+	if bool(_view["me"]["family"]["heir_due"]):
+		wants.emit("heir")
+		return
 	if not away() and not _sayings.is_empty() and Time.get_ticks_msec() - _last_input > idle_msec:
 		_last_input = Time.get_ticks_msec()
 		chatter()

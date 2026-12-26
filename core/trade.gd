@@ -5,6 +5,7 @@ extends RefCounted
 
 const Cows := preload("res://core/cows.gd")
 const Market := preload("res://core/market.gd")
+const Talents := preload("res://core/talents.gd")
 
 
 static func rules(data: Dictionary) -> Dictionary:
@@ -50,7 +51,7 @@ static func listing(data: Dictionary, state: Dictionary, farm_id: int, id: int) 
 ## Wer beliebt ist, hört gleich einen freundlicheren Preis.
 static func goodwill(data: Dictionary, state: Dictionary, farm_id: int, trader: int) -> int:
 	return (int(state["farms"][farm_id]["reputation"]) - 50) / int(rules(data)["reputation_per_percent"]) \
-		+ int(state["traders"][trader]["memory"][farm_id]) / int(rules(data)["memory_per_percent"])
+		+ int(state["traders"][trader]["memory"][farm_id]) / int(rules(data)["memory_per_percent"]) + Talents.effect(data, state["farms"][farm_id], "goodwill")
 
 
 ## Was jeder ohne genaues Hinsehen sieht. Feste Stufen statt Zufall, sonst ließe sich eine schöne Spanne herbeiwürfeln.
@@ -219,6 +220,7 @@ static func _sell(data: Dictionary, state: Dictionary, farm: Dictionary, ids: Ar
 		farm["money"] += int(prices[i])
 		farm["stats"]["sold"] += 1
 		farm["stats"]["earned"] += int(prices[i])
+		Talents.cow_sold(data, farm, cows[i], prices[i])
 		Market.push_cattle(data, state, -1)
 		out.append(_event("COW_SOLD", {"cow": cows[i]["name"], "money": prices[i]}))
 	return out
@@ -229,7 +231,7 @@ static func _look(data: Dictionary, state: Dictionary, farm: Dictionary, l: Dict
 	farm["stats"]["looks"] += 1
 	var before: int = (l["seen"].get("quirks", []) as Array).size()
 	for aspect: String in Cows.ASPECTS:
-		Cows.look(data, state, l["cow"], l["seen"], aspect)
+		Cows.look(data, state, l["cow"], l["seen"], aspect, Talents.effect(data, farm, "look_percent"), Talents.effect(data, farm, "find_percent"))
 	var out: Array = [_event("LOOK_DONE", {"cow": l["cow"]["name"]})]
 	for id: String in (l["seen"].get("quirks", []) as Array).slice(before):
 		out.append(_event("LOOK_QUIRK", {"cow": l["cow"]["name"], "quirk": "QUIRK_" + id.to_upper()}))
@@ -240,7 +242,10 @@ static func _look(data: Dictionary, state: Dictionary, farm: Dictionary, l: Dict
 static func _bid(data: Dictionary, state: Dictionary, move: Dictionary, farm: Dictionary, l: Dictionary) -> Array:
 	farm["bids"].append(move["cow"])
 	var args: Dictionary = {"cow": l["cow"]["name"], "seller": seller_name(state, l), "money": l["ask"]}
-	if int(move["amount"]) >= int(l["floor"]):
+	# „Handschlag“ gilt für das nächste Gebot: angenommen, solange es nicht unverschämt ist.
+	var armed: bool = farm["armed"]
+	farm["armed"] = false
+	if int(move["amount"]) >= int(l["floor"]) or (armed and int(move["amount"]) * 100 >= int(l["floor"]) * int(rules(data)["insult_percent"])):
 		return [_event("BID_YES", _hand_over(data, state, move["farm"], l, move["amount"]))]
 	if int(move["amount"]) * 100 >= int(l["floor"]) * int(rules(data)["insult_percent"]):
 		return [_event("BID_NO", args)]
@@ -273,6 +278,7 @@ static func _hand_over(data: Dictionary, state: Dictionary, buyer_id: int, l: Di
 		Cows.own(cow, false)
 		buyer["stats"]["bought"] += 1
 		buyer["stats"]["spent"] += price
+		cow["cost"] = price
 		Market.push_cattle(data, state, 1)
 	else:
 		var seller: Dictionary = state["farms"][l["owner"]]
@@ -282,6 +288,8 @@ static func _hand_over(data: Dictionary, state: Dictionary, buyer_id: int, l: Di
 				seller["lies"].append({"farm": buyer_id, "cow": cow["name"], "quirk": id})
 		seller["cows"].erase(cow)
 		seller["money"] += price
+		Talents.cow_sold(data, seller, cow, price)
+		cow["cost"] = maxi(int(cow["cost"]), price)
 		remember(buyer, l["owner"], rules(data)["deal_memory"])
 		for pair: Array in [[seller, "near_sold", "near_earned"], [buyer, "near_bought", "near_spent"]]:
 			pair[0]["stats"][pair[1]] += 1
@@ -292,6 +300,15 @@ static func _hand_over(data: Dictionary, state: Dictionary, buyer_id: int, l: Di
 	cow["info"] = info
 	buyer["cows"].append(cow)
 	return {"cow": cow["name"], "seller": seller_name(state, l), "money": price}
+
+
+## „Kuhflüsterer“: alle Werte genau, alle Macken, und der niedrigste Preis für diese Runde.
+static func whisper(l: Dictionary) -> void:
+	var cow: Dictionary = l["cow"]
+	for aspect: String in Cows.ASPECTS:
+		l["seen"][aspect] = [cow[aspect], cow[aspect]]
+	l["seen"]["quirks"] = (cow["quirks"] as Array).duplicate()
+	l["seen"]["floor"] = true
 
 
 # --- Sicht ------------------------------------------------------------------------------------------
@@ -308,8 +325,10 @@ static func view(data: Dictionary, state: Dictionary, farm_id: int) -> Array:
 		var cow: Dictionary = l["cow"]
 		out.append({"id": cow["id"], "trader": l["trader"], "owner": l["owner"], "name": cow["name"], "color": cow["color"], "breed": cow["breed"],
 			"weight": Cows.seen_weight(cow), "adult": Cows.is_adult(data, cow), "ask": l["ask"], "spans": known(l), "told": (l["told"] as Array).duplicate(),
-			"found": (l["seen"].get("quirks", []) as Array).duplicate(), "looked": not (l["seen"] as Dictionary).is_empty(),
+			"found": (l["seen"].get("quirks", []) as Array).duplicate(), "looked": Cows.ASPECTS.any(func(a: String) -> bool: return l["seen"].has(a)),
 			"bid_done": (farm["bids"] as Array).has(cow["id"]), "blocked": (farm["blocked"] as Array).has(cow["id"])})
+		if l["seen"].has("floor"):
+			out[-1]["floor"] = l["floor"]
 	return out
 
 

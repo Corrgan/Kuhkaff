@@ -134,7 +134,7 @@ static func _field_hint(data: Dictionary, v: Dictionary, field: Dictionary, move
 			return Texts.say("UI_HARVEST_HINT", {"days": v["me"]["work"]["harvest"]["days"], "n": Words.yields(data, field["crop"], field["soil"])[v["harvest_grade"]], "good": "CROP_" + str(field["crop"]).to_upper()})
 	var c: Dictionary = data["crops"][move["crop"]]
 	var y: Array = Words.yields(data, move["crop"], field["soil"])
-	return Texts.say("UI_SOW_HINT", {"days": v["me"]["work"]["sow"]["days"], "seed": c["seed"], "good": "GOOD_" + str(c["good"]).to_upper(), "low": y[0], "mid": y[1], "high": y[2]})
+	return Texts.say("UI_SOW_HINT", {"days": v["me"]["work"]["sow"]["days"], "seed": v["me"]["seed"][move["crop"]], "good": "GOOD_" + str(c["good"]).to_upper(), "low": y[0], "mid": y[1], "high": y[2]})
 
 
 static func _meadow_tiles(ui: Object, v: Dictionary) -> Dictionary:
