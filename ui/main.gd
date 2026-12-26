@@ -77,6 +77,8 @@ func _ready() -> void:
 	show_start()
 	if Journal.crashed != "":
 		_open("crash", Texts.say("UI_CRASH_HEAD"), Vector2(300, 130))
+	elif not Settings.intro_seen:
+		_open("intro", Texts.say("UI_INTRO_HEAD"), Vector2(330, 214))
 
 
 func _exit_tree() -> void:
@@ -182,6 +184,8 @@ func _fill() -> void:
 			_fill_news()
 		"crash":
 			_fill_crash()
+		"intro":
+			_fill_intro()
 		"bug":
 			_fill_bug()
 		"bug_done":
@@ -202,6 +206,8 @@ func _on_cancel() -> void:
 			_bug_close()
 		"crash":
 			show_start()
+		"intro":
+			_intro_read()
 		"report":
 			_report_read()
 		"heir":
@@ -260,6 +266,21 @@ func _input(event: InputEvent) -> void:
 		show_menu()
 
 
+# --- Erster Start -----------------------------------------------------------------------------------
+
+func _fill_intro() -> void:
+	for i: int in range(1, 7):
+		sheet.page.text(Texts.say("UI_INTRO_%d" % i))
+	_button("intro_ok", Texts.say("UI_INTRO_OK"), _intro_read, "", "", "Main")
+
+
+func _intro_read() -> void:
+	Settings.intro_seen = true
+	if not Settings.write():
+		Journal.line("Einstellungen ließen sich nicht speichern")
+	show_start()
+
+
 # --- Startbild --------------------------------------------------------------------------------------
 
 ## Startwert und Ähnliches steht erst unter „Mehr“.
@@ -298,6 +319,7 @@ func show_start() -> void:
 
 func _fill_start() -> void:
 	var page: Sheet.Page = sheet.page
+	page.text(Texts.say("UI_TEST_BUILD"), Pen.STRAW)
 	var top: Container = page.flow()
 	_icon("go", "ui_glocke", Texts.say("UI_START_GO"), start_new, Texts.say("UI_START_GO_HINT"), _setup_reason(), "Main", top)
 	_button("load", Texts.say("UI_LOAD"), show_slots.bind(false, "start"), "", "", "Button", top)
@@ -438,7 +460,7 @@ func _begin(play: Match) -> void:
 func show_menu() -> void:
 	Rumble.stop()
 	_from = ""
-	_open("menu", Texts.say("UI_MENU"), Vector2(240, 226))
+	_open("menu", Texts.say("UI_MENU"), Vector2(240, 254))
 
 
 func _fill_menu() -> void:
@@ -447,7 +469,7 @@ func _fill_menu() -> void:
 	sheet.page.add(grid)
 	for row: Array in [["continue", "ui_haken", "UI_CONTINUE", close, "", "Main"], ["news", "ui_glocke", "UI_NEWS", _show_news, "", "Button"], ["save", "", "UI_SAVE", show_slots.bind(true, "menu"), "", "Button"],
 			["load", "", "UI_LOAD", show_slots.bind(false, "menu"), "", "Button"], ["help", "", "UI_HELP", show_help.bind("menu"), "", "Button"],
-			["vibration", "", "UI_VIBRATION_ON" if Settings.vibration else "UI_VIBRATION_OFF", _switch_vibration, "UI_VIBRATION_HINT", "Button"], ["settings", "", "UI_SETTINGS", show_settings.bind("menu"), "", "Button"],
+			["vibration", "", "UI_VIBRATION_ON" if Settings.vibration else "UI_VIBRATION_OFF", _switch_vibration, "UI_VIBRATION_HINT", "Button"], ["sound", "", "UI_SOUND", func() -> void: pass, "UI_SOON_SOUND", "Button"], ["settings", "", "UI_SETTINGS", show_settings.bind("menu"), "", "Button"],
 			["bug", "ui_warnung", "UI_BUG", report_bug, "UI_BUG_HINT", "Button"], ["to_start", "ui_hof", "UI_TO_START", show_start, "UI_TO_START_HINT", "Button"], ["quit", "", "UI_QUIT", get_tree().quit, "UI_TO_START_HINT", "Button"]]:
 		var b: Button = _button(row[0], Texts.say(row[2]), row[3], Texts.say(row[4]) if row[4] != "" else "", "", row[5], grid)
 		b.icon = _mark(row[1])
@@ -973,7 +995,7 @@ func _bug_close() -> void:
 	_bug = {}
 	_message = ""
 	match _bug_from:
-		"start", "crash":
+		"start", "crash", "intro":
 			show_start()
 		"report":
 			show_report()

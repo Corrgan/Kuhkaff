@@ -21,6 +21,7 @@ static func places(ui: Object, v: Dictionary) -> Array:
 			options[1]["reason"] = Texts.reason("no_stock")
 		else:
 			quick = 1
+	options.append(Places.option("post", "ui_kontor", Texts.say("UI_POST"), {"soon": "UI_SOON_POST"}, {"hint": Texts.say("UI_SOON_POST")}))
 	var line: String = Texts.say("UI_LINE_OFFICE", {"n": o["notices"].size(), "held": o["held"].size()})
 	return [{"id": "office", "name": Texts.say("UI_PLACE_OFFICE"), "line": line, "quick": quick, "look": "", "options": options, "pennants": {}}]
 

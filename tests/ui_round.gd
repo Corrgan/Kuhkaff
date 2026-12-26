@@ -60,7 +60,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration]:
+	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _soon, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration]:
 		if str(args["only"]) != "" and part.get_method() != args["only"]:
 			continue
 		motor.hits.clear()
@@ -548,6 +548,32 @@ func _talents() -> void:
 
 
 ## Krug und Familie: Antrag mit Zutaten, Lehre mit Umschlag, Umlernen, was die gelernten Kinder tun sollen.
+## Die Platzhalter sind erreichbar, sagen, was noch kommt, und kosten nichts.
+func _soon() -> void:
+	await _start(7, 1, 4)
+	var state: Dictionary = main.game.play.session.game.state
+	var before: String = JSON.stringify(state)
+	for spot: Array in [["people", "sidelines", "UI_SOON_SIDELINES"], ["office", "post", "UI_SOON_POST"]]:
+		await hand.option(spot[0], spot[1])
+		same(main.game.yard._note[0] if not main.game.yard._note.is_empty() else "", Texts.say(spot[2]), "%s: der Satz steht da" % spot[1])
+		await hand.leave()
+		same(main.game.yard.mode, "yard", "%s hält nicht fest" % spot[1])
+	await hand.menu()
+	await hand.press("sound")
+	same(main.sheet_name, "menu", "Der Ton-Knopf lässt das Menü offen")
+	ok(Texts.say("UI_SOON_SOUND") in _shown(main), "Ton: der Satz steht da")
+	await hand.press("continue")
+	ok(JSON.stringify(state) == before, "Kein Platzhalter ändert den Spielstand")
+
+
+func _shown(under: Node) -> String:
+	var all: PackedStringArray = []
+	for l: Label in under.find_children("*", "Label", true, false):
+		if l.is_visible_in_tree():
+			all.append(l.text)
+	return "\n".join(all)
+
+
 func _family() -> void:
 	await _start(7, 1, 4)
 	var state: Dictionary = main.game.play.session.game.state

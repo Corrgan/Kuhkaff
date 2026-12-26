@@ -532,6 +532,8 @@ func _do(o: Dictionary) -> void:
 		if mode == "menu":
 			mode = "yard"
 		game.act_all(action["moves"])
+	elif action.has("soon"):
+		say(Texts.say(action["soon"]))
 	elif action.has("trade"):
 		game.open_trade(action.get("cow", -1))
 	elif action.has("bailiff"):

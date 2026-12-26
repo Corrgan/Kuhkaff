@@ -505,7 +505,7 @@ msgid "INFLUENCE_SITUATION_DANCE"
 msgstr "Getanzt"
 
 msgid "INFLUENCE_SITUATION_BRAG"
-msgstr "Den Hof schöngeredet"
+msgstr "Schöngeredet"
 
 msgid "INFLUENCE_SITUATION_GIFT"
 msgstr "Begabt dafür"
@@ -2437,7 +2437,7 @@ msgid "UI_HELD"
 msgstr "Angenommen"
 
 msgid "UI_LINE_OFFICE"
-msgstr "{n} Aushänge, {held} angenommen"
+msgstr "Aushänge: {n}, angenommen: {held}"
 
 msgid "UI_NO_HONOR"
 msgstr "Zählt nicht fürs Ansehen."
@@ -2909,6 +2909,51 @@ msgstr "ab {money_text}"
 
 msgid "UI_WISH_NEVER"
 msgstr "nie"
+
+msgid "UI_TEST_BUILD"
+msgstr "Testversion 26.12.2026: manches kommt noch"
+
+msgid "UI_INTRO_HEAD"
+msgstr "Moin!"
+
+msgid "UI_INTRO_1"
+msgstr "Du führst einen Hof, 40 Runden lang. Am Ende zählt, was er wert ist und was die Leute von dir halten."
+
+msgid "UI_INTRO_2"
+msgstr "Jede Runde ist eine Jahreszeit: säen, ernten, abrechnen, durch den Winter kommen."
+
+msgid "UI_INTRO_3"
+msgstr "Fast alles kostet Arbeitstage. Wie viele du hast, steht oben."
+
+msgid "UI_INTRO_4"
+msgstr "Feierabend beendet die Runde: den Knopf gedrückt halten."
+
+msgid "UI_INTRO_5"
+msgstr "Die Hilfe findest du im Startbild und im Menü."
+
+msgid "UI_INTRO_6"
+msgstr "Hakt etwas, schreib einen Fehlerbericht: F9 oder im Menü."
+
+msgid "UI_INTRO_OK"
+msgstr "Los"
+
+msgid "UI_SIDELINES"
+msgstr "Nebenbei"
+
+msgid "UI_SOON_SIDELINES"
+msgstr "Kommt noch: Garten, Gänse, Hühner, Bienen, Obst und Spinnrad."
+
+msgid "UI_POST"
+msgstr "Zettel aushängen"
+
+msgid "UI_SOON_POST"
+msgstr "Kommt noch: eigene Aufträge aushängen."
+
+msgid "UI_SOUND"
+msgstr "Ton: kommt noch"
+
+msgid "UI_SOON_SOUND"
+msgstr "Kommt noch: Musik und Geräusche."
 
 msgid "UI_HEIR_FROM_HOME"
 msgstr "vom Hof"

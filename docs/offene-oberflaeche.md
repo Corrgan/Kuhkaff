@@ -37,3 +37,4 @@
 - Familie: Haupthaus → Familie. Gelernt beim Schmied: A am Kind öffnet den Feldplan; im Kontor: den Verkaufsplan (nie, heutiger Preis, +20 %, +40 %).
 - Gesichter im Krug: je drei für Frauen und Männer. Zwei Anzeigen derselben Jahreszeit können gleich aussehen (der Kern würfelt das Aussehen frei).
 - Zurück aus Feldplan oder Verkaufsplan führt ins Haupthaus, nicht ins Familienfenster.
+- Testversion (26.12.): Platzhalter „Kommt noch“ für Nebenbei (Haupthaus), eigene Aufträge (Kontor) und Ton (Menü); ein Blatt „Moin!“ beim ersten Start statt der Einführung. Sie kosten nichts und fallen mit dem jeweiligen Teil wieder weg.

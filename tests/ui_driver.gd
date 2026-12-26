@@ -44,6 +44,8 @@ func arrive() -> void:
 	await frames(5)
 	if main.sheet_name == "crash":
 		await press("crash_no")
+	if main.sheet_name == "intro":
+		await press("intro_ok")
 
 
 # --- Ausgangslagen ----------------------------------------------------------------------------------
