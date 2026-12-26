@@ -67,7 +67,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder]:
+	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder]:
 		if str(args["only"]) != "" and part.get_method() != args["only"]:
 			continue
 		motor.hits.clear()
@@ -1358,6 +1358,7 @@ func _mudder_leads() -> void:
 	if hand.device != "mouse":
 		return
 	var reached: int = 0
+	var crossed: Array = []
 	for season: int in 4:
 		for step: Array in Mudder.STEPS:
 			if int(step[1]) != season or step[2] in ["end", "talents"]:
@@ -1385,6 +1386,16 @@ func _mudder_leads() -> void:
 				ok(frame.has_area(), "%s: auf %s ist etwas umrahmt" % [step[0], location])
 				if location != where:
 					ok(frame.has_point(yard().zones["btn:page_prev"].get_center()) and frame.has_point(yard().zones["btn:page_next"].get_center()), "%s: auf %s der Kartenwechsler" % [step[0], location])
+					ok(yard().drawn.find("mark") > yard().drawn.find("bars"), "%s: der Rahmen am Wechsler liegt über den Leisten" % step[0])
+					continue
+				# Das Gebäude selbst gewählt: wo Rahmen und Schild sich kreuzen, liegt das Schild oben.
+				yard().at = step[2]
+				yard().queue_redraw()
+				await hand.settle()
+				if yard()._mudder.marked.grow(3).intersects(yard().sign_at):
+					crossed.append(step[0])
+					var order: Array = yard().drawn
+					ok(order.find("sign") >= 0 and order.find("mark") >= 0 and order.rfind("mark") < order.find("sign"), "%s: das Schild liegt über Mudders Rahmen (%s)" % [step[0], order])
 			yard().visit("yard")
 			await hand.settle()
 			if not yard().zones.has("mudder"):
@@ -1398,6 +1409,37 @@ func _mudder_leads() -> void:
 			reached += 1
 	Settings.mudder = false
 	ok(reached >= 12, "alle Schritte mit Ort geprüft: %d" % reached)
+	ok(crossed.has("house") and crossed.size() >= 6, "Rahmen und Schild kreuzen sich: %s" % [crossed])
+	await hand.leave()
+
+
+## Am gewählten Gebäude hängt das Schild: darüber kein zweites beim Überfahren, bei allen anderen schon.
+func _one_sign() -> void:
+	if hand.device != "mouse":
+		return
+	await _start(7, 1, 4)
+	var told: int = 0
+	for chosen: Dictionary in yard().places:
+		yard().choose(chosen["id"], false)
+		await hand.settle()
+		for other: Dictionary in yard().places:
+			var area: Rect2 = yard()._on_screen(main.game.map.place_of(other["id"])).intersection(Rect2(4, 50, yard().room().x - 8, yard().room().y - 80))
+			# Ein Punkt, an dem die Karte dieses Gebäude meint und nichts anderes darüber liegt.
+			var spot := Vector2.INF
+			for x: int in range(2, int(area.size.x), 4):
+				for y: int in range(2, int(area.size.y), 4):
+					var p: Vector2 = area.position + Vector2(x, y)
+					if spot == Vector2.INF and main.game.map.role_at(p * yard().unit()) == other["id"] and not yard()._has_point(p * yard().unit()) \
+							and not yard().tips.any(func(t: Array) -> bool: return (t[0] as Rect2).has_point(p)):
+						spot = p
+			if spot == Vector2.INF:
+				continue
+			told += 1
+			if other["id"] == chosen["id"]:
+				same(yard().tip_at(spot), "", "%s ist gewählt: kein zweites Schild" % chosen["id"])
+			else:
+				ok(yard().tip_at(spot) != "", "%s gewählt: %s erklärt sich beim Überfahren" % [chosen["id"], other["id"]])
+	ok(told >= yard().places.size() * 3, "genug Stellen geprüft: %d" % told)
 	await hand.leave()
 
 

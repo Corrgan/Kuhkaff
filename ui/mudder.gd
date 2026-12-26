@@ -136,7 +136,7 @@ func draw(pen: Pen) -> void:
 
 ## Die Stelle, um die es geht; liegt sie auf einer anderen Karte, der Kartenwechsler. Erst nach den Leisten zeichnen,
 ## deren Flächen werden gebraucht.
-func mark(pen: Pen) -> void:
+func mark(pen: Pen, under: bool) -> void:
 	var r := Rect2()
 	var off: int = 0
 	if now["place"] == "end":
@@ -152,13 +152,18 @@ func mark(pen: Pen) -> void:
 		if not r.has_area():
 			r = Rect2(spot.get_center().clamp(area.position + Vector2(12, 12), area.end - Vector2(12, 12)) - Vector2(10, 10), Vector2(20, 20))
 			off = 1 if spot.get_center().x > area.get_center().x else -1
+	# Um ein Gebäude dieser Karte liegt der Rahmen unter dem Schild. Alles andere braucht die Leisten, die erst
+	# danach stehen, und darf nicht unter ihnen verschwinden.
+	var below: bool = off == 0 and not now["place"] in ["end", "talents"] and not yard.place(now["place"]).is_empty() \
+		and not (now["id"] == "mow" and r.size.y < 24)
 	if not now["place"] in ["end", "talents"] and yard.place(now["place"]).is_empty():
 		r = yard.zones.get("btn:page_prev", Rect2()).merge(yard.zones.get("btn:page_next", Rect2()))
 	# Liegt die Stelle am Bildrand, zeigt der Rahmen auf den Wimpel dazu.
 	elif r.size.y < 24 and now["id"] == "mow":
 		r = yard.zones.get("pennant:grass", r)
 	marked = r if yard.mode == "yard" else Rect2()
-	if r.has_area() and yard.mode == "yard":
+	if r.has_area() and yard.mode == "yard" and below == under:
+		yard.drawn.append("mark")
 		pen.patch("ui_wahl", r.position.x - 3, r.position.y - 3, r.size.x + 6, r.size.y + 6)
 		if off != 0:
 			yard.draw_texture_rect(Art.frame("ui_pfeil"), Rect2(r.get_center().floor() - Vector2(3, 4), Vector2(6 * off, 9)), false)

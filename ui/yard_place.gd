@@ -25,6 +25,8 @@ func draw_sign() -> void:
 	var tip: float = floorf(r.position.x + r.size.x / 2) + 1
 	var x: float = clampf(tip - 44 if wide > 60 else tip - floorf(wide / 2), 2, yard.room().x - 2 - wide)
 	var y: float = clampf(r.end.y - 9, 48, yard.room().y - FOOT - 28)
+	yard.drawn.append("sign")
+	yard.sign_at = Rect2(x, y, wide, 26)
 	yard._pen.patch("ui_leinen", x, y, wide, 26)
 	if tip > x + 8 and tip < x + wide - 8:
 		yard._pen.art("ui_spitze_oben", tip - 5, y - 5)
@@ -33,7 +35,7 @@ func draw_sign() -> void:
 	# In der Hofansicht nimmt das Schild selbst keinen Klick: der geht an die Karte darunter, und dort lässt sie
 	# sich auch greifen und ziehen.
 	if yard.mode != "yard":
-		yard._solid.append(Rect2(x, y, wide, 26))
+		yard._solid.append(yard.sign_at)
 
 
 func draw_wares() -> void:
