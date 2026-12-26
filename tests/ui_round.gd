@@ -20,6 +20,7 @@ const Journal := preload("res://io/journal.gd")
 const Report := preload("res://io/report.gd")
 const Settings := preload("res://io/settings.gd")
 const Main := preload("res://ui/main.tscn")
+const FieldsPage := preload("res://ui/pages/fields.gd")
 const Run := preload("res://tests/run.gd")
 
 const RANDOM_COMMANDS: int = 600
@@ -1175,6 +1176,35 @@ func _board() -> void:
 	await hand.frames(5)
 	var lack: Array = main.game.open_work().filter(func(w: Dictionary) -> bool: return w["id"] == "days")
 	same([main.game.days_short() > 0, lack.map(func(w: Dictionary) -> String: return w["place"])], [true, ["people"]], "Arbeitstage fehlen: der Weg führt ins Haupthaus")
+
+	# Herbst, der Acker leer: Roggen jetzt, Hafer im Frühling und nur der Rest ist Brache.
+	main.game.play.session.game.state["round"] = 2
+	farm["days"] = 20
+	var kinds: Callable = func() -> Array:
+		for field: Dictionary in farm["fields"]:
+			field["crop"] = ""
+			field["harvested"] = false
+		main.game.refresh()
+		await hand.frames(3)
+		var tiles: Array = FieldsPage.tiles(main.game, yard()._view, "fields")["tiles"]
+		var out: Array = [0, 0, 0]
+		for i: int in tiles.size():
+			var text: String = tiles[i]["details"][1]
+			out[1 if text == Texts.say("UI_LATER_HINT") else (2 if text == Texts.say("UI_FALLOW_HINT") else 0)] += 1
+		return out
+	for field: Dictionary in farm["fields"]:
+		field["plan"] = ""
+	same(await kinds.call(), [2, 2, 2], "Herbst: zwei Roggen, zwei Hafer im Frühling, zwei Brache")
+	farm["fields"][2]["plan"] = "oats"
+	farm["fields"][3]["plan"] = "rest"
+	same(await kinds.call(), [1, 2, 3], "der eigene Plan zählt: Hafer wartet, Brache ruht")
+	for i: int in [5]:
+		farm["fields"][i]["crop"] = "rye"
+		farm["fields"][i]["harvested"] = false
+	main.game.refresh()
+	await hand.frames(3)
+	var acker: Dictionary = FieldsPage.places(main.game, yard()._view).filter(func(p: Dictionary) -> bool: return p["id"] == "fields")[0]
+	same(acker["line"], Texts.say("UI_LINE_LATER", {"n": 2}) + ", " + Texts.say("UI_LINE_RESTS", {"n": 3}), "die Zeile zum Acker trennt beides")
 
 
 ## Mudder: ein Jahr genau nach ihren Sätzen, mit dem Gerät dieses Laufs. Und eines, in dem keiner auf sie hört.

@@ -46,3 +46,5 @@
 - Nachbarhof: Land, Vieh, Knechte und Ansehen groß auf „Der Hof“, die Haltung darunter. Kacheln, die nichts tun, sind keine Karten, sondern helle Schrift auf dem Brett; die Wahl ist ein Rahmen.
 - Kontor ohne Aushang sagt „Heute hängt nichts aus.“
 - Nach einem Klick hängt kein Schild, bis die Maus ein Stück weiter ist; bei „Noch offen“ hat Feierabend keins.
+- Brache ist kein Versäumnis: Im Herbst warnt der Feierabend nicht vor leeren Feldern, im Frühling mit der Brache im Satz. Die Reserve zählt je Feld nur eine Saat, samt Schwund bis zur Aussaat.
+- Mudders erledigte Schritte liegen in den Einstellungen, nicht im Spielstand: Wer im ersten Jahr einen anderen Stand lädt, bekommt schon Abgehaktes nicht noch einmal gezeigt.

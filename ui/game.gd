@@ -304,7 +304,11 @@ func ahead() -> Array:
 	var rent: int = Words.rent_ahead(_view)
 	if rent > 0:
 		var lack: int = rent - int(me["money"])
-		out.append(Texts.say("UI_AHEAD_RENT_SHORT" if lack > 0 else "UI_AHEAD_RENT", {"money_text": Texts.money(rent, "SHORT"), "lack": Texts.money(maxi(0, lack), "SHORT")}))
+		var key: String = "UI_AHEAD_RENT_SHORT" if lack > 0 else "UI_AHEAD_RENT"
+		# Zu Martini steht der Fehlbetrag schon als Punkt darüber: keine zweite, abweichende Zahl.
+		if int(_view["season"]) == 2 and open_work().any(func(w: Dictionary) -> bool: return w["id"] == "money"):
+			key = "UI_AHEAD_RENT_BARE"
+		out.append(Texts.say(key, {"money_text": Texts.money(rent, "SHORT"), "lack": Texts.money(maxi(0, lack), "SHORT")}))
 	if int(_view["season"]) == 1:
 		out.append(Texts.say("UI_AHEAD_MOW", {"have": me["stock"]["hay"], "need": CowsPage.winter_hay(data, _view)}))
 	return out

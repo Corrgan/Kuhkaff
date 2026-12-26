@@ -87,6 +87,9 @@ static func _me(data: Dictionary, state: Dictionary, farm: Dictionary) -> Dictio
 	for crop: String in data["crops"]:
 		if int(data["crops"][crop]["sow_season"]) == Closing.season(state):
 			out["sow_now"] = Reserve.fields_to_sow(farm, int(state["round"]), crop)
+	# Je Feld, was die Drehung für die nächste Frühlingsrunde vorsieht: "oats" wartet bis dahin, "rest" ruht.
+	var spring: int = int(state["round"]) + posmod(-int(state["round"]), 4)
+	out["next_crop"] = range((farm["fields"] as Array).size()).map(func(i: int) -> String: return Reserve.rotation(farm, i, spring))
 	out["hay_percent"] = 100 + Talents.effect(data, farm, "hay_percent")
 	out["family"] = Family.view(data, state, farm)
 	# Was der Haushalt je Jahreszeit aus dem Lager isst, der Gemüsegarten schon abgezogen.

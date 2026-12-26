@@ -6,7 +6,7 @@ static var debug: bool = false
 static var vibration: bool = true
 ## „Das steht an“ zu Beginn jeder Jahreszeit von selbst zeigen.
 static var list_auto: bool = true
-## Mudder zeigt das erste Jahr, und was davon schon getan ist. mudder_asked = die Wahl wurde einmal getroffen.
+## Mudder zeigt das erste Jahr, und was davon schon getan ist.
 static var mudder: bool = true
 static var mudder_done: Array = []
 ## Warum die Datei nicht zu gebrauchen war, für das Protokoll. "" = alles gut.

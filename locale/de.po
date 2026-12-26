@@ -3250,7 +3250,7 @@ msgid "UI_KEEP_AGAIN"
 msgstr "Reserve behalten"
 
 msgid "UI_OPEN_SOW"
-msgstr "{n} Felder mit {good} bestellen"
+msgstr "Felder mit {good} bestellen: {n}"
 
 msgid "UI_OPEN_SEED"
 msgstr "Saat fehlt: {n} Scheffel {good}"
@@ -3268,7 +3268,7 @@ msgid "UI_LOST_HARVEST"
 msgstr "Reifes Korn steht noch. Es verfault."
 
 msgid "UI_LOST_SOW"
-msgstr "{n} Felder bleiben dies Jahr leer. Der Boden ruht sich aus, Ernte gibt es da keine."
+msgstr "Felder, die dies Jahr leer bleiben: {n}. Der Boden ruht sich aus, Ernte gibt es da keine."
 
 msgid "UI_LOST_CORVEE"
 msgstr "Frondienst steht aus. Wer fehlt, zahlt."
@@ -3400,10 +3400,10 @@ msgid "MUDDER_OFF"
 msgstr "Mudder aus"
 
 msgid "UI_MUDDER_SHOW"
-msgstr "Mudder zeigt dir alles"
+msgstr "Mudder hilft: an"
 
 msgid "UI_MUDDER_SKIP"
-msgstr "Kann ich schon"
+msgstr "Mudder hilft: aus"
 
 msgid "UI_MUDDER_HINT"
 msgstr "Sie führt durchs erste Jahr, ein Satz nach dem andern. Gesperrt wird nichts."
@@ -3436,4 +3436,22 @@ msgid "UI_NOTHING_THERE"
 msgstr "Davon liegt nichts im Lager."
 
 msgid "UI_OPEN_DAYS"
-msgstr "{n} Arbeitstage fehlen: Tagelöhner im Haupthaus holen"
+msgstr "Arbeitstage fehlen ({n}): Tagelöhner im Haupthaus holen"
+
+msgid "UI_LINE_LATER"
+msgstr "{n} für Hafer im Frühling"
+
+msgid "UI_LINE_RESTS"
+msgstr "{n} Brache"
+
+msgid "UI_ALL_SOW_NOW"
+msgstr "{crop} säen"
+
+msgid "UI_WAIT_SPRING"
+msgstr "Was noch leer ist, wartet auf den Frühling oder ruht. Einzeln kannst du es trotzdem bestellen."
+
+msgid "UI_LATER_HINT"
+msgstr "Hier kommt im Frühling Hafer hin."
+
+msgid "UI_AHEAD_RENT_BARE"
+msgstr "Zins zu Martini: {money_text}."
