@@ -195,14 +195,15 @@ def around(name, ground):
     else:
         big = cobbles(WIDE[0], WIDE[1], PAD[0], PAD[1])
     view = A.Ansicht(big, karte)
-    inner = (PAD[0] - 30, PAD[1] - 10, PAD[0] + SIZE[0] + 30, PAD[1] + SIZE[1] + 70)
+    # Weg und Wasser: häufige Farben, die nicht zu den großen Wiesenflächen gehören. Blüten und Tupfer liegen darunter.
+    colors, counts = np.unique(big, return_counts=True)
+    way = colors[(counts >= .008 * big.size) & (counts < .05 * big.size)]
     for row in range(8):
         for col in range(10):
             x = 40 + col * 134 + int(O.wuerfel(row, col, 1) * 70)
             y = 60 + row * 96 + int(O.wuerfel(row, col, 2) * 40)
-            if inner[0] < x < inner[2] and inner[1] < y < inner[3]:
-                continue
             roll = O.wuerfel(row, col, 3)
+            before = len(view.dinge)
             if name == "city":
                 if roll < .7:
                     view.haus((A.backsteinhaus if (row + col) % 2 else A.fachwerkhaus)(), x - OFF[0], y - OFF[1])
@@ -210,11 +211,44 @@ def around(name, ground):
                     view.spiel(("faesser", "karren", "marktstand", "koerbe")[int(roll * 40) % 4], x - OFF[0], y - OFF[1])
             elif roll < .75:
                 view.spiel(("eiche1", "eiche2", "tanne1", "tanne2", "busch1", "busch2", "weide1", "apfel1")[int(roll * 97) % 8], x - OFF[0], y - OFF[1])
+            # Was die Mitte auch nur mit Dach oder Schatten berührt, bleibt weg: Sie wird darüber gelegt und schnitte es ab.
+            # Entschieden wird am ersten Bild eines Orts (Frühling), damit in jeder Jahreszeit dieselben Dinge stehen.
+            if (name, row, col) not in KEPT:
+                KEPT[name, row, col] = not any(touches_middle(d) or (name != "city" and on_way(big, way, d)) for d in view.dinge[before:])
+            if not KEPT[name, row, col]:
+                del view.dinge[before:]
     big = scene(view, {})[0]
     middle = big[PAD[1]:PAD[1] + SIZE[1], PAD[0]:PAD[0] + SIZE[0]]
     # Auf der Wiese nur, was der Ort selbst hingelegt hat. So läuft die Landschaft ohne Naht durch.
     middle[...] = np.where(ground != base, ground, middle) if last else ground
     return big
+
+
+KEPT = {}
+
+
+def touches_middle(d):
+    """Ragt ein Ding des Rands (Bild oder Schatten) in die Mitte?"""
+    parts = [(d[0] >= 0, d[1], d[2])]
+    if d[4] and d[4][0] is not None:
+        parts.append(d[4])
+    for mask, x, y in parts:
+        x, y = int(x) + OFF[0], int(y) + OFF[1]
+        x0, y0 = max(PAD[0] - 2 - x, 0), max(PAD[1] - 2 - y, 0)
+        x1, y1 = PAD[0] + SIZE[0] + 2 - x, PAD[1] + SIZE[1] + 2 - y
+        if x1 > x0 and y1 > y0 and mask[y0:y1, x0:x1].any():
+            return True
+    return False
+
+
+def on_way(big, way, d):
+    """Steht ein Ding des Rands auf oder über Weg oder Wasser?"""
+    rows, cols = np.nonzero(d[0] >= 0)
+    if not rows.size:
+        return False
+    x, y = int(d[1]) + OFF[0], int(d[2]) + OFF[1]
+    box = big[max(y + rows.min(), 0):max(y + rows.max() + 10, 0), max(x + cols.min(), 0):max(x + cols.max() + 1, 0)]
+    return box.size > 0 and np.isin(box, way).sum() > 24
 
 
 def overlaps(a, b):
