@@ -295,21 +295,30 @@ static func _herd(data: Dictionary, state: Dictionary, i: int, farm: Dictionary,
 	var keep: Array = []
 	var born: Array = []
 	var fed: int = 0
+	# „Heusparer“ rechnet auf den ganzen Stall (je Kuh gerundet ginge er verloren) und wirkt vor dem Füttern:
+	# Was er spart, steht beim Verteilen zusätzlich da. So reicht genau der Bedarf, den die Sicht nennt.
+	var saved: int = 0
+	if s == WINTER:
+		var total: int = 0
+		for cow: Dictionary in farm["cows"]:
+			total += Cows.hay_need(data, cow, hay_percent)
+		saved = (total * -Talents.effect(data, farm, "hay_percent") + 50) / 100
+	var supply: int = int(farm["stock"]["hay"]) + saved
 	var ill_percent: int = int(c["health"]["ill_percent"]) * Carpenter.percent(data, farm, "ill") / 100
 	for cow: Dictionary in farm["cows"]:
 		var adult: bool = Cows.is_adult(data, cow)
 		var hungry: bool = false
 		if s == WINTER:
 			var need: int = Cows.hay_need(data, cow, hay_percent)
-			hungry = int(farm["stock"]["hay"]) < need
-			fed += mini(need, farm["stock"]["hay"])
-			farm["stock"]["hay"] -= mini(need, farm["stock"]["hay"])
+			hungry = supply < need
+			fed += mini(need, supply)
+			supply -= mini(need, supply)
 		var neglected: bool = adult and not cow["cared"]
 		if adult:
 			var kg: int = int(cow["milk"]) * Cows.age_milk_percent(data, cow["age"]) / 100 * int(c["milk_season"][s]) / 100
 			kg = kg * (50 + int(cow["health"]) / 2) / 100 * Cows.quirk_percent(data, cow, "milk_percent") / 100
 			milk_kg += kg / 3 if neglected or hungry else kg
-			if not cow["calved"] and int(cow["age"]) / 4 <= int(c["calving_max_years"]) and int(cow["health"]) >= int(c["calving_min_health"]) and Rng.chance(r, int(c["calving_percent"][s]) + Talents.effect(data, farm, "calf_percent")):
+			if not cow["calved"] and int(cow["age"]) / 4 <= int(c["calving_max_years"]) and int(cow["health"]) >= int(c["calving_min_health"]) and Rng.chance(r, int(c["calving_percent"][s]) + (Talents.effect(data, farm, "calf_percent") if s == SPRING else 0)):
 				cow["calved"] = true
 				if Rng.chance(r, 50):
 					var calf: Dictionary = Cows.newborn(data, state, cow, farm["cows"] + born, Talents.effect(data, farm, "bull") > 0)
@@ -341,11 +350,10 @@ static func _herd(data: Dictionary, state: Dictionary, i: int, farm: Dictionary,
 		if s == WINTER:
 			cow["calved"] = false
 		keep.append(cow)
-	# „Heusparer“ rechnet auf den ganzen Stall, je Kuh gerundet ginge er verloren.
-	var saved: int = (fed * -Talents.effect(data, farm, "hay_percent") + 50) / 100
+	var used: int = maxi(0, fed - saved)
+	farm["stock"]["hay"] -= used
 	if fed > 0:
-		farm["stock"]["hay"] += saved
-		tell(state, i, "CLOSE_FED", {"n": fed - saved})
+		tell(state, i, "CLOSE_FED", {"n": used})
 	farm["cows"] = keep + born
 	milk_kg = milk_kg * Carpenter.milk_percent(data, farm) / 100 * (100 + Talents.effect(data, farm, "milk_percent")) / 100
 	farm["stock"]["milk"] += milk_kg / 10

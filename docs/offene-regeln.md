@@ -54,6 +54,10 @@ Diese Punkte lassen die Regeln offen. Entschieden ist die einfachste Lösung in 
 - **Erbe:** Jedes Kind kann es werden, auch ein kleines. Bis zur Wahl geht kein anderer Zug. Wer mitten aus der Lehre kommt, hat nichts gelernt.
   Der verwitwete Partner arbeitet als zweite Kraft weiter. Ohne Kinder fällt der Hof an den Lehnsherrn.
 
+- **Heusparer** wirkt auf den Bedarf des ganzen Stalls, bevor gefüttert wird.
+- **Kälberglück:** +5 Punkte je Stufe nur zur Kalbzeit im Frühling. Mit 2 Punkten rund 51 statt 42 % Kälber im Jahr; in allen Jahreszeiten
+  wären es 64 % gewesen.
+
 ## Gesetzte Abläufe
 
 - **Winterkorn am Anfang:** Zwei der sechs Felder tragen beim Start schon Roggen, sonst gäbe es im ersten Sommer keinen.

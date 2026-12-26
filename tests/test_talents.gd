@@ -232,10 +232,19 @@ func test_cow_talents() -> void:
 	for start: int in 60:
 		var born: Array = _close(_twins("calf_luck", func(_g: Game, f: Dictionary) -> void:
 			for cow: Dictionary in f["cows"]:
-				cow.merge({"cared": true, "calved": false}, true), Closing.SUMMER, start + 1))
+				cow.merge({"cared": true, "calved": false}, true), Closing.SPRING, start + 1))
 		for i: int in 2:
 			calves[i] += born[i]["cows"].filter(func(c: Dictionary) -> bool: return c["calved"]).size()
 	ok(calves[0] > calves[1] + 5, "Kälberglück: mehr Kälber, %s" % [calves])
+	for season: int in [Closing.SUMMER, Closing.AUTUMN, Closing.WINTER]:
+		var same_born: Array = [0, 0]
+		for start: int in 60:
+			var born: Array = _close(_twins("calf_luck", func(_g: Game, f: Dictionary) -> void:
+				for cow: Dictionary in f["cows"]:
+					cow.merge({"cared": true, "calved": false}, true), season, start + 1))
+			for i: int in 2:
+				same_born[i] += born[i]["cows"].filter(func(c: Dictionary) -> bool: return c["calved"] or c["age"] <= 1).size()
+		same(same_born[0], same_born[1], "Kälberglück wirkt nur im Frühling, Jahreszeit %d" % season)
 	var data: Dictionary = epoch()
 	var width: Array = []
 	for points: int in [0, 2]:
@@ -388,3 +397,25 @@ func test_computer_farms_use_talents() -> void:
 	for farm: Dictionary in session.game.state["farms"]:
 		if farm["alive"]:
 			ok(not farm["traits"].is_empty(), "Hof ohne Talent: %s mit %d XP" % [farm["character"], farm["xp"]])
+
+
+## Genau der Bedarf, den Sicht und Computerspieler nennen, reicht: keine Kuh hungert, das Lager ist danach leer.
+func test_hay_saver_shown_need_is_enough() -> void:
+	for level: int in [0, 1, 2]:
+		for start: int in range(1, 31):
+			var game: Game = _game(start)
+			to_season(game, Closing.WINTER)
+			var farm: Dictionary = game.state["farms"][0]
+			if level > 0:
+				_give(farm, ["hay_saver"], level)
+			var percent: int = game.data["weather_by_id"][game.state["weather"]]["feed_percent"]
+			var need: int = 0
+			for cow: Dictionary in farm["cows"]:
+				need += Cows.hay_need(game.data, cow, percent)
+			farm["stock"]["hay"] = need - (need * (100 - int(game.view(0)["me"]["hay_percent"])) + 50) / 100
+			farm["money"] = 100000
+			farm["stock"]["rye"] = 100
+			game.state["report"] = []
+			Closing.close_round(game.data, game.state)
+			var hungry: Array = game.state["report"].filter(func(e: Dictionary) -> bool: return e["key"] == "CLOSE_HUNGRY" and int(e["to"]) == 0)
+			same([hungry.size(), farm["stock"]["hay"]], [0, 0], "Heusparer %d, Start %d" % [level, start])

@@ -352,7 +352,7 @@ msgid "TRAIT_CALF_LUCK"
 msgstr "Kälberglück"
 
 msgid "TRAIT_CALF_LUCK_HINT"
-msgstr "Chance auf ein Kalb {n} Punkte höher."
+msgstr "Chance auf ein Kalb im Frühling {n} Punkte höher."
 
 msgid "TRAIT_HAY_SAVER"
 msgstr "Heusparer"
