@@ -310,9 +310,26 @@ func ahead() -> Array:
 	return out
 
 
+## Wie viele Arbeitstage für Ernte, Mahd und Fron fehlen, wenn ein Tagelöhner welche bringen kann. 0 = es reicht.
+func days_short() -> int:
+	var me: Dictionary = _view["me"]
+	var price: int = int(_view["day_price"])
+	if price <= 0 or int(me["money"]) < price:
+		return 0
+	var work: Dictionary = me["work"]
+	var need: int = 0
+	for kind: Array in [["harvest", FieldsPage.ripe_fields(_view).size()], ["mow", FieldsPage.tall_meadows(_view).size()]]:
+		var w: Dictionary = work[kind[0]]
+		var n: int = kind[1] - (1 if int(w["next"]) == 0 and kind[1] > 0 else 0)
+		need += ceili(maxi(0, n) / float(w["batch"])) * int(w["days"])
+	if me["corvee"] == "open":
+		need += int(data["rules"]["lord"]["corvee_days"][_view["season"]])
+	return maxi(0, need - int(me["days"]))
+
+
 ## Was mit dem Feierabend verfällt. Davor wird gewarnt, gesperrt wird nichts.
 func lost_work() -> Array:
-	return open_work().filter(func(w: Dictionary) -> bool: return w["lost"] and w["id"] in ["mow", "corvee", "harvest", "sow", "hay"])
+	return open_work().filter(func(w: Dictionary) -> bool: return w["lost"] and w["id"] in ["mow", "corvee", "harvest", "sow", "seed", "hay"])
 
 
 ## Aus der Warnung dorthin, wo es zu tun ist.
@@ -352,26 +369,33 @@ func open_work() -> Array:
 	var out: Array = []
 	var add: Callable = func(id: String, text: String, place: String, lost: bool = false) -> void:
 		out.append({"id": id, "text": text, "place": place, "lost": lost})
+	var lack_days: int = days_short()
+	if lack_days > 0:
+		add.call("days", Texts.say("UI_OPEN_DAYS", {"n": lack_days}), "people")
 	var ripe: int = FieldsPage.ripe_fields(_view).size()
 	if ripe > 0:
-		add.call("harvest", Texts.say("UI_OPEN_FIELDS", {"n": ripe}), "fields", int(me["days"]) >= int(me["work"]["harvest"]["next"]))
+		add.call("harvest", Texts.say("UI_OPEN_FIELDS", {"n": ripe}), "fields", true)
 	var tall: int = FieldsPage.tall_meadows(_view).size()
 	if tall > 0:
 		var enough: bool = int(me["days"]) >= int(me["work"]["mow"]["next"])
-		add.call("mow", Texts.say("UI_OPEN_MEADOWS" if enough else "UI_OPEN_MEADOWS_NO_DAYS", {"n": tall}), "meadows", enough)
+		add.call("mow", Texts.say("UI_OPEN_MEADOWS" if enough else "UI_OPEN_MEADOWS_NO_DAYS", {"n": tall}), "meadows", true)
 	var sow: Dictionary = Words.sowing(data, _view)
 	if not sow.is_empty() and sow["empty"] > 0:
+		# Nur im Frühling ist ein leeres Feld eine vertane Ernte; im Herbst wartet noch der Frühling.
 		if sow["fits"] > 0:
-			add.call("sow", Texts.say("UI_OPEN_SOW", {"n": sow["fits"]}), "fields", int(me["days"]) >= int(me["work"]["sow"]["next"]))
+			add.call("sow", Texts.say("UI_OPEN_SOW", {"n": sow["fits"], "good": "GOOD_" + str(sow["good"]).to_upper()}), "fields", season == 0 and int(me["days"]) >= int(me["work"]["sow"]["next"]))
 		if sow["empty"] > sow["fits"]:
-			add.call("seed", Texts.say("UI_OPEN_SEED", {"n": sow["lack"], "good": "GOOD_" + str(sow["good"]).to_upper()}), "fields")
+			add.call("seed", Texts.say("UI_OPEN_SEED", {"n": sow["lack"], "good": "GOOD_" + str(sow["good"]).to_upper()}), "fields", season == 0 and sow["fits"] == 0)
 	if me["corvee"] == "open":
 		add.call("corvee", Texts.say("UI_OPEN_CORVEE"), "lord", true)
 	var hungry: int = CowsPage.hungry(me["cows"]).size()
 	if hungry > 0:
 		add.call("care", Texts.say("UI_OPEN_COWS", {"n": hungry}), "cows")
+	# Zu Martini zählt der Zins schon, bevor der Vogt da war.
 	var short: int = Words.short(data, _view)
-	if short > 0 and not bailiff_waits():
+	if season == 2 and (bailiff_waits() or (_view["bailiff"] as Dictionary).is_empty()):
+		short = maxi(0, Words.due_sum(data, _view) + Words.rent_ahead(_view) - int(me["money"]))
+	if short > 0:
 		add.call("money", Texts.say("UI_OPEN_SHORT", {"money_text": Texts.money(short, "SHORT")}), "goods")
 		if season == 2:
 			out.push_front(out.pop_back())
@@ -379,7 +403,7 @@ func open_work() -> Array:
 	if season >= 2:
 		var lack: int = CowsPage.winter_hay(data, _view) - int(me["stock"]["hay"])
 		if lack > 0:
-			add.call("hay", Texts.say("UI_OPEN_HAY", {"n": lack}), "hay", season == 2)
+			add.call("hay", Texts.say("UI_OPEN_HAY", {"n": lack}), "hay", season == 3)
 	if int(me["stock"]["milk"]) > 0:
 		add.call("milk", Texts.say("UI_OPEN_MILK", {"n": me["stock"]["milk"]}), "cows")
 	return out

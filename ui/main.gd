@@ -238,7 +238,7 @@ func _on_wants(what: String) -> void:
 			_from = ""
 			_open("news", Texts.say("UI_NEWS"), Vector2(360, 230))
 		"short":
-			_open("short", Texts.say("UI_SHORT_HEAD" if Words.short(data, game.play.view(game.viewer)) > 0 else "UI_LOST_HEAD"), Vector2(300, 190))
+			_open("short", Texts.say("UI_SHORT_HEAD" if Words.short(data, game.play.view(game.viewer)) > 0 else "UI_LOST_HEAD"), Vector2(320, 210))
 		"handover":
 			_open("handover", Texts.say("UI_HANDOVER_HEAD"), Vector2(300, 110), false, 1.0)
 
@@ -273,22 +273,27 @@ func _fill_short() -> void:
 	var v: Dictionary = game.play.view(game.viewer)
 	var lost: Array = game.lost_work()
 	for w: Dictionary in lost:
-		sheet.page.text(w["text"] + "." if w["id"] == "hay" else Texts.say("UI_LOST_" + str(w["id"]).to_upper()))
+		if w["id"] in ["sow", "seed"]:
+			sheet.page.text(Texts.say("UI_LOST_SOW", {"n": Words.sowing(data, v)["empty"]}))
+		else:
+			sheet.page.text(w["text"] + "." if w["id"] == "hay" else Texts.say("UI_LOST_" + str(w["id"]).to_upper()))
 	if Words.short(data, v) > 0:
 		var parts: Array = Words.due(data, v).map(func(p: Array) -> String: return Texts.say(p[0], {"money_text": Texts.money(p[1], "SHORT")}))
 		sheet.page.text(Texts.say("UI_SHORT_DUE", {"money_text": Texts.money(Words.due_sum(data, v), "SHORT")}) + " (" + ", ".join(parts) + ")")
 		sheet.page.text(Texts.say("UI_SHORT_HAVE", {"have": Texts.money(v["me"]["money"], "SHORT"), "money_text": Texts.money(Words.short(data, v), "SHORT")}))
 		sheet.page.text(Texts.say("UI_SHORT_THEN"))
+	# Nebeneinander, sonst rutscht der letzte Knopf aus dem Blatt.
+	var row: Container = sheet.page.flow()
 	if Words.short(data, v) > 0:
-		_button("sell_more", Texts.say("UI_SHORT_SELL"), _sell_more, "", "", "Main")
+		_button("sell_more", Texts.say("UI_SHORT_SELL"), _sell_more, "", "", "Main", row)
 	if not lost.is_empty():
-		var place: String = lost[0]["place"]
+		var place: String = "people" if game.days_short() > 0 else lost[0]["place"]
 		_button("go_work", Texts.say("UI_LOST_GO"), func() -> void:
 			close()
-			game.go_to_work(place), "", "", "Main")
+			game.go_to_work(place), "", "", "Main", row)
 	_button("end_anyway", Texts.say("UI_SHORT_END"), func() -> void:
 		close()
-		game.act({"type": "end_turn"}))
+		game.act({"type": "end_turn"}), "", "", "Button", row)
 
 
 ## Zum Speicher, gleich ins Verkaufen.

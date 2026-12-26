@@ -386,7 +386,7 @@ func _click_place(id: String) -> void:
 		for y: int in range(3, 38):
 			for x: int in range(1, 20):
 				var at := Vector2(lerpf(from.x, to.x, x / 20.0), lerpf(from.y, to.y, y / 40.0))
-				if Rect2(Vector2.ZERO, main.size).grow(-4).has_point(at) and not _yard()._has_point(at) and map.role_at(at) == id:
+				if Rect2(Vector2.ZERO, main.size).grow(-4).has_point(at) and not _yard()._has_point(at) and [Vector2.ZERO, Vector2(1, 1), Vector2(-1, -1)].all(func(d: Vector2) -> bool: return map.role_at(at + d) == id):
 					await _click_at(at)
 					if _yard().at != id or _yard().mode != "menu" and not _yard().place()["options"].is_empty():
 						fail("Klick auf %s öffnet %s/%s" % [id, _yard().at, _yard().mode])

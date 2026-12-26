@@ -1071,6 +1071,10 @@ func _pointer() -> void:
 	same(main.sheet_name, "short", "die Warnung kommt")
 	ok(hand.find("sell_more") != null and hand.find("end_anyway") != null, "beide Knöpfe")
 	if main.sheet_name == "short":
+		for id: String in ["sell_more", "go_work", "end_anyway"]:
+			var b: Button = hand.find(id)
+			ok(b == null or main.sheet.get_global_rect().encloses(b.get_global_rect()), "Knopf ganz im Blatt: " + id)
+	if main.sheet_name == "short":
 		await hand.press("sell_more")
 		same([yard().at, yard().mode], ["goods", "tiles"], "zum Verkaufen")
 	same(main.game.play.view(0)["round"], round_, "die Runde läuft noch")
@@ -1085,7 +1089,8 @@ func _seed() -> void:
 	farm["stock"]["oats"] = 0
 	farm["money"] = 2000
 	main.game.refresh()
-	var empty: int = me()["fields"].filter(func(f: Dictionary) -> bool: return f["crop"] == "").size()
+	var empty: int = me()["sow_now"].size()
+	var fallow: int = me()["fields"].filter(func(f: Dictionary) -> bool: return f["crop"] == "").size() - empty
 	var need: int = empty * int(me()["seed"]["oats"])
 	await hand.option("fields", "seed_buy")
 	same([yard().mode, yard().amount], ["count", need], "Mengenwahl mit der fehlenden Menge")
@@ -1095,7 +1100,7 @@ func _seed() -> void:
 	await hand.leave()
 	await hand.option("fields", "work_all")
 	await hand.settle()
-	same(me()["fields"].filter(func(f: Dictionary) -> bool: return f["crop"] == "").size(), 0, "alles gesät")
+	same(me()["fields"].filter(func(f: Dictionary) -> bool: return f["crop"] == "").size(), fallow, "der Hafer ist gesät, die Brache ruht")
 	await hand.leave()
 
 	# Der Stand aus dem Bericht: kein Geld für die Saat, der Acker sagt, was hilft. Im Herbst fehlt das Winterheu.
@@ -1159,6 +1164,18 @@ func _board() -> void:
 	same(yard().mode, "yard", "zurück")
 	Settings.list_auto = false
 
+	# Ernte steht reif, die Arbeitstage sind aufgebraucht: das Blatt nennt den Tagelöhner und führt ins Haupthaus.
+	for field: Dictionary in farm["fields"]:
+		field["crop"] = "oats"
+		field["harvested"] = false
+	farm["days"] = 0
+	farm["money"] = 2000
+	main.game.play.session.game.state["round"] = 1
+	main.game.refresh()
+	await hand.frames(5)
+	var lack: Array = main.game.open_work().filter(func(w: Dictionary) -> bool: return w["id"] == "days")
+	same([main.game.days_short() > 0, lack.map(func(w: Dictionary) -> String: return w["place"])], [true, ["people"]], "Arbeitstage fehlen: der Weg führt ins Haupthaus")
+
 
 ## Mudder: ein Jahr genau nach ihren Sätzen, mit dem Gerät dieses Laufs. Und eines, in dem keiner auf sie hört.
 func _mudder() -> void:
@@ -1181,9 +1198,9 @@ func _mudder() -> void:
 		elif now["place"] == "talents":
 			yard().talents.open()
 			await hand.frames(3)
-		elif id in ["care", "sow", "milk", "mow", "harvest", "corvee"]:
-			var want: String = "sell_good" if id == "milk" else id
-			var legal: Array = main.game.play.session.game.legal_moves(0).filter(func(m: Dictionary) -> bool: return m["type"] == want and (want != "sell_good" or m["good"] == "milk") and (want != "corvee" or m["mode"] == "work"))
+		elif id in ["care", "sow", "sow2", "milk", "mow", "harvest", "corvee"]:
+			var want: String = "sell_good" if id == "milk" else id.trim_suffix("2")
+			var legal: Array = main.game.play.session.game.legal_moves(0).filter(func(m: Dictionary) -> bool: return m["type"] == want and (want != "sell_good" or m["good"] == "milk") and (want != "corvee" or m["mode"] == "work") and (want != "sow" or me()["sow_now"].has(m["field"])))
 			ok(not legal.is_empty(), "es gibt etwas zu tun: " + id)
 			if legal.is_empty():
 				break

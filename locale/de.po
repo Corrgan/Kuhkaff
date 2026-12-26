@@ -3085,7 +3085,7 @@ msgid "UI_OPEN_MEADOWS_NO_DAYS"
 msgstr "{n} Wiesen ungemäht, die Tage reichen nicht"
 
 msgid "UI_OPEN_SHORT"
-msgstr "Es fehlen {money_text} zum Abschluss"
+msgstr "Es fehlen {money_text}: Milch, Überschuss oder eine Kuh verkaufen"
 
 msgid "UI_LINE_TALL_NO_DAYS"
 msgstr "{n} Wiesen ungemäht, Tage reichen nicht"
@@ -3250,7 +3250,7 @@ msgid "UI_KEEP_AGAIN"
 msgstr "Reserve behalten"
 
 msgid "UI_OPEN_SOW"
-msgstr "{n} Felder säen"
+msgstr "{n} Felder mit {good} bestellen"
 
 msgid "UI_OPEN_SEED"
 msgstr "Saat fehlt: {n} Scheffel {good}"
@@ -3268,7 +3268,7 @@ msgid "UI_LOST_HARVEST"
 msgstr "Reifes Korn steht noch. Es verfault."
 
 msgid "UI_LOST_SOW"
-msgstr "Felder sind leer. Ohne Saat keine Ernte."
+msgstr "{n} Felder bleiben dies Jahr leer. Der Boden ruht sich aus, Ernte gibt es da keine."
 
 msgid "UI_LOST_CORVEE"
 msgstr "Frondienst steht aus. Wer fehlt, zahlt."
@@ -3316,7 +3316,7 @@ msgid "MUDDER_CARE"
 msgstr "Die Kühe wollen versorgt sein, sonst geben sie nichts her."
 
 msgid "MUDDER_SOW"
-msgstr "Jetzt muss die Saat in die Erde. Ohne Säen keine Ernte."
+msgstr "Ein Teil Roggen, ein Teil Hafer, ein Teil ruht. Säe jetzt deinen Hafer."
 
 msgid "MUDDER_MILK"
 msgstr "Milch wird sauer. Verkauf sie vor dem Feierabend."
@@ -3413,3 +3413,27 @@ msgstr "Mudder von vorn"
 
 msgid "UI_MUDDER_LATE"
 msgstr "Sie zeigt nur das erste Jahr."
+
+msgid "UI_LINE_FALLOW"
+msgstr "{n} leer: Brache"
+
+msgid "UI_ALL_SOW_PLAN"
+msgstr "{crop} säen, Brache ruht"
+
+msgid "UI_FALLOW_REST"
+msgstr "Was jetzt noch leer ist, ist Brache. Einzeln kannst du es trotzdem bestellen."
+
+msgid "UI_FALLOW_HINT"
+msgstr "Brache: Hier ruht der Boden dies Jahr und erholt sich."
+
+msgid "MUDDER_SOW2"
+msgstr "Jetzt der Roggen, auf das Feld, das geruht hat."
+
+msgid "MUDDER_SOW2_NONE"
+msgstr "Roggen gibt es gerade nicht zu säen."
+
+msgid "UI_NOTHING_THERE"
+msgstr "Davon liegt nichts im Lager."
+
+msgid "UI_OPEN_DAYS"
+msgstr "{n} Arbeitstage fehlen: Tagelöhner im Haupthaus holen"

@@ -25,7 +25,7 @@ static func places(ui: Object, v: Dictionary) -> Array:
 static func why_not(ui: Object, v: Dictionary, id: String, buying: bool) -> String:
 	if buying:
 		return "" if Words.affordable(ui.data, v, id) > 0 else Texts.reason("no_money")
-	return "" if int(v["me"]["stock"][id]) > 0 else Texts.reason("no_stock")
+	return "" if int(v["me"]["stock"][id]) > 0 else Texts.say("UI_NOTHING_THERE")
 
 
 static func tiles(ui: Object, v: Dictionary, list: String) -> Dictionary:

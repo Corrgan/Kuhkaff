@@ -17,7 +17,7 @@ const TEXT_AT: float = 44
 const STEPS: Array = [
 	["house", 0, "cows", "open"], ["care", 0, "cows", "care"], ["sow", 0, "fields", "sow"], ["milk", 0, "cows", "milk"], ["end", 0, "end", "end"],
 	["mow", 1, "meadows", "mow"], ["harvest", 1, "fields", "harvest"], ["corvee", 1, "lord", "corvee"], ["end1", 1, "end", "end"],
-	["market", 2, "market", "visit"], ["lord", 2, "lord", "visit"], ["office", 2, "office", "visit"], ["end2", 2, "end", "end"],
+	["market", 2, "market", "visit"], ["sow2", 2, "fields", "sow"], ["lord", 2, "lord", "visit"], ["office", 2, "office", "visit"], ["end2", 2, "end", "end"],
 	["smith", 3, "smith", "visit"], ["carpenter", 3, "workshop", "visit"], ["talents", 3, "talents", "talents"], ["tavern", 3, "tavern", "visit"], ["win", 3, "end", "end"]]
 
 var yard: Control
@@ -89,7 +89,7 @@ func _there(kind: String, v: Dictionary) -> bool:
 			return CowsPage.hungry(me["cows"]).size() > 0
 		"sow":
 			var sow: Dictionary = Words.sowing(yard.game.data, v)
-			return not sow.is_empty() and sow["empty"] > 0
+			return not sow.is_empty() and sow["fits"] > 0 and int(me["days"]) >= int(me["work"]["sow"]["next"])
 		"milk":
 			return int(me["stock"]["milk"]) > 0
 		"mow":

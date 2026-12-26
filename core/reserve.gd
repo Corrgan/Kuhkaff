@@ -22,23 +22,44 @@ static func food(data: Dictionary, state: Dictionary, farm: Dictionary, seasons:
 	return Carpenter.before_spoil(sum, Carpenter.spoil_permille(data, farm, "rye"))
 
 
-## Saat für diese Sorte, die noch vor der nächsten Ernte in die Erde muss. In der Saatzeit zählen die leeren Felder,
-## davor alle, die bis dahin frei sind: Im Frühling ist nur besetzt, wo Winterroggen steht.
+## Was die Dreifelderwirtschaft in Runde round_ auf diesem Feld vorsieht, "" nie: der eigene Plan, sonst je Erntejahr ein
+## Drittel Roggen (im Herbst davor), ein Drittel Hafer (im Frühling) und ein Drittel Brache ("rest").
+static func rotation(farm: Dictionary, i: int, round_: int) -> String:
+	var plan: String = farm["fields"][i]["plan"]
+	var harvest_year: int = round_ / 4 + (1 if round_ % 4 == AUTUMN else 0)
+	return plan if plan != "" else ["rye", "oats", "rest"][(harvest_year + i) % 3]
+
+
+## Die leeren Felder, auf die jetzt nach Plan diese Sorte gehört.
+static func fields_to_sow(farm: Dictionary, round_: int, crop_id: String) -> Array:
+	return range((farm["fields"] as Array).size()).filter(func(i: int) -> bool: return farm["fields"][i]["crop"] == "" and rotation(farm, i, round_) == crop_id)
+
+
+## Saat für diese Sorte, die noch vor der nächsten Ernte in die Erde muss. Jedes Feld zählt nur für die eine Sorte,
+## die dann darauf gehört; Brache zählt nicht.
 static func sowing_need(data: Dictionary, state: Dictionary, farm: Dictionary, crop_id: String) -> int:
 	var crop: Dictionary = data["crops"][crop_id]
-	var now: int = int(state["round"]) % 4
+	var round_: int = int(state["round"])
+	var now: int = round_ % 4
 	var when: int = int(crop["sow_season"])
 	# Was erst nach der nächsten Ernte gesät wird, kommt aus dieser.
-	if not UNTIL_HARVEST[now].has(when) and not (now == SUMMER and when == AUTUMN):
+	if not UNTIL_HARVEST[now].has(when):
 		return 0
 	var fields: int = 0
-	for field: Dictionary in farm["fields"]:
-		if now == when:
-			fields += 1 if field["crop"] == "" else 0
-		else:
+	if now == when:
+		fields = fields_to_sow(farm, round_, crop_id).size()
+	else:
+		var then: int = round_ + posmod(when - now, 4)
+		for i: int in (farm["fields"] as Array).size():
+			var field: Dictionary = farm["fields"][i]
 			var winters: bool = now != SUMMER and field["crop"] == "rye" and not field["harvested"]
-			fields += 0 if winters and when == 0 else 1
-	return fields * Talents.seed_need(data, farm, crop)
+			if not (winters and when == 0) and rotation(farm, i, then) == crop_id:
+				fields += 1
+	# Bis zur Aussaat verdirbt an jedem Abschluss ein wenig: das hält die Reserve mit zurück.
+	var out: int = fields * Talents.seed_need(data, farm, crop)
+	for i: int in posmod(when - now, 4):
+		out = Carpenter.before_spoil(out, Carpenter.spoil_permille(data, farm, crop_id))
+	return out
 
 
 ## {Ware: {"food": n, "seed": n}} für Roggen und Hafer. Gegessen wird zuerst Roggen; was er nicht deckt, hält Hafer zurück.

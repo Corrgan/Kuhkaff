@@ -769,9 +769,7 @@ func _spare_stock(farm: Dictionary, good: String) -> int:
 ## Was auf dem Feld nach Plan jetzt zu säen ist, "" = nichts. Ohne eigenen Plan dreht sich die Dreifelderwirtschaft:
 ## je Erntejahr ein Drittel Roggen (im Herbst davor), ein Drittel Hafer (im Frühling) und ein Drittel Brache.
 func planned(farm: Dictionary, i: int) -> String:
-	var plan: String = farm["fields"][i]["plan"]
-	var harvest_year: int = int(state["round"]) / 4 + (1 if _season() == Closing.AUTUMN else 0)
-	var crop: String = plan if plan != "" else ["rye", "oats", "rest"][(harvest_year + i) % 3]
+	var crop: String = Reserve.rotation(farm, i, int(state["round"]))
 	if not data["crops"].has(crop) or int(data["crops"][crop]["sow_season"]) != _season():
 		return ""
 	return crop

@@ -222,7 +222,7 @@ static func sowing(data: Dictionary, v: Dictionary) -> Dictionary:
 		var crop: Dictionary = data["crops"][id]
 		if int(crop["sow_season"]) != int(v["season"]):
 			continue
-		var empty: int = (v["me"]["fields"] as Array).filter(func(f: Dictionary) -> bool: return f["crop"] == "").size()
+		var empty: int = (v["me"]["sow_now"] as Array).size()
 		var each: int = v["me"]["seed"][id]
 		var have: int = v["me"]["stock"][crop["good"]]
 		return {"good": crop["good"], "empty": empty, "fits": mini(empty, have / each), "lack": maxi(0, empty * each - have), "one": maxi(0, each - have)}

@@ -98,8 +98,18 @@ static func _barn(ui: Object, v: Dictionary) -> Dictionary:
 	var need: int = winter_hay(ui.data, v)
 	var hint: String = Texts.say("UI_COWS_HAY", {"n": need, "have": have})
 	return {"id": "hay", "name": Texts.say("UI_PLACE_HAY"), "line": Texts.say("UI_LINE_HAY", {"n": have, "need": need}), "wares": [["ui_heu", have]], "options": [
-		Places.option("hay_buy", "ui_heu", Texts.say("UI_BUY_HAY"), {"list": "goods_buy", "tile": "hay", "count": true}, {"reason": Goods.why_not(ui, v, "hay", true), "hint": hint}),
+		Places.option("hay_buy", "ui_heu", Texts.say("UI_BUY_HAY"), {"list": "goods_buy", "tile": "hay", "count": true, "amount": _hay_wanted(ui, v, need - have)}, {"reason": Goods.why_not(ui, v, "hay", true), "hint": hint}),
 		Places.option("hay_sell", "ui_zins", Texts.say("UI_SELL_HAY"), {"list": "goods_sell", "tile": "hay", "count": true}, {"reason": Goods.why_not(ui, v, "hay", false), "hint": hint})]}
+
+
+## So viel Heu schlägt die Mengenwahl vor: was für den Winter fehlt, zu Martini aber nur vom Geld neben dem Zins.
+static func _hay_wanted(ui: Object, v: Dictionary, lack: int) -> int:
+	if int(v["season"]) < 2 or lack <= 0:
+		return 0
+	var left: Dictionary = v.duplicate()
+	left["me"] = (v["me"] as Dictionary).duplicate()
+	left["me"]["money"] = maxi(0, int(v["me"]["money"]) - Words.rent_ahead(v))
+	return maxi(1, mini(lack, Words.affordable(ui.data, left, "hay")))
 
 
 static func _care_all(ui: Object, open: Array) -> Dictionary:

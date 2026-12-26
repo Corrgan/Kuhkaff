@@ -82,6 +82,11 @@ static func _me(data: Dictionary, state: Dictionary, farm: Dictionary) -> Dictio
 	for id: String in data["crops"]:
 		out["seed"][id] = Talents.seed_need(data, farm, data["crops"][id])
 	out["reserve"] = Reserve.view(data, state, farm)
+	# Die leeren Felder, die jetzt nach der Dreifelderwirtschaft bestellt werden. Der Rest ruht.
+	out["sow_now"] = []
+	for crop: String in data["crops"]:
+		if int(data["crops"][crop]["sow_season"]) == Closing.season(state):
+			out["sow_now"] = Reserve.fields_to_sow(farm, int(state["round"]), crop)
 	out["hay_percent"] = 100 + Talents.effect(data, farm, "hay_percent")
 	out["family"] = Family.view(data, state, farm)
 	# Was der Haushalt je Jahreszeit aus dem Lager isst, der Gemüsegarten schon abgezogen.
