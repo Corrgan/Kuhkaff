@@ -8,6 +8,7 @@ extends "res://control/controller.gd"
 const Rng := preload("res://core/rng.gd")
 const Cows := preload("res://core/cows.gd")
 const Market := preload("res://core/market.gd")
+const Carpenter := preload("res://core/carpenter.gd")
 
 const SPRING: int = 0
 const SUMMER: int = 1
@@ -426,7 +427,7 @@ func _free(view: Dictionary, good: String) -> int:
 	var food: int = 0
 	for k: int in [1, 0, 3, 2][season]:
 		food += _food(me, season + k)
-	food = food * 108 / 100
+	food = Carpenter.before_spoil(food * 108 / 100, int(me["spoil_permille"]["rye"]))
 	var seed_oats: int = 0
 	if season == AUTUMN or season == WINTER:
 		for field: Dictionary in me["fields"]:
@@ -449,7 +450,11 @@ func _hay_need(view: Dictionary) -> int:
 	for cow: Dictionary in view["me"]["cows"]:
 		var known: Dictionary = {"age": 99 if cow["adult"] else 0, "quirks": cow["quirks"] if cow["revealed"] else cow["info"]["found"]}
 		sum += Cows.hay_need(data, known, percent)
-	return sum - (sum * (100 - int(view["me"]["hay_percent"])) + 50) / 100
+	sum -= (sum * (100 - int(view["me"]["hay_percent"])) + 50) / 100
+	# Vor dem Füttern verdirbt ein Teil, im Herbst gleich zweimal. Schnee kennt der Hof da noch nicht.
+	for k: int in 2 if view["season"] == AUTUMN else 1:
+		sum = Carpenter.before_spoil(sum, int(view["me"]["spoil_permille"]["hay"]))
+	return sum
 
 
 func _plans_goods(view: Dictionary) -> Array:

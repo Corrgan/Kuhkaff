@@ -2,6 +2,7 @@ extends "res://tests/case.gd"
 ## Nebenbei (Regel 17), Satz für Satz.
 
 const Sidelines := preload("res://core/sidelines.gd")
+const Carpenter := preload("res://core/carpenter.gd")
 
 
 func _game(start: int = 1, data: Dictionary = epoch()) -> Game:
@@ -164,7 +165,7 @@ func test_shown_food_need_counts_the_garden() -> void:
 			farm["money"] = 5000
 			var me: Dictionary = game.view(0)["me"]
 			same(me["food_need"], me["food_by_season"][season], "laufende Jahreszeit")
-			farm["stock"]["rye"] = me["food_need"]
+			farm["stock"]["rye"] = Carpenter.before_spoil(me["food_need"], me["spoil_permille"]["rye"])
 			farm["stock"]["oats"] = 0
 			game.state["report"] = []
 			Closing.close_round(game.data, game.state)

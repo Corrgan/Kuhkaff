@@ -86,6 +86,10 @@ static func _me(data: Dictionary, state: Dictionary, farm: Dictionary) -> Dictio
 	var need: int = Family.food_need(data, state, farm)
 	out["food_by_season"] = range(4).map(func(s: int) -> int: return maxi(0, need - Sidelines.grain(data, farm, s)))
 	out["food_need"] = out["food_by_season"][Closing.season(state)]
+	# Was je Abschluss vom Lager verdirbt, in Tausendsteln. Das geht vor Füttern und Essen ab.
+	out["spoil_permille"] = {}
+	for good: String in farm["stock"]:
+		out["spoil_permille"][good] = Carpenter.spoil_permille(data, farm, good)
 	out["sidelines"] = Sidelines.view(data, state, farm)
 	out["wish"] = farm["wish"].duplicate()
 	out["cows"] = []

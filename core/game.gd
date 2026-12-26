@@ -759,11 +759,12 @@ func _spare_stock(farm: Dictionary, good: String) -> int:
 		var need: int = Family.food_need(data, state, farm)
 		for s: int in 4:
 			keep += maxi(0, need - Sidelines.grain(data, farm, s))
+		keep = Carpenter.before_spoil(keep, Carpenter.spoil_permille(data, farm, good))
 	elif good == "oats":
 		for field: Dictionary in farm["fields"]:
 			keep += Talents.seed_need(data, farm, data["crops"]["oats"]) if field["crop"] == "" else 0
 	elif good == "hay":
-		keep = (farm["cows"] as Array).size() * int(data["rules"]["cow"]["hay_adult"])
+		keep = Carpenter.before_spoil((farm["cows"] as Array).size() * int(data["rules"]["cow"]["hay_adult"]), Carpenter.spoil_permille(data, farm, good))
 	return maxi(0, int(farm["stock"][good]) - keep)
 
 

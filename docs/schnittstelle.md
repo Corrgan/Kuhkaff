@@ -232,7 +232,8 @@ Stirbt der Kopf und es gibt Kinder, ist `heir_due` gesetzt und nur `choose_heir`
 ("" = hilft nicht), `apply[]` je Lehre `trade` (Text `TRADE_…`), `percent`, `parts`, `reason` und `bribe` {`percent`, `parts`, `reason`}.
 
 Außerdem `me.food_need` (Korn, das in der laufenden Jahreszeit aus dem Lager gegessen wird, Gemüsegarten schon abgezogen),
-`me.food_by_season` (dasselbe für Frühling, Sommer, Herbst, Winter), `me.wish`, `farms[].married` und `farms[].children`. Gründe in `parts`: `source` „situation“ mit
+`me.food_by_season` (dasselbe für Frühling, Sommer, Herbst, Winter), `me.spoil_permille` (je Gut, was beim Abschluss vor Füttern und
+Essen verdirbt; die Bedarfszahlen sind ohne diesen Verlust), `me.wish`, `farms[].married` und `farms[].children`. Gründe in `parts`: `source` „situation“ mit
 `id` house, present, dance, brag, gift, bribe, apprenticed (Text `INFLUENCE_SITUATION_…`) und `source` „reputation“. Was die Helfer getan haben,
 steht als `CHORE_…` im Bericht, mit `n`, `money` und `d_<ware>` (Änderung mit Vorzeichen).
 
