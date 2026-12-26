@@ -58,7 +58,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _people, _carpenter, _workshops, _office, _heir, _triggers, _all_open, _lost, _evening, _bailiff, _vibration]:
+	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _people, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration]:
 		if str(args["only"]) != "" and part.get_method() != args["only"]:
 			continue
 		motor.hits.clear()
@@ -469,6 +469,58 @@ func _heir() -> void:
 	await hand.option("cows", "look")
 	same(yard().mode, "tiles", "danach geht es weiter")
 	await hand.leave()
+
+
+## Abschluss mit acht Meldungen: Ein Todesfall am eigenen Hof steht auf Seite 1, auch wenn der Kern ihn zuletzt nennt.
+func _report_order() -> void:
+	await _start(7, 1, 4)
+	await hand.hold_end()
+	for i: int in 600:
+		if main.sheet_name == "report":
+			break
+		await hand.frames()
+	var lines: Array = []
+	for n: int in 7:
+		lines.append({"key": "CLOSE_MILK", "args": {"n": n + 1}})
+	var died: Dictionary = {"name": "Harm", "farm": me()["name"]}
+	lines.append({"key": "HEAD_DIED", "args": died})
+	main.game.play.reports[0]["lines"] = lines
+	main._dirty = true
+	await hand.frames(3)
+	var shown: Array = main.sheet.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	ok(shown.has(Texts.say("HEAD_DIED", died)), "der Todesfall steht auf Seite 1")
+	await hand.press("next")
+
+
+## Viele Kühe im Verkaufsfenster: Die Liste nimmt den freien Platz und zeigt nur ganze Zeilen, die Köpfe stehen über den Spalten.
+func _sell_list() -> void:
+	await _start(7, 1, 4)
+	_more_cows(9)
+	main.game.refresh()
+	await hand.frames(3)
+	main.game.open_trade()
+	await hand.frames(6)
+	var trade: Control = main.game.trade
+	var high: float = trade.list.size.y
+	var row: int = trade.ROW_HIGH + trade.ROW_GAP
+	ok(high >= 3 * row and is_zero_approx(fmod(high + trade.ROW_GAP, row)), "nur ganze Zeilen, Höhe %s" % high)
+	var heads: Array = trade._heads.get_children().slice(1)
+	var line: Button = trade.find("own:%d" % trade.current)
+	var cells: Array = line.get_child(0).get_children()
+	for i: int in cells.size():
+		var off: float = (heads[i].global_position.x - cells[i].global_position.x) / heads[i].get_global_transform().get_scale().x
+		ok(absf(off + 5.0) < 1.5, "Kopf über der Spalte %d, Abstand %s" % [i, off])
+	await hand.press("trade_close")
+
+
+func _more_cows(count_: int) -> void:
+	var state: Dictionary = main.game.play.session.game.state
+	var cows: Array = state["farms"][0]["cows"]
+	while cows.size() < count_:
+		var cow: Dictionary = cows[0].duplicate(true)
+		cow["id"] = state["next_id"]
+		state["next_id"] += 1
+		cows.append(cow)
 
 
 func _shift(way: String) -> void:

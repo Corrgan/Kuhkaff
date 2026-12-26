@@ -263,6 +263,7 @@ var _more: bool = false
 var _report_more: bool = false
 
 ## So viele Meldungen stehen auf der ersten Seite des Abschlusses.
+const MARK := Vector2i(16, 16)
 const REPORT_LINES: int = 6
 const GOOD_ICONS: Dictionary = {"rye": "ui_roggen", "oats": "ui_hafer", "hay": "ui_heu", "milk": "ui_milch"}
 const CHANGE_ICONS: Dictionary = {"cows": "ui_stall", "plots": "ui_acker", "manure": "ui_mist", "reputation": "ui_ansehen", "favor": "ui_gunst"}
@@ -293,7 +294,7 @@ func _fill_start() -> void:
 	var page: Sheet.Page = sheet.page
 	var top: Container = page.flow()
 	_icon("go", "ui_glocke", Texts.say("UI_START_GO"), start_new, Texts.say("UI_START_GO_HINT"), _setup_reason(), "Main", top)
-	_icon("load", "ui_speicher", Texts.say("UI_LOAD"), show_slots.bind(false, "start"), "", "", "Button", top)
+	_button("load", Texts.say("UI_LOAD"), show_slots.bind(false, "start"), "", "", "Button", top)
 	_button("help", Texts.say("UI_HELP"), show_help.bind("start"), "", "", "Button", top)
 	_button("settings", Texts.say("UI_SETTINGS"), show_settings.bind("start"), "", "", "Button", top)
 	_button("quit", Texts.say("UI_QUIT"), get_tree().quit, "", "", "Button", top)
@@ -350,6 +351,16 @@ func _icon(id: String, icon: String, label: String, action: Callable, hint: Stri
 	var out: Button = _button(id, label, action, hint, reason, kind, into)
 	out.icon = Art.frame(icon)
 	return out
+
+
+## Zeichen auf gleich breitem Grund, ohne Zeichen bleibt der Platz leer: So stehen alle Wörter untereinander.
+func _mark(icon: String) -> Texture2D:
+	var out: Image = Image.create_empty(MARK.x, MARK.y, false, Image.FORMAT_RGBA8)
+	if icon != "":
+		var img: Image = Art.frame(icon).get_image()
+		img.convert(Image.FORMAT_RGBA8)
+		out.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), (MARK - img.get_size()) / 2)
+	return ImageTexture.create_from_image(out)
 
 
 func _set_setup(key: String, value: int) -> void:
@@ -428,11 +439,12 @@ func _fill_menu() -> void:
 	var grid := GridContainer.new()
 	grid.columns = 2
 	sheet.page.add(grid)
-	for row: Array in [["continue", "ui_haken", "UI_CONTINUE", close, "", "Main"], ["news", "ui_glocke", "UI_NEWS", _show_news, "", "Button"], ["save", "ui_sack", "UI_SAVE", show_slots.bind(true, "menu"), "", "Button"],
-			["load", "ui_speicher", "UI_LOAD", show_slots.bind(false, "menu"), "", "Button"], ["help", "ui_leute", "UI_HELP", show_help.bind("menu"), "", "Button"],
-			["vibration", "ui_tage", "UI_VIBRATION_ON" if Settings.vibration else "UI_VIBRATION_OFF", _switch_vibration, "UI_VIBRATION_HINT", "Button"], ["settings", "ui_sichel", "UI_SETTINGS", show_settings.bind("menu"), "", "Button"],
-			["bug", "ui_warnung", "UI_BUG", report_bug, "UI_BUG_HINT", "Button"], ["to_start", "ui_hof", "UI_TO_START", show_start, "UI_TO_START_HINT", "Button"], ["quit", "ui_minus", "UI_QUIT", get_tree().quit, "UI_TO_START_HINT", "Button"]]:
-		var b: Button = _icon(row[0], row[1], Texts.say(row[2]), row[3], Texts.say(row[4]) if row[4] != "" else "", "", row[5], grid)
+	for row: Array in [["continue", "ui_haken", "UI_CONTINUE", close, "", "Main"], ["news", "ui_glocke", "UI_NEWS", _show_news, "", "Button"], ["save", "", "UI_SAVE", show_slots.bind(true, "menu"), "", "Button"],
+			["load", "", "UI_LOAD", show_slots.bind(false, "menu"), "", "Button"], ["help", "", "UI_HELP", show_help.bind("menu"), "", "Button"],
+			["vibration", "", "UI_VIBRATION_ON" if Settings.vibration else "UI_VIBRATION_OFF", _switch_vibration, "UI_VIBRATION_HINT", "Button"], ["settings", "", "UI_SETTINGS", show_settings.bind("menu"), "", "Button"],
+			["bug", "ui_warnung", "UI_BUG", report_bug, "UI_BUG_HINT", "Button"], ["to_start", "ui_hof", "UI_TO_START", show_start, "UI_TO_START_HINT", "Button"], ["quit", "", "UI_QUIT", get_tree().quit, "UI_TO_START_HINT", "Button"]]:
+		var b: Button = _button(row[0], Texts.say(row[2]), row[3], Texts.say(row[4]) if row[4] != "" else "", "", row[5], grid)
+		b.icon = _mark(row[1])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.custom_minimum_size.y = 20
@@ -546,8 +558,8 @@ func _fill_report() -> void:
 	_button("next", Texts.say("UI_NEXT"), _report_read, "", "", "Main", top)
 	var lines: Array = []
 	var news: Array = []
-	for e: Dictionary in report["lines"]:
-		if str(e["key"]).begins_with("NEWS_"):
+	for e: Dictionary in _weighty_first(report["lines"], game.play.view(game.viewer)["me"]["name"]):
+		if str(e["key"]).begins_with("NEWS_") and not (WEIGHTY.has(e["key"]) and e["args"].get("farm", "") == game.play.view(game.viewer)["me"]["name"]):
 			news.append(Words.event(e))
 			continue
 		lines.append(Words.event(e))
@@ -564,6 +576,23 @@ func _fill_report() -> void:
 	_changes(page, report["before"], report["after"])
 	for line: String in lines.slice(REPORT_LINES) if _report_more else lines.slice(0, REPORT_LINES):
 		page.text(line)
+
+
+## Was am eigenen Hof schwer wiegt, in dieser Reihenfolge ganz nach vorn: Es darf nicht auf Seite 2 verschwinden.
+const WEIGHTY: Array[String] = ["HEAD_DIED", "HEAD_DUE_COW", "HEIR_CHOSEN", "NEWS_HEIR", "NEWS_NEPHEW", "NEWS_NIECE", "CLOSE_FARM_LOST", "CLOSE_SEIZED",
+	"CLOSE_FORCED_SALE", "CLOSE_EMERGENCY_SALE", "CLOSE_HUNGRY", "CLOSE_DEAD", "HEAD_BED", "HEAD_COUGH", "CLOSE_CALF", "CLOSE_BULL_CALF", "NEWS_CHILD", "CHILD_GROWN", "CHILD_LEARNED"]
+
+
+## Liefert die Meldungen mit den gewichtigen vorn, den Rest wie gehabt. Nachrichten über andere Höfe bleiben hinten.
+func _weighty_first(entries: Array, farm: String) -> Array:
+	var front: Array = []
+	var rest: Array = entries.duplicate()
+	for key: String in WEIGHTY:
+		for e: Dictionary in entries:
+			if e["key"] == key and (e["args"] as Dictionary).get("farm", farm) == farm:
+				front.append(e)
+				rest.erase(e)
+	return front + rest
 
 
 ## Was sich geändert hat, als Reihe aus Symbol und Zahl.

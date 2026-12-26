@@ -219,6 +219,14 @@ func _trade() -> void:
 	await shot("markt-antwort")
 	await hand.leave()
 	# Verkaufen und anbieten: das Fenster für mehrere Kühe.
+	var herd: Array = main.game.play.session.game.state["farms"][0]["cows"]
+	while herd.size() < 9:
+		var more: Dictionary = herd[0].duplicate(true)
+		more["id"] = main.game.play.session.game.state["next_id"]
+		main.game.play.session.game.state["next_id"] += 1
+		herd.append(more)
+	main.game.refresh()
+	await hand.frames(3)
 	await hand.option("cows", "sell")
 	await hand.command("x")
 	await hand.frames(3)

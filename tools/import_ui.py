@@ -91,7 +91,7 @@ def patch(name, border, draw, w=WIDE, h=HIGH):
 
 
 def frames():
-    for name, wood, grain in (("brett", "3221", .13), ("brett_dunkel", "2110", .05), ("brett_truhe", "3211", .04), ("brett_hell", "4321", .12)):
+    for name, wood, grain in (("brett", "3221", .13), ("brett_dunkel", "2110", .05), ("brett_truhe", "3211", .04), ("brett_hell", "4321", .12), ("brett_ruhig", "3211", 0)):
         patch(name, 2, lambda s, w, h: s.holz(0, 0, w, h, wood, same=11, maser=grain))
     for name, cloth in (("leinen", "Whlg"), ("leinen_matt", "lgkj")):
         patch(name, 2, lambda s, w, h: s.leinen(0, 0, w, h, cloth, same=61, naht=False))

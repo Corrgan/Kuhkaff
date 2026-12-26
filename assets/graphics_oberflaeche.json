@@ -3,6 +3,7 @@
 "ui_brett_dunkel": {"files": ["oberflaeche/brett-dunkel.png"], "size": [100, 28], "anchor": [0, 0], "scale": 1, "border": 2},
 "ui_brett_truhe": {"files": ["oberflaeche/brett-truhe.png"], "size": [100, 28], "anchor": [0, 0], "scale": 1, "border": 2},
 "ui_brett_hell": {"files": ["oberflaeche/brett-hell.png"], "size": [100, 28], "anchor": [0, 0], "scale": 1, "border": 2},
+"ui_brett_ruhig": {"files": ["oberflaeche/brett-ruhig.png"], "size": [100, 28], "anchor": [0, 0], "scale": 1, "border": 2},
 "ui_leinen": {"files": ["oberflaeche/leinen.png"], "size": [100, 28], "anchor": [0, 0], "scale": 1, "border": 2},
 "ui_leinen_matt": {"files": ["oberflaeche/leinen-matt.png"], "size": [100, 28], "anchor": [0, 0], "scale": 1, "border": 2},
 "ui_knopf": {"files": ["oberflaeche/knopf.png"], "size": [102, 22], "anchor": [0, 0], "scale": 1, "border": 3},

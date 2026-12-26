@@ -66,7 +66,7 @@ static func theme() -> Theme:
 	t.default_font_size = SMALL
 	t.set_color("font_color", "Label", Pen.LINEN)
 	t.set_constant("line_spacing", "Label", 0)
-	t.set_stylebox("panel", "PanelContainer", patch("ui_brett_truhe", 6, 5))
+	t.set_stylebox("panel", "PanelContainer", patch("ui_brett_ruhig", 6, 5))
 	t.set_stylebox("panel", "Card", patch("ui_leinen", 5, 3))
 	t.set_type_variation("Card", "PanelContainer")
 	t.set_stylebox("panel", "Head", patch("ui_brett", 8, 2))

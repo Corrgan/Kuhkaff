@@ -17,6 +17,8 @@ const CowsPage := preload("res://ui/pages/cows.gd")
 ## Spalten: [Kennung, Breite in Punkten]; Breite 0 nimmt den Rest.
 const COLUMNS: Array = [["name", 70], ["age", 36], ["milk", 36], ["health", 44], ["state", 0], ["price", 56]]
 const TICK: int = 18
+const ROW_HIGH: int = 16
+const ROW_GAP: int = 2
 const BIG_STEP: int = 120
 
 var game: Control
@@ -31,6 +33,8 @@ var _rows: Array = []
 var _want: String = ""
 var _holder := Control.new()
 var _heads: HBoxContainer
+var _head_box: MarginContainer
+var _gap: Control
 var _title: Label
 var _news: Label
 var _reason: Label
@@ -63,17 +67,28 @@ func _ready() -> void:
 	_news = Pixel.label("", Pen.SAND)
 	_news.max_lines_visible = 2
 	box.add_child(_news)
+	# Der Kopf ist so weit eingerückt wie die Zeilen darunter, samt Platz für den Rollbalken.
+	_head_box = MarginContainer.new()
+	_head_box.add_theme_constant_override("margin_left", 4)
+	_head_box.add_theme_constant_override("margin_right", 24)
+	box.add_child(_head_box)
 	_heads = HBoxContainer.new()
-	box.add_child(_heads)
+	_head_box.add_child(_heads)
 	list = Page.new(game.refresh, true)
+	list.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	for side: String in ["margin_top", "margin_bottom"]:
+		list.get_child(0).add_theme_constant_override(side, 0)
 	foot = Page.new(game.refresh, true)
+	_gap = Control.new()
+	for part: Control in [list, _gap, foot]:
+		box.add_child(part)
 	for page_: Page in [list, foot]:
 		page_.hinted.connect(show_hint)
-		box.add_child(page_)
 	list._list.add_theme_constant_override("separation", 2)
 	foot._list.add_theme_constant_override("separation", 2)
 	foot.size_flags_vertical = Control.SIZE_FILL
-	foot.custom_minimum_size.y = 92
+	foot.custom_minimum_size.y = 76
+	_gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_reason = Pixel.label("", Pen.WARN)
 	_hint = Pixel.label("", Pen.SAND)
 	_hint.custom_minimum_size.y = 8
@@ -175,7 +190,7 @@ func _fill() -> void:
 	for c: Node in _heads.get_children():
 		_heads.remove_child(c)
 		c.queue_free()
-	_heads.visible = form == ""
+	_head_box.visible = form == ""
 	# Beim Anbieten braucht das Formular die ganze Höhe.
 	foot.visible = form == ""
 	if form == "list":
@@ -187,6 +202,21 @@ func _fill() -> void:
 		for id: int in _rows:
 			_add_row(_cow(id))
 	_fill_foot()
+	_whole_rows.call_deferred()
+
+
+## Die Liste ist immer eine ganze Zahl von Zeilen hoch. Beim Anbieten nimmt das Formular den ganzen Platz.
+func _whole_rows() -> void:
+	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	list.custom_minimum_size.y = 0
+	_gap.visible = false
+	if form != "":
+		return
+	await get_tree().process_frame
+	var rows: int = maxi(1, int((list.size.y + ROW_GAP) / (ROW_HIGH + ROW_GAP)))
+	list.size_flags_vertical = Control.SIZE_FILL
+	list.custom_minimum_size.y = rows * (ROW_HIGH + ROW_GAP) - ROW_GAP
+	_gap.visible = true
 
 
 # --- Liste ------------------------------------------------------------------------------------------
@@ -234,11 +264,12 @@ func _cell(cow: Dictionary, column: String) -> String:
 
 func _fill_heads() -> void:
 	var gap := Control.new()
-	gap.custom_minimum_size.x = TICK + 4
+	gap.custom_minimum_size.x = TICK
 	_heads.add_child(gap)
 	for c: Array in COLUMNS:
 		var b: Button = list.button(_heads, "sort1:%s" % c[0], Texts.say("UI_COLUMN_" + str(c[0]).to_upper()), Texts.say("UI_SORT_HINT"), "", _sort_by.bind(c[0]), "Chosen" if order[0] == c[0] else "Button")
 		b.clip_text = true
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.custom_minimum_size.x = c[1]
 		if int(c[1]) == 0:
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -264,8 +295,8 @@ func _add_row(cow: Dictionary) -> void:
 	b.focus_entered.connect(_choose.bind(id))
 	var cells := HBoxContainer.new()
 	cells.set_anchors_preset(Control.PRESET_FULL_RECT)
-	cells.offset_left = 3
-	cells.offset_right = -3
+	cells.offset_left = 5
+	cells.offset_right = -5
 	cells.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(cells)
 	for c: Array in COLUMNS:
