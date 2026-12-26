@@ -167,9 +167,14 @@ func draw_window() -> void:
 		_tabs(x, beam, box.size.x)
 	for i: int in slots():
 		var r := Rect2(row().position + Vector2(i * step() - yard._roll, 0), tile_size()).intersection(row())
-		if r.size.x > 0 and yard.mode in ["tiles", "pick"]:
-			yard.zones["tile:%d" % i] = r
+		if r.size.x > 0 and yard.mode in ["tiles", "pick", "count"]:
+			yard.zone("tile:%d" % i, r)
 			_tip(r, yard.window["tiles"][i])
+	# Die Pfeile liegen über den angeschnittenen Kacheln.
+	if yard.mode in ["tiles", "count"]:
+		for way: int in [-1, 1]:
+			if _more(way):
+				yard.zone("edge:%d" % way, Rect2(row().position.x - 6 if way < 0 else row().end.x - 9, row().position.y, 15, tile_size().y))
 	if yard.window.has("hung"):
 		_hung(x + 6, row().position.y)
 	if yard.window.has("slots"):
@@ -306,7 +311,7 @@ func _tabs(x: float, beam: float, wide: float) -> void:
 		yard._pen.patch("ui_leinen" if on else "ui_brett_dunkel", tab, beam - 2, label, 14)
 		yard._pen.text(tab + label / 2, beam + 2.5, pages[side], Pen.INK if on else Pen.SAND, 0)
 		if yard.mode == "tiles":
-			yard.zones["btn:" + id] = Rect2(minf(at, tab), beam - 3, key + label + 2, 16)
+			yard.zone("btn:" + id, Rect2(minf(at, tab), beam - 3, key + label + 2, 16))
 
 
 ## Die angenommenen Aufträge unter der Reihe.
@@ -322,7 +327,7 @@ func _held(x: float, y: float, wide: float) -> void:
 		# Ein freies Fach tut nichts, darum liegt dort auch kein Rahmen.
 		if index == yard.tile and yard.mode != "count" and yard.window["tiles"][index].has("contract"):
 			yard._pen.patch("ui_wahl", r.position.x - 3, r.position.y - 3, r.size.x + 6, r.size.y + 6)
-		yard.zones["tile:%d" % index] = r
+		yard.zone("tile:%d" % index, r)
 
 
 func draw_strip() -> void:
@@ -346,15 +351,29 @@ func draw_strip() -> void:
 		pen.patch("ui_wahl", from.x + yard.tile * step() - 3, from.y - 3, size.x + 6, size.y + 6)
 
 
+## Geht es in dieser Richtung weiter?
+func _more(way: int) -> bool:
+	return yard._roll > 0 if way < 0 else yard._roll < slots() * step() - int(yard.window.get("gap", 4)) - int(row().size.x)
+
+
+## Die nächste nicht ganz sichtbare Kachel in dieser Richtung, -1 wenn keine.
+func beyond(way: int) -> int:
+	for k: int in slots():
+		var i: int = k if way > 0 else slots() - 1 - k
+		if not whole(i) and (i * step() >= yard._roll) == (way > 0):
+			return i
+	return -1
+
+
 ## Pfeile an den Rändern, an denen es weitergeht.
 func draw_edges(pen: Pen) -> void:
 	var box: Rect2 = row()
 	var tall: float = tile_size().y
 	var y: float = box.position.y + floorf(tall / 2) - 4
-	if yard._roll > 0:
+	if _more(-1):
 		pen.fill(box.position.x - 1, box.position.y - 1, 1, tall + 2, Pen.INK)
 		yard._over.draw_texture_rect(Art.frame("ui_pfeil"), Rect2(box.position.x + 1, y, -6, 9), false)
-	if yard._roll < slots() * step() - int(yard.window.get("gap", 4)) - int(box.size.x):
+	if _more(1):
 		pen.fill(box.end.x, box.position.y - 1, 1, tall + 2, Pen.INK)
 		pen.art("ui_pfeil", box.end.x - 7, y)
 

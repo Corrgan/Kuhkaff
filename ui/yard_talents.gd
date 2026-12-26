@@ -175,7 +175,7 @@ func _tabs(pen: Pen) -> void:
 		pen.text(text_x, y + 9, name, Pen.SAND)
 		ends.append(text_x + wide if side == 0 else icon_x - 6)
 		if yard.mode == "talents":
-			yard.zones["btn:page_prev" if side == 0 else "btn:page_next"] = Rect2(x + side * WINDOW.size.x / 2 + 2, y + 3, key + wide + 14, 18)
+			yard.zone("btn:page_prev" if side == 0 else "btn:page_next", Rect2(x + side * WINDOW.size.x / 2 + 2, y + 3, key + wide + 14, 18))
 	var own: String = _now()["id"]
 	var title: String = Texts.say("TREE_" + own.to_upper())
 	var width: float = Pen.title_width(title) + 14
@@ -234,7 +234,7 @@ func _field(pen: Pen, i: int, t: Dictionary, unlocked: bool) -> void:
 	pen.fill(cx + 1, cy + 1, 16, 9, Pen.DARK if kind == "zu" else Pen.STRAW if kind == "voll" else Pen.WHITE)
 	pen.text(cx + 9.5, cy + 3, "%d/%d" % [level, t["max"]], Pen.SAND if kind == "zu" else Pen.INK, 0)
 	if yard.mode == "talents":
-		yard.zones["talent:%d" % i] = Rect2(x - 2, y - 2, FIELD + 7, FIELD + 6)
+		yard.zone("talent:%d" % i, Rect2(x - 2, y - 2, FIELD + 7, FIELD + 6))
 		var why: String = _reason(t)
 		yard.tip(Rect2(x - 2, y - 2, FIELD + 7, FIELD + 6), Texts.say("TRAIT_" + str(t["id"]).to_upper()) + "\n" + (why if why != "" else Texts.say("UI_TIP_LEARN")))
 
@@ -250,7 +250,7 @@ func _chest(pen: Pen) -> void:
 	else:
 		pen.art("ui_meistertruhe_zu", x, y)
 	if yard.mode == "talents":
-		yard.zones["talent:%d" % CHEST] = Rect2(x - 2, y - 2, 48, 48)
+		yard.zone("talent:%d" % CHEST, Rect2(x - 2, y - 2, 48, 48))
 
 
 ## Holzschild neben der gewählten Reihe: Name, ein Satz, Stufe und warum es gerade nicht geht.
@@ -332,7 +332,7 @@ func _masters(pen: Pen) -> void:
 			pen.fill(card.position.x - 2, card.position.y - 2, 13, 11, Pen.INK)
 			pen.fill(card.position.x - 1, card.position.y - 1, 11, 9, Pen.WHITE)
 			pen.centered("ui_haken", card.position.x + 4, card.position.y + 4)
-		yard.zones["master:%d" % i] = card
+		yard.zone("master:%d" % i, card)
 
 
 static func _two_lines(name: String, wide: float) -> Array[String]:

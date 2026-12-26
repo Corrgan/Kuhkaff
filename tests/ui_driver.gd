@@ -297,6 +297,9 @@ func command(c: String) -> void:
 
 
 func _mouse_zone(c: String) -> String:
+	# Ohne eigenen „Zurück“-Knopf bleibt das Kreuz.
+	if c == "b" and not _yard().zones.has("btn:b"):
+		return "btn:b:close"
 	if c != "a" or _yard().zones.has("btn:a"):
 		return "btn:" + c
 	match _yard().mode:

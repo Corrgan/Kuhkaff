@@ -50,7 +50,7 @@ fi
 echo $? > "$logs/import.code"
 clean import
 say $? "Projekt lädt ohne Fehlermeldung"
-names=(import partie start bedienung runde-pad runde-keys erbe-maus bericht)
+names=(import partie start bedienung runde-pad runde-keys erbe-maus maus knoepfe fuehrung bericht)
 suites=()
 for f in tests/test_*.gd; do
 	f=${f#tests/test_}
@@ -66,6 +66,8 @@ jobs_of() {
 	# Mit der Maus läuft nur die Erbenwahl einzeln, den Rest deckt die ganze Partie ab.
 	echo "erbe-maus --script res://tests/ui_round.gd -- --device mouse --only _heir"
 	echo "maus --script res://tests/ui_round.gd -- --device mouse --only _pointer"
+	echo "knoepfe --script res://tests/ui_round.gd -- --device mouse --only _every_button"
+	echo "fuehrung --script res://tests/ui_round.gd -- --device mouse --only _mudder_leads"
 	echo "bericht --script res://tests/ui_report.gd"
 	echo "kacheln --script res://tests/ui_tiles.gd"
 }
@@ -91,6 +93,12 @@ grep -q "^BESTANDEN" "$logs/bericht" && clean bericht
 say $? "Fehlerbericht an jeder Stelle: keine Namen, nachgespielt mit gleichem Prüfwert"
 grep -q "^BESTANDEN" "$logs/erbe-maus" && clean erbe-maus
 say $? "Offenes Erbe mit der Maus: Menü, Speichern, Laden, Übergabe"
+grep -q "^BESTANDEN" "$logs/maus" && clean maus
+say $? "Zeiger: was die Maus trifft"
+grep -q "^BESTANDEN" "$logs/knoepfe" && clean knoepfe
+say $? "Jeder Knopf in jedem Fenster mit der Maus, keine Kennung doppelt: $(grep -oE '[0-9]+ Prüfungen$' "$logs/knoepfe")"
+grep -q "^BESTANDEN" "$logs/fuehrung" && clean fuehrung
+say $? "Mudders Kasten führt von jeder Karte hin"
 grep -q "^BESTANDEN" "$logs/kacheln" && clean kacheln
 say $? "Jede Kachel mit den längsten Werten: nichts ragt hinaus oder deckt sich: $(grep -oE '[0-9]+ Kacheln' "$logs/kacheln")"
 

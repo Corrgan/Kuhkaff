@@ -20,6 +20,8 @@ const Journal := preload("res://io/journal.gd")
 const Report := preload("res://io/report.gd")
 const Settings := preload("res://io/settings.gd")
 const Main := preload("res://ui/main.tscn")
+const Mudder := preload("res://ui/mudder.gd")
+const Places := preload("res://ui/places.gd")
 const FieldsPage := preload("res://ui/pages/fields.gd")
 const Run := preload("res://tests/run.gd")
 
@@ -65,7 +67,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _soon, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _mudder]:
+	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _soon, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder]:
 		if str(args["only"]) != "" and part.get_method() != args["only"]:
 			continue
 		motor.hits.clear()
@@ -1234,8 +1236,8 @@ func _board() -> void:
 	var spring: Array = labels.call()
 	same([spring.count(rye), spring.count(oats), spring.count(rest)], [0, 2, 4], "Frühling: Hafer jetzt, der Rest ruht")
 	main.game.play.session.game.state["round"] = 2
-	farm["fields"][2]["plan"] = "oats"
-	farm["fields"][3]["plan"] = "rest"
+	farm["fields"][4]["plan"] = "oats"
+	farm["fields"][0]["plan"] = "rest"
 	same(await kinds.call(), [1, 2, 3], "der eigene Plan zählt: Hafer wartet, Brache ruht")
 	for i: int in [5]:
 		farm["fields"][i]["crop"] = "rye"
@@ -1244,6 +1246,185 @@ func _board() -> void:
 	await hand.frames(3)
 	var acker: Dictionary = FieldsPage.places(main.game, yard()._view).filter(func(p: Dictionary) -> bool: return p["id"] == "fields")[0]
 	same(acker["line"], Texts.say("UI_LINE_LATER", {"n": 2}) + ", " + Texts.say("UI_LINE_RESTS", {"n": 3}), "die Zeile zum Acker trennt beides")
+
+
+## Jedes Fenster: jeden gezeichneten Knopf an seiner Mitte mit der Maus treffen. Er muss dort obenauf liegen und etwas
+## bewirken, und keine Kennung darf zweimal vergeben sein. Die Leisten oben und der Feierabend werden anderswo geprüft.
+func _every_button() -> void:
+	if hand.device != "mouse":
+		return
+	await _start(7, 1, 4)
+	var farm: Dictionary = main.game.play.session.game.state["farms"][0]
+	farm["money"] = 5000
+	for good: String in farm["stock"]:
+		farm["stock"][good] = 60
+	await _restore(main.game.play.session.game.state.duplicate(true))
+	var saved: Dictionary = main.game.play.session.game.state.duplicate(true)
+	var queue: Array = []
+	for p: Dictionary in yard().places:
+		if (p["options"] as Array).is_empty():
+			continue
+		queue.append({"name": "%s Auswahl" % p["id"], "place": p["id"], "option": "", "steps": []})
+		for o: Dictionary in p["options"]:
+			if o["reason"] == "" and not o["action"].has("moves"):
+				queue.append({"name": "%s/%s" % [p["id"], o["id"]], "place": p["id"], "option": o["id"], "steps": []})
+	var seen: Dictionary = {}
+	var clicks: int = 0
+	while not queue.is_empty() and hand.trouble == "":
+		var state: Dictionary = queue.pop_front()
+		await _enter(state, saved)
+		var mode: String = yard().mode
+		# „Info“ gehalten darf in keinem Fenster stolpern. Ein Fehler steht im Protokoll, check.sh sieht ihn.
+		yard().info = true
+		yard().touch()
+		await hand.frames(3)
+		yard().info = false
+		# Neu zeichnen, sonst fehlen unten die Tasten, die während „Info“ weg waren.
+		yard().touch()
+		await hand.frames(3)
+		if mode in ["yard", "work"] or main.sheet_name != "":
+			continue
+		if mode in ["tiles", "count"]:
+			# Von hier aus weiter in Menge, Rückfrage, Liste und Handel, je Art einmal.
+			for i: int in (yard().window["tiles"] as Array).size():
+				var t: Dictionary = yard().window["tiles"][i]
+				for kind: String in ["count", "ask", "pick", "deal"]:
+					var key: String = "%s:%s:%s" % [yard().list, kind, t["id"] if kind == "count" else ""]
+					if mode == "tiles" and t["reason"] == "" and t["act"].has(kind) and not seen.has(key):
+						seen[key] = true
+						queue.append({"name": "%s %s %s" % [state["name"], t["id"], kind], "place": state["place"], "option": state["option"], "steps": [i]})
+		# Beim Zählen sind die Nachbarkacheln zu klicken.
+		if mode == "count" and not yard().window.has("slots") and (yard().window["tiles"] as Array).size() > 1:
+			ok(yard().zones.keys().any(func(id: String) -> bool: return id.begins_with("tile:") and id != "tile:%d" % yard().tile), "%s: eine andere Kachel ist zu klicken" % state["name"])
+		var wanted: Array = yard().zones.keys().filter(func(id: String) -> bool: return not (id in ["end", "btn:news", "btn:talents"] or id.begins_with("pennant:")))
+		for id: String in wanted:
+			await _enter(state, saved)
+			if not yard().zones.has(id) or yard().off_zones.has(id):
+				continue
+			var i: int = int(id.get_slice(":", 1))
+			if id.begins_with("tile:") and i == yard().tile and (yard().mode == "count" or yard().tile_now()["act"].is_empty() and yard().tile_now()["reason"] == ""):
+				continue
+			# In der Hinweiszeile tut am Anschlag nichts, was nicht weiter kann.
+			if yard().mode == "count" and (id == "do:prev" and yard().amount == yard().count_now()["least"] or id in ["do:next", "do:x"] and yard().amount == yard().count_now()["most"]):
+				continue
+			var middle: Vector2 = yard().zones[id].get_center()
+			# Ein nur angeschnittener Streifen liegt unter dem Pfeil, der tut dasselbe: die Kachel hereinrollen.
+			if id.begins_with("tile:") and yard()._zone(middle).begins_with("edge:") and not yard()._tiles.whole(i):
+				continue
+			if id == "do:info":
+				await _held_info(state["name"], middle)
+				clicks += 1
+				continue
+			same(yard()._zone(middle), id, "%s: %s liegt in seiner Mitte obenauf" % [state["name"], id])
+			var before: String = _look_now()
+			var counting: bool = yard().mode == "count"
+			await hand._click_at(middle * yard().unit())
+			await hand.settle()
+			clicks += 1
+			ok(_look_now() != before, "%s: %s bewirkt etwas" % [state["name"], id])
+			# In der Menge wechselt ein Klick auf Kachel oder Pfeil die Ware.
+			if counting and (id.begins_with("tile:") or id.begins_with("edge:")):
+				ok(yard().mode in ["count", "tiles"], "%s: %s bleibt im Fenster" % [state["name"], id])
+				if yard().mode == "count":
+					same([yard().amount, yard().released], [yard().count_now()["start"], false], "%s: %s fängt neu an" % [state["name"], id])
+					if id.begins_with("tile:"):
+						same(yard().tile, i, "%s: %s gewählt" % [state["name"], id])
+	ok(clicks > 100, "genug Knöpfe getroffen: %d" % clicks)
+	same(yard().clashes.keys(), [], "keine Kennung doppelt vergeben")
+	await _restore(saved)
+	await hand.leave()
+
+
+## „Info“ wirkt, solange die Maustaste unten ist, und hängt danach nicht fest.
+func _held_info(where: String, middle: Vector2) -> void:
+	var at: Vector2 = middle * yard().unit()
+	hand._mouse(at)
+	hand._mouse(at, MOUSE_BUTTON_LEFT, true)
+	await hand.frames(2)
+	ok(yard().info, "%s: Info geht auf" % where)
+	hand._mouse(at, MOUSE_BUTTON_LEFT, false)
+	await hand.frames(2)
+	ok(not yard().info, "%s: Loslassen schließt Info" % where)
+
+
+func _restore(state: Dictionary) -> void:
+	main.game.play.session.game.state = state.duplicate(true)
+	main.game._dirty = true
+	await hand.settle()
+
+
+func _enter(state: Dictionary, saved: Dictionary) -> void:
+	if main.sheet_name != "":
+		main.close()
+	await hand.leave()
+	await _restore(saved)
+	# Hin wie über Mudders Kasten; geprüft werden die Knöpfe, nicht der Weg.
+	yard()._go_to(state["place"])
+	await hand.settle()
+	if state["option"] != "":
+		await hand.pick_option(state["option"])
+	await hand.settle()
+	for i: int in state["steps"]:
+		yard().tile = i
+		yard().touch()
+		await hand.settle()
+		await hand.command("a")
+		await hand.settle()
+
+
+func _look_now() -> String:
+	var y: Control = yard()
+	return str([y.mode, y.tile, y.choice, y.amount, y.released, y.list, y.at, y.info, y._note, y._answer, y._roll, y.deal.pick, y.deal.on, y.talents.pick, y.talents.master, y.talents.tree,
+			main.sheet_name, main.game.trade.visible, main.game.map.zoom, main.game.play.session.log.size(), hash(main.game.play.session.game.state)])
+
+
+## Jeder Schritt mit einem Ort: Ein Klick auf Mudders Kasten führt hin, auch auf eine andere Karte, und auf jeder Karte
+## ist die Stelle oder der Kartenwechsler umrahmt.
+func _mudder_leads() -> void:
+	if hand.device != "mouse":
+		return
+	var reached: int = 0
+	for season: int in 4:
+		for step: Array in Mudder.STEPS:
+			if int(step[1]) != season or step[2] in ["end", "talents"]:
+				continue
+			if main.game != null:
+				await hand.leave()
+			await _start(7, season, 4)
+			var farm: Dictionary = main.game.play.session.game.state["farms"][0]
+			farm["money"] = 5000
+			farm["stock"]["milk"] = 20
+			farm["stock"]["rye"] = 60
+			farm["stock"]["oats"] = 60
+			Settings.mudder = true
+			Settings.mudder_done = Mudder.STEPS.map(func(s: Array) -> String: return s[0]).filter(func(id: String) -> bool: return id != step[0])
+			main.game._dirty = true
+			var where: String = ""
+			for p: Dictionary in yard().everywhere:
+				if p["id"] == step[2]:
+					where = p["location"]
+			for location: String in Places.ORDER:
+				yard().visit(location)
+				await hand.settle()
+				same(yard()._mudder.now.get("id", ""), step[0], "%s ist dran" % step[0])
+				var frame: Rect2 = yard()._mudder.marked
+				ok(frame.has_area(), "%s: auf %s ist etwas umrahmt" % [step[0], location])
+				if location != where:
+					ok(frame.has_point(yard().zones["btn:page_prev"].get_center()) and frame.has_point(yard().zones["btn:page_next"].get_center()), "%s: auf %s der Kartenwechsler" % [step[0], location])
+			yard().visit("yard")
+			await hand.settle()
+			if not yard().zones.has("mudder"):
+				ok(false, "%s: kein Kasten" % step[0])
+				continue
+			var middle: Vector2 = yard().zones["mudder"].get_center()
+			same(yard()._zone(middle), "mudder", "%s: der Kasten liegt obenauf" % step[0])
+			await hand._click_at(middle * yard().unit())
+			await hand.settle()
+			same([yard().location, yard().at, yard().mode], [where, step[2], "menu"], "%s: der Klick führt hin" % step[0])
+			reached += 1
+	Settings.mudder = false
+	ok(reached >= 12, "alle Schritte mit Ort geprüft: %d" % reached)
+	await hand.leave()
 
 
 ## Mudder: ein Jahr genau nach ihren Sätzen, mit dem Gerät dieses Laufs. Und eines, in dem keiner auf sie hört.
