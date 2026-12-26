@@ -66,6 +66,21 @@ Diese Punkte lassen die Regeln offen. Entschieden ist die einfachste Lösung in 
 - **Fuchs:** 10 % je Runde, dann fällt der Ertrag dieser Runde aus. Eike holt er nie.
 - **Gänse** zahlen beim Herbstabschluss vor dem Grundzins. **Räumen** gibt kein Geld zurück.
 
+- **Zocker (offen, Stand 26.12. nachmittags):** 6,0 ±2,7 % Siege, 1057 Gr, 2,7 % Pleiten (300 Partien), Ziel mindestens 12 %. Belegte Ursache für
+  einen Teil des Rückstands: Er trickste schon ab 35 % Erfolgsaussicht, wurde in acht Jahren im Mittel 2,5-mal erwischt, seine Gunst fiel auf 15
+  (Geizhals 32) und er verlor die Landvergabe. Jetzt erst ab 60 %: paarweise +122 ±32 Gr, +4,0 ±2,9 Punkte Siege. Weiterhin weniger Land
+  (9,9 gegen 10,9) und Aufträge (28 gegen 36). Ohne Wirkung blieben Brache und seltener tricksen (je 50 Partien), davor Hauswunsch, eigene Zettel
+  und Gesinde.
+- **Hafer im Frühling:** 170 statt 162 Prozent vom Grundpreis, damit sich Lagern auch mit Computerhöfen lohnt.
+
+- **Kontor zu stark (offen, Stand 26.12.):** Wer nie hingeht, hat im Mittel 197 ±62 Gr weniger (50 Partien, alle vier Höfe ohne Kontor;
+  vor Stufen, Familie und Nebenbei 103 ±21). Ziel war, den Verlust etwa zu halbieren. Halbe Auftragsmengen probiert: 162 ±71 Gr, dabei Zocker
+  mit 12 statt 6 % Pleiten. Kein klarer Gewinn, deshalb nichts geändert.
+- **Abergläubische (offen):** nach der Zocker-Änderung 43,7 ±5,6 % Siege (300 Partien, vorher 48,7), Ziel höchstens 40. Häufigere Unglückstage
+  (rounds_mod 13 → 5) brachten bei 50 Partien nichts (Siege 36 zu 36 %, Vermögen +36 ±61 Gr), deshalb nicht geändert.
+- **Endstand 300 Partien:** Siege / Vermögen / Pleiten: Geizhals 25,7 % / 1272 Gr / 0,0 %, Zocker 6,0 % / 1057 Gr / 2,7 %, Kuhnärrin
+  24,7 % / 1185 Gr / 3,3 %, Abergläubische 43,7 % / 1325 Gr / 2,7 %.
+
 ## Gesetzte Abläufe
 
 - **Winterkorn am Anfang:** Zwei der sechs Felder tragen beim Start schon Roggen, sonst gäbe es im ersten Sommer keinen.
