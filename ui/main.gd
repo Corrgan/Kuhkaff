@@ -273,7 +273,7 @@ func _fill_short() -> void:
 	var v: Dictionary = game.play.view(game.viewer)
 	var lost: Array = game.lost_work()
 	for w: Dictionary in lost:
-		sheet.page.text(Texts.say("UI_LOST_" + str(w["id"]).to_upper()))
+		sheet.page.text(w["text"] + "." if w["id"] == "hay" else Texts.say("UI_LOST_" + str(w["id"]).to_upper()))
 	if Words.short(data, v) > 0:
 		var parts: Array = Words.due(data, v).map(func(p: Array) -> String: return Texts.say(p[0], {"money_text": Texts.money(p[1], "SHORT")}))
 		sheet.page.text(Texts.say("UI_SHORT_DUE", {"money_text": Texts.money(Words.due_sum(data, v), "SHORT")}) + " (" + ", ".join(parts) + ")")
@@ -341,6 +341,10 @@ func _fill_start() -> void:
 	_button("help", Texts.say("UI_HELP"), show_help.bind("start"), "", "", "Button", top)
 	_button("settings", Texts.say("UI_SETTINGS"), show_settings.bind("start"), "", "", "Button", top)
 	_button("quit", Texts.say("UI_QUIT"), get_tree().quit, "", "", "Button", top)
+	_button("mudder", Texts.say("UI_MUDDER_SHOW" if Settings.mudder else "UI_MUDDER_SKIP"), func() -> void:
+		Settings.mudder = not Settings.mudder
+		Settings.write()
+		_dirty = true, Texts.say("UI_MUDDER_HINT"), "", "Button", top)
 	if _message != "":
 		page.text(_message, Look.RED)
 	var limits: Dictionary = data["rules"]["game"]
@@ -446,6 +450,9 @@ func config() -> Dictionary:
 
 
 func start_new() -> void:
+	# Eine neue Partie, und Mudder fängt vorn an.
+	Settings.mudder_done = []
+	Settings.write()
 	var made: Dictionary = Session.start(data, config())
 	if not made["ok"]:
 		_message = Texts.reason(made["reason"])
@@ -567,6 +574,11 @@ func show_help(from: String) -> void:
 
 func _fill_help() -> void:
 	_button("back", Texts.say("UI_BACK"), _step_back, "", "", "Main")
+	_button("mudder_again", Texts.say("UI_MUDDER_AGAIN"), func() -> void:
+		Settings.mudder = true
+		Settings.mudder_done = []
+		Settings.write()
+		_step_back(), Texts.say("UI_MUDDER_HINT"), "" if game != null and game.round_now() < 4 else Texts.say("UI_MUDDER_LATE"), "Button")
 	for term: String in TERMS:
 		var b: Button = _button("term:" + term, Texts.say("HELP_%s_HEAD" % term), _show_term.bind(term), "", "", "Button")
 		b.focus_entered.connect(_show_term.bind(term))
@@ -883,6 +895,11 @@ func _fill_settings() -> void:
 	_button("back", Texts.say("UI_BACK"), _step_back, "", "", "Main")
 	var f: Container = sheet.page.card(null, Texts.say("UI_DEBUG_ON" if Settings.debug else "UI_DEBUG_OFF"), [Texts.say("UI_DEBUG_TEXT")])
 	_button("debug", Texts.say("UI_DEBUG_TURN_OFF" if Settings.debug else "UI_DEBUG_TURN_ON"), _switch_debug, "", "", "Button", f)
+	var l: Container = sheet.page.card(null, Texts.say("UI_LIST_ON" if Settings.list_auto else "UI_LIST_OFF"), [Texts.say("UI_LIST_TEXT")])
+	_button("list_auto", Texts.say("UI_LIST_TURN_OFF" if Settings.list_auto else "UI_LIST_TURN_ON"), func() -> void:
+		Settings.list_auto = not Settings.list_auto
+		Settings.write()
+		_dirty = true, "", "", "Button", l)
 
 
 func _switch_debug() -> void:

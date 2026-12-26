@@ -2,6 +2,7 @@ extends RefCounted
 ## Bedient das echte Spiel nur über nachgemachte Eingaben eines Geräts: „mouse“, „keys“ oder „pad“.
 ## Gelesen wird nur, was wo steht und was gerade gewählt ist. Nichts wird direkt aufgerufen.
 
+const Settings := preload("res://io/settings.gd")
 const Hands := preload("res://ui/hands.gd")
 const Page := preload("res://ui/page.gd")
 
@@ -60,6 +61,9 @@ func begin(start: int, round_: int, count: int, humans: int = 1) -> void:
 		session.step()
 	for i: int in humans:
 		session.controllers[i] = Human.new()
+	# Die Läufe drücken gezielt. Das Blatt, das von selbst aufgeht, prüft ui_round._board.
+	Settings.list_auto = false
+	Settings.mudder = false
 	main._begin(Match.start(main.data, session))
 	if humans == 1:
 		await until_free()

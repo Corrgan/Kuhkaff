@@ -14,6 +14,8 @@ const Words := preload("res://ui/words.gd")
 const Privacy := preload("res://io/privacy.gd")
 const Truhe := preload("res://ui/yard_window.gd")
 const Rim := preload("res://ui/yard_rim.gd")
+const Mudder := preload("res://ui/mudder.gd")
+const Settings := preload("res://io/settings.gd")
 const AtPlace := preload("res://ui/yard_place.gd")
 const Talents := preload("res://ui/yard_talents.gd")
 const Deal := preload("res://ui/yard_deal.gd")
@@ -74,6 +76,13 @@ var _hover_since: int = 0
 var _tip_shown: String = ""
 ## Die Reserve ist für diesen einen Verkauf freigegeben.
 var released: bool = false
+## Die Liste dieser Jahreszeit: Runde, in der sie aufgenommen wurde, und was damals anstand.
+const LIST_MOST: int = 5
+var listed: int = -1
+var _season: Array = []
+## Sie ist von selbst aufgegangen und wurde noch nicht angefasst.
+var opened_itself: bool = false
+var _mudder := Mudder.new(self)
 ## So viel soll die nächste Mengenwahl vorschlagen. 0 = wie üblich.
 var _wanted: int = 0
 var _clicked_at := Vector2.INF
@@ -402,6 +411,9 @@ func command(c: String) -> void:
 		"zoom":
 			map.next_zoom()
 			map.jump(_aim())
+		"mudder_off":
+			Settings.mudder = false
+			Settings.write()
 		"hold":
 			held_since = Time.get_ticks_msec()
 			_warned = false
@@ -430,7 +442,7 @@ func _move(way: String) -> void:
 			deal.move(way)
 		"work":
 			if way in ["up", "down"]:
-				choice = posmod(choice + (1 if way == "down" else -1), game.open_work().size())
+				choice = posmod(choice + (1 if way == "down" else -1), list_rows().size())
 		"yard":
 			var next: String = neighbor(at, way)
 			if next != "":
@@ -818,15 +830,50 @@ func _press(button: int, id: String, at: Vector2) -> void:
 
 ## Kurz getippt statt gehalten: was noch offen ist, jede Zeile führt hin.
 func _show_work() -> void:
-	if game.open_work().is_empty():
+	_note_season()
+	if list_rows().is_empty():
 		say(Texts.say("UI_ALL_DONE"))
 		return
 	mode = "work"
 	choice = 0
+	opened_itself = false
+
+
+## „Das steht an“ geht zu Beginn jeder Jahreszeit einmal von selbst auf.
+func offer_list() -> void:
+	if mode != "yard" or listed == game.round_now():
+		return
+	_note_season()
+	if _season.is_empty():
+		return
+	mode = "work"
+	choice = 0
+	opened_itself = true
+	touch()
+
+
+func _note_season() -> void:
+	if listed != game.round_now():
+		listed = game.round_now()
+		_season = game.open_work().slice(0, LIST_MOST)
+
+
+## Höchstens fünf Punkte: was zu Beginn anstand, erledigt ist abgehakt, Neues rückt nach. Offenes steht oben.
+func list_rows() -> Array:
+	var now: Array = game.open_work()
+	var ids: Array = now.map(func(w: Dictionary) -> String: return w["id"])
+	var open: Array = []
+	var done: Array = []
+	for w: Dictionary in _season:
+		if not ids.has(w["id"]):
+			done.append(w.merged({"done": true}, true))
+	for w: Dictionary in now:
+		open.append(w)
+	return (open.slice(0, LIST_MOST - mini(done.size(), 2)) + done).slice(0, LIST_MOST)
 
 
 func _to_work(i: int) -> void:
-	var work: Array = game.open_work()
+	var work: Array = list_rows()
 	if i >= work.size():
 		return
 	mode = "yard"
@@ -920,6 +967,8 @@ func _process(_delta: float) -> void:
 		if until > 0 and now - until in range(0, 100):
 			touch()
 	_watch_mouse(now)
+	if _listens() and _mudder.look():
+		touch()
 	var look: Array = [map._world.position, map._world.scale, size]
 	if _stale or look != _last_look:
 		_last_look = look
@@ -1016,6 +1065,8 @@ func _draw() -> void:
 		return
 	if info and mode in ["yard", "menu"]:
 		_house.draw_wares()
+	if mode in ["yard", "menu"] and not _mudder.now.is_empty():
+		_mudder.mark(_pen)
 	# Bei offenem Fenster reicht der Umriss, das Schild läge nur im Weg.
 	if mode in ["yard", "menu"]:
 		_house.draw_sign()
@@ -1023,6 +1074,8 @@ func _draw() -> void:
 	_rim.draw_head(lower)
 	_rim.draw_pennants(lower)
 	_rim.draw_end(lower)
+	if mode == "yard" and not _mudder.now.is_empty():
+		_mudder.draw(_pen)
 	if mode == "work":
 		_rim.draw_work()
 	elif mode == "menu":

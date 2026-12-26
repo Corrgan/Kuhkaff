@@ -3073,7 +3073,7 @@ msgid "UI_DAYS_SHORT"
 msgstr "Tage"
 
 msgid "UI_WORK_HEAD"
-msgstr "Noch offen"
+msgstr "Das steht an"
 
 msgid "UI_DO_GO"
 msgstr "Hin"
@@ -3256,7 +3256,7 @@ msgid "UI_OPEN_SEED"
 msgstr "Saat fehlt: {n} Scheffel {good}"
 
 msgid "UI_OPEN_HAY"
-msgstr "Heu für den Winter fehlt: {n} Fuder"
+msgstr "Winterheu fehlt: {n} Fuder. Kaufen oder eine Kuh weniger"
 
 msgid "UI_LOST_HEAD"
 msgstr "Da liegt noch was"
@@ -3281,3 +3281,135 @@ msgstr "Geht an die Reserve: {what}."
 
 msgid "UI_DELIVER_INTO"
 msgstr "Geht an die Reserve für Saat, Essen oder Winter."
+
+msgid "UI_DONE_ROW"
+msgstr "Erledigt: {what}"
+
+msgid "UI_AHEAD_RENT"
+msgstr "Zins im Herbst: {money_text}. Das Geld liegt bereit."
+
+msgid "UI_AHEAD_RENT_SHORT"
+msgstr "Zins im Herbst: {money_text}. Noch {lack} fehlen."
+
+msgid "UI_AHEAD_MOW"
+msgstr "Jetzt mähen: Winterheu {have} von {need} Fudern."
+
+msgid "UI_LIST_ON"
+msgstr "„Das steht an“: an"
+
+msgid "UI_LIST_OFF"
+msgstr "„Das steht an“: aus"
+
+msgid "UI_LIST_TEXT"
+msgstr "Zu Beginn jeder Jahreszeit ein kleines Blatt mit dem, was ansteht."
+
+msgid "UI_LIST_TURN_ON"
+msgstr "Wieder zeigen"
+
+msgid "UI_LIST_TURN_OFF"
+msgstr "Nicht mehr zeigen"
+
+msgid "MUDDER_HOUSE"
+msgstr "Oben steht, was du hast. Nu such dir ein Haus aus, fang beim Kuhstall an."
+
+msgid "MUDDER_CARE"
+msgstr "Die Kühe wollen versorgt sein, sonst geben sie nichts her."
+
+msgid "MUDDER_SOW"
+msgstr "Jetzt muss die Saat in die Erde. Ohne Säen keine Ernte."
+
+msgid "MUDDER_MILK"
+msgstr "Milch wird sauer. Verkauf sie vor dem Feierabend."
+
+msgid "MUDDER_END"
+msgstr "Ist alles getan, mach Feierabend."
+
+msgid "MUDDER_MOW"
+msgstr "Mäh die Wiesen. Das ist dein Winterfutter, und gemäht wird nur jetzt."
+
+msgid "MUDDER_HARVEST"
+msgstr "Das Korn ist reif. Hol es rein, sonst verfault es."
+
+msgid "MUDDER_CORVEE"
+msgstr "Der Lehnsherr will Frondienst. Schaffen oder zahlen."
+
+msgid "MUDDER_END1"
+msgstr "Dann Feierabend."
+
+msgid "MUDDER_MARKET"
+msgstr "Herbst ist Markt. Guck beim Viehhandel vorbei."
+
+msgid "MUDDER_LORD"
+msgstr "Zu Martini will der Herr Zins und Zehnt. Sieh nach, was er verlangt."
+
+msgid "MUDDER_OFFICE"
+msgstr "Im Kontor hängen Aufträge. Die zahlen besser als der Speicher."
+
+msgid "MUDDER_END2"
+msgstr "Saat, Essen und Heu nicht verkaufen. Dann Feierabend."
+
+msgid "MUDDER_SMITH"
+msgstr "Im Winter kauft man Gerät. Guck beim Schmied rein."
+
+msgid "MUDDER_CARPENTER"
+msgstr "Der Zimmermann baut dir Ställe und Lager."
+
+msgid "MUDDER_TALENTS"
+msgstr "Du hast was gelernt. Such dir ein Talent aus."
+
+msgid "MUDDER_TAVERN"
+msgstr "Im Krug findet sich, wer den Hof mit dir führt."
+
+msgid "MUDDER_WIN"
+msgstr "Am Ende zählen Geld, Vorräte, Vieh, Land und Ansehen. Feierabend."
+
+msgid "MUDDER_CARE_NONE"
+msgstr "Die Kühe sind schon satt."
+
+msgid "MUDDER_SOW_NONE"
+msgstr "Zu säen ist gerade nichts."
+
+msgid "MUDDER_MILK_NONE"
+msgstr "Milch ist noch keine da."
+
+msgid "MUDDER_MOW_NONE"
+msgstr "Zu mähen ist gerade nichts."
+
+msgid "MUDDER_HARVEST_NONE"
+msgstr "Reif ist noch nichts."
+
+msgid "MUDDER_CORVEE_NONE"
+msgstr "Kein Frondienst offen."
+
+msgid "MUDDER_TALENTS_NONE"
+msgstr "Ein Talent gibt es erst mit der nächsten Stufe."
+
+msgid "MUDDER_HOW_PAD"
+msgstr "Steuerkreuz wählt, A öffnet."
+
+msgid "MUDDER_HOW_KEYS"
+msgstr "Klick, oder Pfeile und Enter."
+
+msgid "MUDDER_HOW_END_PAD"
+msgstr "Start gedrückt halten."
+
+msgid "MUDDER_HOW_END_KEYS"
+msgstr "„Feierabend“ oder F gedrückt halten."
+
+msgid "MUDDER_OFF"
+msgstr "Mudder aus"
+
+msgid "UI_MUDDER_SHOW"
+msgstr "Mudder zeigt dir alles"
+
+msgid "UI_MUDDER_SKIP"
+msgstr "Kann ich schon"
+
+msgid "UI_MUDDER_HINT"
+msgstr "Sie führt durchs erste Jahr, ein Satz nach dem andern. Gesperrt wird nichts."
+
+msgid "UI_MUDDER_AGAIN"
+msgstr "Mudder von vorn"
+
+msgid "UI_MUDDER_LATE"
+msgstr "Sie zeigt nur das erste Jahr."

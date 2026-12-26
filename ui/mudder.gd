@@ -1,0 +1,145 @@
+extends RefCounted
+## Mudder führt durchs erste Jahr: immer ein kurzer Satz, die Stelle ist umrahmt, weiter geht es durchs Tun. Nichts
+## wird gesperrt; was es gerade nicht gibt, sagt sie und geht weiter. Nur Oberfläche, der Spielstand bleibt unberührt.
+
+const Pen := preload("res://ui/pen.gd")
+const Texts := preload("res://io/texts.gd")
+const Words := preload("res://ui/words.gd")
+const Settings := preload("res://io/settings.gd")
+const FieldsPage := preload("res://ui/pages/fields.gd")
+const CowsPage := preload("res://ui/pages/cows.gd")
+const FOOT: int = preload("res://ui/yard_rim.gd").FOOT
+const YEAR: int = 4
+const WIDE: float = 188
+## Platz neben dem Bild an der Wand (37 Punkte breit).
+const TEXT_AT: float = 44
+## [Kennung, Jahreszeit, Platz („end“ = Feierabend, „talents“ = der Knopf oben), womit erledigt]
+const STEPS: Array = [
+	["house", 0, "cows", "open"], ["care", 0, "cows", "care"], ["sow", 0, "fields", "sow"], ["milk", 0, "cows", "milk"], ["end", 0, "end", "end"],
+	["mow", 1, "meadows", "mow"], ["harvest", 1, "fields", "harvest"], ["corvee", 1, "lord", "corvee"], ["end1", 1, "end", "end"],
+	["market", 2, "market", "visit"], ["lord", 2, "lord", "visit"], ["office", 2, "office", "visit"], ["end2", 2, "end", "end"],
+	["smith", 3, "smith", "visit"], ["carpenter", 3, "workshop", "visit"], ["talents", 3, "talents", "talents"], ["tavern", 3, "tavern", "visit"], ["win", 3, "end", "end"]]
+
+var yard: Control
+## Was gerade dran ist: {id, place, note} oder {}.
+var now: Dictionary = {}
+
+
+func _init(owner_yard: Control) -> void:
+	yard = owner_yard
+
+
+## Sieht nach, was getan ist, und stellt den nächsten Schritt ein. true = es hat sich etwas geändert.
+func look() -> bool:
+	var was: Dictionary = now
+	now = _step()
+	return was != now
+
+
+func _step() -> Dictionary:
+	if not Settings.mudder:
+		return {}
+	var v: Dictionary = yard.game.view_now()
+	if int(v["round"]) >= YEAR:
+		return {}
+	var note: String = ""
+	for s: Array in STEPS:
+		var id: String = s[0]
+		if int(s[1]) != int(v["season"]) or Settings.mudder_done.has(id):
+			continue
+		if _done(s, v):
+			Settings.mudder_done.append(id)
+			Settings.write()
+			continue
+		if not _there(s[3], v):
+			if note == "":
+				note = "MUDDER_%s_NONE" % id.to_upper()
+			continue
+		return {"id": id, "place": s[2], "note": note}
+	return {}
+
+
+func _done(s: Array, v: Dictionary) -> bool:
+	match s[3]:
+		"open":
+			return yard.mode in ["menu", "tiles", "ask", "count", "pick"]
+		"visit":
+			return yard.at == s[2] and yard.mode in ["menu", "tiles", "ask", "count", "pick", "deal"]
+		"talents":
+			return yard.mode == "talents"
+		"end":
+			return false
+	# Ein Zug in dieser Jahreszeit, auch wenn er vor Mudders Satz kam.
+	var log: Array = yard.game.play.session.log
+	for i: int in range(log.size() - 1, -1, -1):
+		var m: Dictionary = log[i]
+		if int(m["farm"]) != yard.game.viewer:
+			continue
+		if m["type"] == "end_turn":
+			break
+		if m["type"] == s[3] or s[3] == "milk" and m["type"] == "sell_good" and m["good"] == "milk":
+			return true
+	return false
+
+
+func _there(kind: String, v: Dictionary) -> bool:
+	var me: Dictionary = v["me"]
+	match kind:
+		"care":
+			return CowsPage.hungry(me["cows"]).size() > 0
+		"sow":
+			var sow: Dictionary = Words.sowing(yard.game.data, v)
+			return not sow.is_empty() and sow["empty"] > 0
+		"milk":
+			return int(me["stock"]["milk"]) > 0
+		"mow":
+			return not FieldsPage.tall_meadows(v).is_empty() and int(me["days"]) >= int(me["work"]["mow"]["next"])
+		"harvest":
+			return not FieldsPage.ripe_fields(v).is_empty() and int(me["days"]) >= int(me["work"]["harvest"]["next"])
+		"corvee":
+			return me["corvee"] == "open"
+		"talents":
+			return int(me["talents"]["points"]) > 0
+	return true
+
+
+## Unten links über den Tasten: Gesicht, ein Satz, wie es geht, und der Knopf zum Abstellen.
+func draw(pen: Pen) -> void:
+	var key: String = "PAD" if yard.pad else "KEYS"
+	var id: String = str(now["id"]).to_upper()
+	var rows: Array[String] = Pen.wrap(Texts.say("MUDDER_" + id), WIDE - TEXT_AT - 4)
+	var how: Array[String] = Pen.wrap(Texts.say(("MUDDER_HOW_END_" if now["place"] == "end" else "MUDDER_HOW_") + key), WIDE - TEXT_AT - 4)
+	var aside: Array[String] = []
+	if now["note"] != "":
+		aside = Pen.wrap(Texts.say(now["note"]), WIDE - TEXT_AT - 4)
+	var high: float = maxf((rows.size() + how.size() + aside.size()) * Pen.LINE + 30, 60)
+	var x: float = 2
+	var y: float = yard.room().y - FOOT - 16 - high
+	pen.patch("ui_brett_dunkel", x, y, WIDE, high)
+	yard._solid.append(Rect2(x, y, WIDE, high))
+	pen.art("ui_wand_mudder", x + 3, y + 5)
+	var at: float = y + 5
+	for part: Array in [[aside, Pen.STRAW], [rows, Pen.WHITE], [how, Pen.SAND]]:
+		for line: String in part[0]:
+			pen.text(x + TEXT_AT, at, line, part[1], -1, Pen.INK)
+			at += Pen.LINE
+	var off: String = Texts.say("MUDDER_OFF")
+	var wide: float = ceilf(Pen.width(off)) + 14
+	yard._rim.button(pen, Rect2(x + WIDE - wide - 4, y + high - 19, wide, 15), off, "mudder_off")
+
+
+## Die Stelle, um die es geht.
+func mark(pen: Pen) -> void:
+	var r := Rect2()
+	if now["place"] == "end":
+		r = yard.zones.get("end", Rect2())
+	elif now["place"] == "talents":
+		r = yard.zones.get("btn:talents", Rect2())
+	elif yard.mode == "yard" and not yard.place(now["place"]).is_empty():
+		# Nicht unter die Leisten oben und unten.
+		r = yard._on_screen(yard.map.place_of(now["place"])).intersection(Rect2(4, 50, yard.room().x - 8, yard.room().y - 50 - FOOT - 4))
+	# Liegt die Stelle am Bildrand, zeigt der Rahmen auf den Wimpel dazu.
+	if r.size.y < 24 and now["id"] == "mow":
+		r = yard.zones.get("pennant:grass", r)
+	if r.has_area() and yard.mode == "yard":
+		pen.patch("ui_wahl", r.position.x - 3, r.position.y - 3, r.size.x + 6, r.size.y + 6)

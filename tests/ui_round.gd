@@ -3,6 +3,10 @@ extends SceneTree
 ## Dazu: Jedes Gebäude ist erreichbar, die Auswahl geht nie verloren, Trigger flattern nicht, Vibration kommt nur, wo sie hingehört.
 ## Aufruf: godot --headless --path . --script res://tests/ui_round.gd -- --device pad
 
+const Session := preload("res://control/session.gd")
+const Match := preload("res://ui/match.gd")
+const Replay := preload("res://control/replay.gd")
+const Canon := preload("res://core/canon.gd")
 const TalentRules := preload("res://core/talents.gd")
 const Pen := preload("res://ui/pen.gd")
 const Args := preload("res://tools/args.gd")
@@ -60,7 +64,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed]:
+	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _mudder]:
 		if str(args["only"]) != "" and part.get_method() != args["only"]:
 			continue
 		motor.hits.clear()
@@ -1094,6 +1098,17 @@ func _seed() -> void:
 	same(me()["fields"].filter(func(f: Dictionary) -> bool: return f["crop"] == "").size(), 0, "alles gesät")
 	await hand.leave()
 
+	# Der Stand aus dem Bericht: kein Geld für die Saat, der Acker sagt, was hilft. Im Herbst fehlt das Winterheu.
+	var told: Dictionary = Canon.parse(FileAccess.get_file_as_string("res://tests/faelle/fruehling_ohne_saat.json"))["value"]
+	main._begin(Match.start(main.data, Session.for_game(Replay.run(main.data, told)["game"])))
+	await hand.until_free()
+	var ids: Array = yard().place("fields")["options"].map(func(o: Dictionary) -> String: return o["id"])
+	ok(ids.has("seed_cow") or ids.has("milk"), "der Acker zeigt den Weg zum Geld: %s" % [ids])
+	main.game.play.session.game.state["round"] += 2
+	main.game.refresh()
+	await hand.frames(5)
+	ok(main.game.open_work().any(func(w: Dictionary) -> bool: return w["id"] == "hay"), "Winterheu fehlt, und es steht da")
+
 	# Gesperrt ist, was zum Essen und zur Saat gebraucht wird; der eigene Knopf gibt es für diesen Verkauf frei.
 	await _start(7, 0, 4)
 	farm = main.game.play.session.game.state["farms"][0]
@@ -1112,3 +1127,99 @@ func _seed() -> void:
 	await hand.command("a")
 	same(yard().count_now()["most"], maxi(0, free), "beim nächsten Verkauf wieder gesperrt")
 	await hand.leave()
+
+
+## „Das steht an“: geht je Jahreszeit einmal von selbst auf, führt hin, hakt ab und lässt sich wieder aufrufen.
+func _board() -> void:
+	await _start(7, 0, 4)
+	Settings.list_auto = true
+	await hand.frames(5)
+	same([yard().mode, yard().opened_itself], ["work", true], "das Blatt liegt da")
+	var rows: Array = yard().list_rows()
+	ok(not rows.is_empty() and rows.size() <= 5, "höchstens fünf Punkte: %d" % rows.size())
+	ok(not main.game.ahead().is_empty(), "der Blick voraus sagt etwas")
+	var first: Dictionary = rows[0]
+	await hand.command("a")
+	await hand.settle()
+	same(yard().at, first["place"], "die Zeile führt hin")
+	await hand.leave()
+	await hand.frames(5)
+	same(yard().mode, "yard", "von selbst kommt es in dieser Jahreszeit nicht wieder")
+	var farm: Dictionary = main.game.play.session.game.state["farms"][0]
+	for cow: Dictionary in farm["cows"]:
+		cow["cared"] = true
+	main.game.refresh()
+	await hand.frames(5)
+	yard()._show_work()
+	yard().touch()
+	await hand.frames(3)
+	if rows.any(func(w: Dictionary) -> bool: return w["id"] == "care"):
+		ok(yard().list_rows().any(func(w: Dictionary) -> bool: return w["id"] == "care" and w.get("done", false)), "Versorgtes ist abgehakt")
+	await hand.command("b")
+	same(yard().mode, "yard", "zurück")
+	Settings.list_auto = false
+
+
+## Mudder: ein Jahr genau nach ihren Sätzen, mit dem Gerät dieses Laufs. Und eines, in dem keiner auf sie hört.
+func _mudder() -> void:
+	await _start(7, 0, 4)
+	Settings.mudder = true
+	Settings.mudder_done = []
+	var told: Array = []
+	var before: String = Canon.hash_of(main.game.play.session.game.state)
+	yard()._mudder.look()
+	same(Canon.hash_of(main.game.play.session.game.state), before, "Mudder rührt den Stand nicht an")
+	for step: int in 60:
+		await hand.frames(5)
+		var now: Dictionary = yard()._mudder.now
+		if main.game.round_now() >= 4 or now.is_empty():
+			break
+		var id: String = now["id"]
+		told.append(id)
+		if now["place"] == "end":
+			await _day_over()
+		elif now["place"] == "talents":
+			yard().talents.open()
+			await hand.frames(3)
+		elif id in ["care", "sow", "milk", "mow", "harvest", "corvee"]:
+			var want: String = "sell_good" if id == "milk" else id
+			var legal: Array = main.game.play.session.game.legal_moves(0).filter(func(m: Dictionary) -> bool: return m["type"] == want and (want != "sell_good" or m["good"] == "milk") and (want != "corvee" or m["mode"] == "work"))
+			ok(not legal.is_empty(), "es gibt etwas zu tun: " + id)
+			if legal.is_empty():
+				break
+			var move: Dictionary = legal[0].duplicate()
+			if want == "sell_good":
+				move["qty"] = int(me()["stock"]["milk"])
+			ok(await hand.perform(move), "%s: %s" % [id, hand.trouble])
+		else:
+			await hand.go_to(now["place"])
+			if yard().mode == "yard":
+				await hand.command("a")
+		await hand.settle()
+		ok(Settings.mudder_done.has(id) or now["place"] == "end" or yard()._mudder.now.get("id", "") != id, "erledigt durchs Tun: " + id)
+		await hand.leave()
+	ok(main.game.round_now() >= 4, "das Jahr ist durch: Runde %d, %s" % [main.game.round_now(), told])
+	ok(told.size() >= 12, "und sie hatte was zu sagen: %s" % [told])
+
+	await _start(7, 0, 4)
+	Settings.mudder = true
+	Settings.mudder_done = []
+	for r: int in 4:
+		await hand.frames(5)
+		ok(yard()._mudder.now.is_empty() or int(main.game.view_now()["round"]) == r, "Runde %d" % r)
+		await _day_over()
+	await hand.frames(5)
+	same([main.game.round_now(), yard()._mudder.now], [4, {}], "wer nicht hört, bleibt nirgends hängen, und nach dem Jahr ist Ruhe")
+	Settings.mudder = false
+
+
+## Feierabend; zu Martini will erst der Vogt eine Antwort.
+func _day_over() -> void:
+	await hand.hold_end()
+	if main.game.bailiff.visible:
+		await hand.skip_film()
+		await hand.press("answer:honest")
+		await hand.skip_film()
+		await hand.press("bailiff_close")
+		await hand.hold_end()
+	await hand.until_free()
