@@ -38,7 +38,7 @@ func _go() -> void:
 	main = Main.instantiate()
 	root.add_child(main)
 	hand = Driver.new(self, main, "pad")
-	await hand.arrive()
+	await hand.frames(5)
 
 	# Ohne Partie: Bericht ohne Züge, danach wieder das Startbild.
 	var files: Dictionary = await _report(true, "start")

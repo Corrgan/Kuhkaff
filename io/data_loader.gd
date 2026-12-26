@@ -4,7 +4,7 @@ extends RefCounted
 const Canon := preload("res://core/canon.gd")
 const Schema := preload("res://core/schema.gd")
 
-const PARTS: Array[String] = ["rules", "names", "goods", "crops", "breeds", "quirks", "traders", "weather", "characters", "answers", "talents", "suitors", "traits", "tools", "buildings", "conditions", "contracts"]
+const PARTS: Array[String] = ["rules", "names", "goods", "crops", "breeds", "quirks", "traders", "weather", "characters", "answers", "talents", "suitors", "sidelines", "traits", "tools", "buildings", "conditions", "contracts"]
 const MAX_BYTES: int = 4 * 1024 * 1024
 
 

@@ -84,6 +84,14 @@ func _buttons_high() -> float:
 func _strip_high() -> float:
 	if yard.window.has("slots") or not _acts().any(func(a: Dictionary) -> bool: return a.has("count")):
 		return 0.0
+	# Mit Reserve: so hoch wie die längste Begründung im Fenster.
+	var kept: float = 0.0
+	for a: Dictionary in _acts():
+		if a.get("count", {}).has("kept"):
+			kept = maxf(kept, _kept_high(a["count"]["kept"]))
+			kept = maxf(kept, _kept_high(Texts.say("UI_KEPT_FREE")))
+	if kept > 0:
+		return kept - 2.0
 	return (38.0 if _has_cost() else 34.0) + (10.0 if _acts().any(func(a: Dictionary) -> bool: return a.get("count", {}).get("in_tile", false)) else 0.0)
 
 
@@ -94,7 +102,9 @@ func frame() -> Rect2:
 	var most: float = high + maxf(_buttons_high(), _strip_high())
 	var y: float = 66.0 if most <= 122 else 58.0
 	y = minf(y, yard.room().y - FOOT - 2 - most)
-	high += _strip_high() if yard.mode == "count" and not yard.window.has("slots") else _buttons_high()
+	var counting: bool = yard.mode == "count" and not yard.window.has("slots")
+	# Ohne Reserve an dieser Ware braucht es nur die üblichen Zeilen.
+	high += (_count_high() - 2.0 if yard.count_now().has("kept") else minf(_strip_high(), 44.0)) if counting else _buttons_high()
 	return Rect2(yard.room().x - 2 - wide if right_side() else 2.0, y, wide, high)
 
 
@@ -165,6 +175,9 @@ func draw_window() -> void:
 	if yard.window.has("slots"):
 		_held(x, row().end.y + 4, box.size.x)
 	# Beim Bieten ragt der Betrag aus der Kachel über die Fußnote.
+	# Mitten auf die leere Tafel, wo man die Zettel sucht.
+	if yard.window.has("blank"):
+		yard._pen.text(x + box.size.x / 2, row().get_center().y - 3, yard.window["blank"], Pen.SAND, 0, Pen.INK)
 	if yard.window.has("note") and not _bidding():
 		yard._pen.text(x + box.size.x / 2, y + _base_high() - 11, yard.window["note"], Pen.SAND, 0, Pen.INK)
 	if yard.mode == "count":
@@ -213,6 +226,15 @@ func _count(box: Rect2) -> void:
 	var x: float = box.position.x + 4
 	var y: float = box.end.y - _count_high() - 3
 	pen.fill(x, y, box.size.x - 8, _count_high(), Pen.DARK)
+	# Was liegen bleibt und wofür, mit dem Knopf, der es für diesen Verkauf freigibt.
+	if c.has("kept"):
+		var line: String = Texts.say("UI_KEPT_FREE") if yard.released else c["kept"]
+		var rows: Array[String] = Pen.wrap(line, box.size.x - 16)
+		for i: int in rows.size():
+			pen.text(x + 4, y + 36 + i * Pen.LINE, rows[i], Pen.WARN if yard.released else Pen.SAND, -1, Pen.INK)
+		var free: String = Texts.say("UI_KEEP_AGAIN" if yard.released else "UI_KEEP_RELEASE")
+		var free_wide: float = ceilf(Pen.width(free)) + 14
+		yard._rim.button(pen, Rect2(box.end.x - 4 - 3 - free_wide, y + 37 + rows.size() * Pen.LINE, free_wide, 15), free, "page_next")
 	var more: bool = yard.amount < int(c["most"])
 	var less: bool = yard.amount > int(c["least"])
 	var at: float = x + 3
@@ -224,9 +246,9 @@ func _count(box: Rect2) -> void:
 		var wide: float = maxf(20, ceilf(Pen.width(part[1])) + 8)
 		yard._rim.button(pen, Rect2(at, y + 2, wide, 15), part[1], part[0], "" if part[2] else " ")
 		at += wide + 2
-	var buy: String = "%s: %s" % [label, said[0]]
+	var buy: String = "%s: %s" % [label, said[0]] if yard.amount > 0 else label
 	var wide_buy: float = clampf(ceilf(Pen.width(buy)) + 14, 70, box.size.x - 70)
-	yard._rim.button(pen, Rect2(x + 3, y + 19, wide_buy, 15), buy, "a", "", "knopf_messing", said[1])
+	yard._rim.button(pen, Rect2(x + 3, y + 19, wide_buy, 15), buy, "a", "" if yard.amount > 0 else c.get("kept", " "), "knopf_messing", said[1])
 	yard._rim.button(pen, Rect2(box.end.x - 4 - 3 - 44, y + 19, 44, 15), Texts.say("UI_BACK"), "b")
 	if c.has("cost"):
 		var warn: String = yard.warning(int(c["cost"].call(yard.amount)))
@@ -235,7 +257,14 @@ func _count(box: Rect2) -> void:
 
 
 func _count_high() -> float:
-	return 36.0 if not yard.count_now().has("cost") else 46.0
+	var c: Dictionary = yard.count_now()
+	if c.has("kept"):
+		return _kept_high(Texts.say("UI_KEPT_FREE") if yard.released else c["kept"])
+	return 36.0 if not c.has("cost") else 46.0
+
+
+func _kept_high(line: String) -> float:
+	return 55.0 + Pen.wrap(line, width() - 16).size() * Pen.LINE
 
 
 ## Die Erwachsenen: gerahmtes Bild, Name, zwei Worte. Nur Anzeige.
@@ -290,7 +319,8 @@ func _held(x: float, y: float, wide: float) -> void:
 		var r := Rect2(x + 8 + i * (each + 4), y + 13, each, 24)
 		var index: int = slots() + i
 		Tiles.held(yard._pen, r, yard.window["tiles"][index])
-		if index == yard.tile and yard.mode != "count":
+		# Ein freies Fach tut nichts, darum liegt dort auch kein Rahmen.
+		if index == yard.tile and yard.mode != "count" and yard.window["tiles"][index].has("contract"):
 			yard._pen.patch("ui_wahl", r.position.x - 3, r.position.y - 3, r.size.x + 6, r.size.y + 6)
 		yard.zones["tile:%d" % index] = r
 

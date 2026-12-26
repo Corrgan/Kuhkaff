@@ -62,5 +62,6 @@
     "apprentice_from": 8, "apprentice_rounds": 8, "apprentice_price": 72, "apprentice_base": 50, "gift_bonus": 15,
     "bribe_price": 96, "bribe_value": 25, "bribe_found_percent": 30, "bribe_reputation": 8, "closed_rounds": 4,
     "lead_days": 3, "lead_discount": 25, "lead_sell": 5, "lead_bailiff": 10, "lead_favor": 5},
+  "sidelines": {"slots": 3},
   "shirt": {"per_plot": 1, "per_cow": 1, "steps": [9, 12, 15, 18, 22, 27, 33]}
 }

@@ -25,7 +25,7 @@ static func places(ui: Object, v: Dictionary) -> Array:
 static func why_not(ui: Object, v: Dictionary, id: String, buying: bool) -> String:
 	if buying:
 		return "" if Words.affordable(ui.data, v, id) > 0 else Texts.reason("no_money")
-	return "" if int(v["me"]["stock"][id]) > 0 else Texts.reason("no_stock")
+	return "" if int(v["me"]["stock"][id]) > 0 else Texts.say("UI_NOTHING_THERE")
 
 
 static func tiles(ui: Object, v: Dictionary, list: String) -> Dictionary:
@@ -42,17 +42,36 @@ static func tiles(ui: Object, v: Dictionary, list: String) -> Dictionary:
 		if why == "" and not picked:
 			picked = true
 			out["start"] = out["tiles"].size()
-		var most: int = Words.affordable(ui.data, v, id) if buying else mini(have, ui.data["rules"]["trade"]["max_qty"])
-		var details: Array = [Texts.say("UI_STOCK", {"good": Words.good(id), "n": have, "unit": Words.unit(id)}) + ". " + Texts.say("UI_PRICE", {"money": v["market"][id]["price"], "percent": percent}) + ".", Texts.say("UI_USE_" + id.to_upper()), Texts.say("UI_TRADE_HINT")]
+		# Verkaufen geht nur, was übrig ist. Die Reserve gibt erst der eigene Knopf in der Mengenwahl frei.
+		var keep: int = 0 if buying else Words.kept(ui.data, v, id)
+		var most: int = Words.affordable(ui.data, v, id) if buying else clampi(have - keep, 0, ui.data["rules"]["trade"]["max_qty"])
+		var use: String = seed_said(ui.data, v, id) if v["me"]["reserve"].has(id) else Texts.say("UI_USE_" + id.to_upper())
+		var details: Array = [Texts.say("UI_STOCK", {"good": Words.good(id), "n": have, "unit": Words.unit(id)}) + ". " + Texts.say("UI_PRICE", {"money": v["market"][id]["price"], "percent": percent}) + ".", use, Texts.say("UI_TRADE_HINT")]
+		if not buying and keep > 0:
+			details.insert(2, Texts.say("UI_KEPT", {"what": Words.kept_said(ui.data, v, id)}))
 		var tile: Dictionary = Places.tile(id, Words.good(id), "plain", {"symbol": ICONS[id], "reason": why, "details": details,
 			"rows": [["", "%d %s" % [have, Words.unit(id)]], ["ui_k_muenze", Texts.money(v["market"][id]["price"], "SHORT")]]})
 		tile["act"] = Places.option("trade", "", Texts.say("UI_BUY" if buying else "UI_SELL"), {})
 		# Milch wird sauer, da ist alles der übliche Fall.
-		tile["act"]["count"] = {"least": 1, "most": maxi(most, 1), "start": maxi(most, 1) if id == "milk" and not buying else 1, "unit": Words.unit(id),
+		var least: int = mini(1, most) if not buying else 1
+		tile["act"]["count"] = {"least": least, "most": maxi(most, least), "start": maxi(most, least) if id == "milk" and not buying else least, "unit": Words.unit(id),
 			"move": func(n: int) -> Dictionary: return {"type": "buy_good" if buying else "sell_good", "good": id, "qty": n},
 			"cost": func(n: int) -> int: return int(Words.quote(ui.data, v, id, n, buying)["total"]) if buying else 0,
 			"preview": func(n: int) -> Array:
 				var q: Dictionary = Words.quote(ui.data, v, id, n, buying)
 				return [Texts.money(q["total"], "SHORT"), Texts.say("UI_LEVEL_AFTER", {"to": int(q["level"]) / 100})]}
+		if keep > 0:
+			tile["act"]["count"]["kept"] = Texts.say("UI_KEPT", {"what": Words.kept_said(ui.data, v, id)})
+			tile["act"]["count"]["free"] = mini(have, ui.data["rules"]["trade"]["max_qty"])
 		out["tiles"].append(tile)
 	return out
+
+
+## Was die Sorte ist: Saat für welche Jahreszeit, und wie viel die eigenen Felder dafür brauchen.
+static func seed_said(data: Dictionary, v: Dictionary, id: String) -> String:
+	for crop_id: String in data["crops"]:
+		var crop: Dictionary = data["crops"][crop_id]
+		if crop["good"] == id:
+			var fields: int = (v["me"]["fields"] as Array).size()
+			return Texts.say("UI_SEED_%s" % id.to_upper(), {"fields": fields, "n": fields * int(v["me"]["seed"][crop_id])})
+	return Texts.say("UI_USE_" + id.to_upper())

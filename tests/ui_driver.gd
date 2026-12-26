@@ -2,6 +2,7 @@ extends RefCounted
 ## Bedient das echte Spiel nur über nachgemachte Eingaben eines Geräts: „mouse“, „keys“ oder „pad“.
 ## Gelesen wird nur, was wo steht und was gerade gewählt ist. Nichts wird direkt aufgerufen.
 
+const Settings := preload("res://io/settings.gd")
 const Hands := preload("res://ui/hands.gd")
 const Page := preload("res://ui/page.gd")
 
@@ -44,8 +45,6 @@ func arrive() -> void:
 	await frames(5)
 	if main.sheet_name == "crash":
 		await press("crash_no")
-	if main.sheet_name == "intro":
-		await press("intro_ok")
 
 
 # --- Ausgangslagen ----------------------------------------------------------------------------------
@@ -62,6 +61,9 @@ func begin(start: int, round_: int, count: int, humans: int = 1) -> void:
 		session.step()
 	for i: int in humans:
 		session.controllers[i] = Human.new()
+	# Die Läufe drücken gezielt. Das Blatt, das von selbst aufgeht, prüft ui_round._board.
+	Settings.list_auto = false
+	Settings.mudder = false
 	main._begin(Match.start(main.data, session))
 	if humans == 1:
 		await until_free()
@@ -384,7 +386,7 @@ func _click_place(id: String) -> void:
 		for y: int in range(3, 38):
 			for x: int in range(1, 20):
 				var at := Vector2(lerpf(from.x, to.x, x / 20.0), lerpf(from.y, to.y, y / 40.0))
-				if Rect2(Vector2.ZERO, main.size).grow(-4).has_point(at) and not _yard()._has_point(at) and map.role_at(at) == id:
+				if Rect2(Vector2.ZERO, main.size).grow(-4).has_point(at) and not _yard()._has_point(at) and [Vector2.ZERO, Vector2(1, 1), Vector2(-1, -1)].all(func(d: Vector2) -> bool: return map.role_at(at + d) == id):
 					await _click_at(at)
 					if _yard().at != id or _yard().mode != "menu" and not _yard().place()["options"].is_empty():
 						fail("Klick auf %s öffnet %s/%s" % [id, _yard().at, _yard().mode])
@@ -733,6 +735,9 @@ func perform(m: Dictionary) -> bool:
 			await tile(type)
 		"buy_good", "sell_good":
 			await tile(m["good"])
+			# Wer mehr verkauft als übrig ist, muss die Reserve erst freigeben.
+			if _yard().count_now().has("free") and int(m["qty"]) > int(_yard().count_now()["most"]):
+				await command("page_next")
 			await set_amount(m["qty"])
 			await command("a")
 		"buy_cows":

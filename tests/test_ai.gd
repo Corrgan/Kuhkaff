@@ -149,3 +149,41 @@ func test_stuck_controller_cannot_block() -> void:
 class Endless extends "res://control/controller.gd":
 	func next_moves(view: Dictionary) -> Array:
 		return [{"farm": view["farm"], "type": "buy_good", "good": "rye", "qty": 1}]
+
+
+## Verderb geht vor dem Füttern ab: Ein Computerhof mit großem Stall kauft und behält so viel Heu, dass keine Kuh hungert.
+func test_winter_hay_survives_spoiling() -> void:
+	var winters: Array = []
+	for id: String in epoch()["weather_by_id"]:
+		if id.begins_with("winter"):
+			winters.append(id)
+	ok(winters.size() > 1, "Winterwetter gefunden")
+	for weather: String in winters:
+		for stored: int in [0, 200]:
+			var game: Game = new_game(4, 4, "rule")
+			to_season(game, 3)
+			game.state["weather"] = weather
+			var who: int = game.current_farm()
+			var farm: Dictionary = game.state["farms"][who]
+			var model: Dictionary = farm["cows"][0]
+			model["quirks"] = []
+			model["revealed"] = true
+			model["age"] = 20
+			farm["cows"] = [model]
+			while (farm["cows"] as Array).size() < 16:
+				var cow: Dictionary = model.duplicate(true)
+				cow["id"] = 900000 + (farm["cows"] as Array).size()
+				cow["age"] = 20
+				farm["cows"].append(cow)
+			farm["money"] = 100000
+			farm["stock"]["hay"] = stored
+			farm["stock"]["rye"] = 200
+			var session: Session = Session.for_game(game)
+			while not game.is_over() and game.current_farm() == who:
+				session.step()
+			game.state["report"] = []
+			var round_: int = game.state["round"]
+			while not game.is_over() and int(game.state["round"]) == round_:
+				session.step()
+			var hungry: Array = game.state["report"].filter(func(e: Dictionary) -> bool: return e["key"] == "CLOSE_HUNGRY" and int(e["to"]) == who)
+			same(hungry.size(), 0, "%s, %d Heu im Lager" % [weather, stored])

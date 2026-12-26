@@ -45,14 +45,7 @@ static func winter_hay(data: Dictionary, v: Dictionary) -> int:
 		var known: Dictionary = {"age": 99 if cow["adult"] else 0, "quirks": cow["quirks"] if cow["revealed"] else cow["info"]["found"]}
 		full += Cows.hay_need(data, known, percent)
 	var need: int = full - (full * (100 - int(v["me"]["hay_percent"])) + 50) / 100
-	var farm: Dictionary = {"buildings": {}}
-	for b: Dictionary in v["carpenter"]["buildings"]:
-		farm["buildings"][b["id"]] = b
-	var spoil: int = Carpenter.spoil_permille(data, farm, "hay")
-	var stored: int = need
-	while spoil < 1000 and stored - stored * spoil / 1000 < need:
-		stored += 1
-	return stored
+	return Carpenter.before_spoil(need, int(v["me"]["spoil_permille"]["hay"]))
 
 
 static func places(ui: Object, v: Dictionary) -> Array:
@@ -105,8 +98,18 @@ static func _barn(ui: Object, v: Dictionary) -> Dictionary:
 	var need: int = winter_hay(ui.data, v)
 	var hint: String = Texts.say("UI_COWS_HAY", {"n": need, "have": have})
 	return {"id": "hay", "name": Texts.say("UI_PLACE_HAY"), "line": Texts.say("UI_LINE_HAY", {"n": have, "need": need}), "wares": [["ui_heu", have]], "options": [
-		Places.option("hay_buy", "ui_heu", Texts.say("UI_BUY_HAY"), {"list": "goods_buy", "tile": "hay", "count": true}, {"reason": Goods.why_not(ui, v, "hay", true), "hint": hint}),
+		Places.option("hay_buy", "ui_heu", Texts.say("UI_BUY_HAY"), {"list": "goods_buy", "tile": "hay", "count": true, "amount": _hay_wanted(ui, v, need - have)}, {"reason": Goods.why_not(ui, v, "hay", true), "hint": hint}),
 		Places.option("hay_sell", "ui_zins", Texts.say("UI_SELL_HAY"), {"list": "goods_sell", "tile": "hay", "count": true}, {"reason": Goods.why_not(ui, v, "hay", false), "hint": hint})]}
+
+
+## So viel Heu schlägt die Mengenwahl vor: was für den Winter fehlt, zu Martini aber nur vom Geld neben dem Zins.
+static func _hay_wanted(ui: Object, v: Dictionary, lack: int) -> int:
+	if int(v["season"]) < 2 or lack <= 0:
+		return 0
+	var left: Dictionary = v.duplicate()
+	left["me"] = (v["me"] as Dictionary).duplicate()
+	left["me"]["money"] = maxi(0, int(v["me"]["money"]) - Words.rent_ahead(v))
+	return maxi(1, mini(lack, Words.affordable(ui.data, left, "hay")))
 
 
 static func _care_all(ui: Object, open: Array) -> Dictionary:

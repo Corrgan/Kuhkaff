@@ -1,6 +1,7 @@
 extends RefCounted
 ## Baut Anzeigetexte aus Sicht und Epochendaten. Rechnet nur mit dem, was der Hof wissen darf.
 
+const Closing := preload("res://core/closing.gd")
 const Texts := preload("res://io/texts.gd")
 const Cows := preload("res://core/cows.gd")
 const Market := preload("res://core/market.gd")
@@ -191,3 +192,38 @@ static func money_bill(report: Dictionary, farm: String) -> Array:
 			out.append([part[0], part[1], false])
 	out.append(["UI_BILL_AFTER", after, true])
 	return out
+
+
+## Wie viel von dieser Ware liegen bleiben soll: [[Wofür, Menge]]. Korn rechnet der Regelkern (core/reserve.gd), Heu die
+## Stallanzeige. Im Frühling braucht es kein Winterheu, bis dahin wird wieder gemäht.
+static func reserved(data: Dictionary, v: Dictionary, id: String) -> Array:
+	var out: Array = []
+	if id == "hay":
+		if int(v["season"]) != Closing.SPRING:
+			out.append(["UI_KEEP_WINTER", load("res://ui/pages/cows.gd").winter_hay(data, v)])
+	elif (v["me"]["reserve"] as Dictionary).has(id):
+		var kept: Dictionary = v["me"]["reserve"][id]
+		out = [["UI_KEEP_SEED", int(kept["seed"])], ["UI_KEEP_FOOD", int(kept["food"])]]
+	return out.filter(func(p: Array) -> bool: return int(p[1]) > 0)
+
+
+static func kept(data: Dictionary, v: Dictionary, id: String) -> int:
+	return reserved(data, v, id).reduce(func(sum: int, p: Array) -> int: return sum + int(p[1]), 0)
+
+
+## „40 für die Saat, 36 zum Essen“
+static func kept_said(data: Dictionary, v: Dictionary, id: String) -> String:
+	return ", ".join(reserved(data, v, id).map(func(p: Array) -> String: return Texts.say(p[0], {"n": p[1]})))
+
+
+## Wie viele Felder mit dieser Saat noch zu bestellen sind und für wie viele das Korn reicht. {} = gerade keine Saatzeit.
+static func sowing(data: Dictionary, v: Dictionary) -> Dictionary:
+	for id: String in data["crops"]:
+		var crop: Dictionary = data["crops"][id]
+		if int(crop["sow_season"]) != int(v["season"]):
+			continue
+		var empty: int = (v["me"]["sow_now"] as Array).size()
+		var each: int = v["me"]["seed"][id]
+		var have: int = v["me"]["stock"][crop["good"]]
+		return {"good": crop["good"], "empty": empty, "fits": mini(empty, have / each), "lack": maxi(0, empty * each - have), "one": maxi(0, each - have)}
+	return {}

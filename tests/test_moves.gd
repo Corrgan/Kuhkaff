@@ -103,6 +103,8 @@ func test_every_legal_move_works() -> void:
 	for c: Dictionary in other.view(0)["office"]["notices"].slice(0, 2):
 		accept(other, {"farm": 0, "type": "take_contract", "contract": c["id"]})
 	accept(other, {"farm": 0, "type": "post_contract", "good": "rye", "qty": 3, "price": 40, "due_in": 1})
+	# Ob die Computerspieler je einen Lehrplatz bezahlen können, ist Zufall: Hier steht ein Kind im passenden Alter bereit.
+	other.state["farms"][0]["kids"].append({"id": 999998, "name": "Fokke", "female": false, "born": -40, "gift": "smith", "learned": "", "trade": "", "until": 0, "asked": -1})
 	for m: Dictionary in other.legal_moves(0):
 		seen[m["type"]] = true
 		for move: Dictionary in _spelled_out(m):

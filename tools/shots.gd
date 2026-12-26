@@ -4,10 +4,10 @@ extends SceneTree
 
 const Args := preload("res://tools/args.gd")
 const Driver := preload("res://tests/ui_driver.gd")
+const Texts := preload("res://io/texts.gd")
 const Saves := preload("res://io/saves.gd")
 const Journal := preload("res://io/journal.gd")
 const Report := preload("res://io/report.gd")
-const Texts := preload("res://io/texts.gd")
 const TalentRules := preload("res://core/talents.gd")
 const Settings := preload("res://io/settings.gd")
 const Main := preload("res://ui/main.tscn")
@@ -52,12 +52,12 @@ func _go() -> void:
 				await _reports()
 			"area":
 				await _area()
+			"soon":
+				await _soon()
 			"talents":
 				await _talents()
 			"family":
 				await _family()
-			"soon":
-				await _soon()
 	print("%d Bilder in %s %s" % [taken, folder, hand.trouble])
 	quit(0 if hand.trouble == "" else 1)
 
@@ -173,10 +173,6 @@ func _talents() -> void:
 
 ## Die Platzhalter der Testversion.
 func _soon() -> void:
-	Settings.intro_seen = false
-	main._open("intro", Texts.say("UI_INTRO_HEAD"), Vector2(330, 214))
-	await shot("platzhalter-einfuehrung")
-	await hand.press("intro_ok")
 	await shot("platzhalter-startbild")
 	await hand.begin(7, 1, 4)
 	for down: bool in [true, false]:

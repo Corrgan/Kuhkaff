@@ -442,7 +442,7 @@ msgid "REASON_NO_SUCH_TALENT"
 msgstr "Das Talent gibt es nicht."
 
 msgid "REASON_NO_POINTS"
-msgstr "Kein Punkt frei."
+msgstr "Kein Punkt frei. Den gibt es mit der nächsten Stufe."
 
 msgid "REASON_TALENT_FULL"
 msgstr "Mehr geht da nicht."
@@ -505,7 +505,7 @@ msgid "INFLUENCE_SITUATION_DANCE"
 msgstr "Getanzt"
 
 msgid "INFLUENCE_SITUATION_BRAG"
-msgstr "Schöngeredet"
+msgstr "Den Hof schöngeredet"
 
 msgid "INFLUENCE_SITUATION_GIFT"
 msgstr "Begabt dafür"
@@ -632,6 +632,48 @@ msgstr "Der Meister hat schon eins von deinen."
 
 msgid "REASON_MASTER_CLOSED"
 msgstr "Da braucht sich vorerst keiner von euch blicken lassen."
+
+msgid "SIDELINE_HENHOUSE"
+msgstr "Hühnerstall"
+
+msgid "SIDELINE_GARDEN"
+msgstr "Gemüsegarten"
+
+msgid "SIDELINE_BEEHIVES"
+msgstr "Bienenkörbe"
+
+msgid "SIDELINE_GEESE"
+msgstr "Gänse"
+
+msgid "SIDELINE_ORCHARD"
+msgstr "Baumgarten"
+
+msgid "SIDELINE_SPINNING"
+msgstr "Spinnrad"
+
+msgid "SIDELINE_BOUGHT"
+msgstr "{thing} angeschafft, für {money}. Läuft von selbst, sagt man."
+
+msgid "SIDELINE_CLEARED"
+msgstr "{thing} geräumt. Geld gibt es keins zurück."
+
+msgid "CLOSE_SIDELINE"
+msgstr "{thing}: {money}."
+
+msgid "CLOSE_FOX"
+msgstr "Der Fuchs war da. Diese Runde keine Eier. Eike kräht noch."
+
+msgid "REASON_NO_SUCH_SIDELINE"
+msgstr "Das gibt es nicht."
+
+msgid "REASON_NO_FREE_SLOT"
+msgstr "Kein Platz mehr auf dem Hof."
+
+msgid "REASON_MUDDER_BUSY"
+msgstr "Mudder hat noch keine Zeit zum Spinnen."
+
+msgid "REASON_NOT_OWNED"
+msgstr "Das steht gar nicht da."
 
 msgid "GOOD_SOLD"
 msgstr "Verkauft: {n} {unit} {good} für {money}."
@@ -763,19 +805,19 @@ msgid "REASON_NOT_YOUR_TURN"
 msgstr "Du bist nicht dran."
 
 msgid "REASON_NO_DAYS"
-msgstr "Dafür reichen die Arbeitstage nicht."
+msgstr "Die Arbeitstage reichen nicht. Tagelöhner gibt es im Haupthaus, neue Tage nach dem Feierabend."
 
 msgid "REASON_NO_MONEY"
-msgstr "Dafür reicht das Geld nicht."
+msgstr "Das Geld reicht nicht. Milch, Korn oder eine Kuh verkaufen."
 
 msgid "REASON_NO_STOCK"
-msgstr "So viel liegt nicht im Lager."
+msgstr "So viel liegt nicht im Lager. Zukaufen kannst du am Speicher."
 
 msgid "REASON_NO_SEED"
-msgstr "Es fehlt Saatgut."
+msgstr "Es fehlt die Saat: Hafer im Frühling, Roggen im Herbst, zu kaufen am Speicher."
 
 msgid "REASON_NO_MANURE"
-msgstr "Nicht genug Mist. Hört man auch selten."
+msgstr "Nicht genug Mist. Jede große Kuh macht welchen, bis zum nächsten Feierabend."
 
 msgid "REASON_NO_SUCH_FIELD"
 msgstr "Dieses Feld gibt es nicht."
@@ -2434,7 +2476,7 @@ msgid "UI_HELD"
 msgstr "Angenommen"
 
 msgid "UI_LINE_OFFICE"
-msgstr "Aushänge: {n}, angenommen: {held}"
+msgstr "{n} Aushänge, {held} angenommen"
 
 msgid "UI_NO_HONOR"
 msgstr "Zählt nicht fürs Ansehen."
@@ -2907,51 +2949,6 @@ msgstr "ab {money_text}"
 msgid "UI_WISH_NEVER"
 msgstr "nie"
 
-msgid "UI_TEST_BUILD"
-msgstr "Testversion 26.12.2026, Nr. 2"
-
-msgid "UI_INTRO_HEAD"
-msgstr "Moin!"
-
-msgid "UI_INTRO_1"
-msgstr "Du führst einen Hof, 40 Runden lang. Am Ende zählt, was er wert ist und was die Leute von dir halten."
-
-msgid "UI_INTRO_2"
-msgstr "Jede Runde ist eine Jahreszeit: säen, ernten, abrechnen, durch den Winter kommen."
-
-msgid "UI_INTRO_3"
-msgstr "Fast alles kostet Arbeitstage. Wie viele du hast, steht oben."
-
-msgid "UI_INTRO_4"
-msgstr "Feierabend beendet die Runde: den Knopf gedrückt halten."
-
-msgid "UI_INTRO_5"
-msgstr "Die Hilfe findest du im Startbild und im Menü."
-
-msgid "UI_INTRO_6"
-msgstr "Hakt etwas, schreib einen Fehlerbericht: F9 oder im Menü."
-
-msgid "UI_INTRO_OK"
-msgstr "Los"
-
-msgid "UI_SIDELINES"
-msgstr "Nebenbei"
-
-msgid "UI_SOON_SIDELINES"
-msgstr "Kommt noch: Garten, Gänse, Hühner, Bienen, Obst und Spinnrad."
-
-msgid "UI_POST"
-msgstr "Zettel aushängen"
-
-msgid "UI_SOON_POST"
-msgstr "Kommt noch: eigene Aufträge aushängen."
-
-msgid "UI_SOUND"
-msgstr "Ton: kommt noch"
-
-msgid "UI_SOON_SOUND"
-msgstr "Kommt noch: Musik und Geräusche."
-
 msgid "UI_HEIR_FROM_HOME"
 msgstr "vom Hof"
 
@@ -3076,7 +3073,7 @@ msgid "UI_DAYS_SHORT"
 msgstr "Tage"
 
 msgid "UI_WORK_HEAD"
-msgstr "Noch offen"
+msgstr "Das steht an"
 
 msgid "UI_DO_GO"
 msgstr "Hin"
@@ -3088,7 +3085,7 @@ msgid "UI_OPEN_MEADOWS_NO_DAYS"
 msgstr "{n} Wiesen ungemäht, die Tage reichen nicht"
 
 msgid "UI_OPEN_SHORT"
-msgstr "Es fehlen {money_text} zum Abschluss"
+msgstr "Es fehlen {money_text}: Milch, Überschuss oder eine Kuh verkaufen"
 
 msgid "UI_LINE_TALL_NO_DAYS"
 msgstr "{n} Wiesen ungemäht, Tage reichen nicht"
@@ -3197,3 +3194,291 @@ msgstr "Der Vogt wartet."
 
 msgid "UI_TIP_PENNANT_MILK"
 msgstr "Kannen Milch zu verkaufen: {n}."
+
+msgid "UI_NEAR_LAND"
+msgstr "Land"
+
+msgid "UI_NEAR_COWS"
+msgstr "Vieh"
+
+msgid "UI_NEAR_HANDS"
+msgstr "Knechte"
+
+msgid "UI_NEAR_REPUTATION"
+msgstr "Ansehen"
+
+msgid "UI_BOARD_EMPTY"
+msgstr "Heute hängt nichts aus."
+
+msgid "UI_SEED_MISSING"
+msgstr "Es fehlen {n} Scheffel {good} als Saat."
+
+msgid "UI_LINE_SEED"
+msgstr "Saat reicht für {fits} von {n} Feldern"
+
+msgid "UI_SEED_BROKE"
+msgstr "Kein Geld für die Saat: erst Milch oder eine Kuh verkaufen."
+
+msgid "UI_BUY_SEED"
+msgstr "{good} kaufen"
+
+msgid "UI_SEED_OATS"
+msgstr "Saat im Frühling: {fields} Felder brauchen {n} Scheffel. Zur Not zum Essen."
+
+msgid "UI_SEED_RYE"
+msgstr "Saat im Herbst: {fields} Felder brauchen {n} Scheffel. Und zum Essen."
+
+msgid "UI_KEEP_SEED"
+msgstr "{n} für die Saat"
+
+msgid "UI_KEEP_FOOD"
+msgstr "{n} zum Essen"
+
+msgid "UI_KEEP_WINTER"
+msgstr "{n} für den Winter"
+
+msgid "UI_KEPT"
+msgstr "Bleibt liegen: {what}."
+
+msgid "UI_KEPT_FREE"
+msgstr "Reserve freigegeben. Was jetzt fehlt, kostet später."
+
+msgid "UI_KEEP_RELEASE"
+msgstr "Reserve freigeben"
+
+msgid "UI_KEEP_AGAIN"
+msgstr "Reserve behalten"
+
+msgid "UI_OPEN_SOW"
+msgstr "Felder mit {good} bestellen: {n}"
+
+msgid "UI_OPEN_SEED"
+msgstr "Saat fehlt: {n} Scheffel {good}"
+
+msgid "UI_OPEN_HAY"
+msgstr "Winterheu fehlt: {n} Fuder. Kaufen oder eine Kuh weniger"
+
+msgid "UI_LOST_HEAD"
+msgstr "Da liegt noch was"
+
+msgid "UI_LOST_MOW"
+msgstr "Die Wiesen stehen noch. Ungemäht gibt es kein Heu für den Winter."
+
+msgid "UI_LOST_HARVEST"
+msgstr "Reifes Korn steht noch. Es verfault."
+
+msgid "UI_LOST_SOW"
+msgstr "Felder, die dies Jahr leer bleiben: {n}. Der Boden ruht sich aus, Ernte gibt es da keine."
+
+msgid "UI_LOST_CORVEE"
+msgstr "Frondienst steht aus. Wer fehlt, zahlt."
+
+msgid "UI_LOST_GO"
+msgstr "Noch erledigen"
+
+msgid "UI_DELIVER_RESERVE"
+msgstr "Geht an die Reserve: {what}."
+
+msgid "UI_DELIVER_INTO"
+msgstr "Geht an die Reserve für Saat, Essen oder Winter."
+
+msgid "UI_DONE_ROW"
+msgstr "Erledigt: {what}"
+
+msgid "UI_AHEAD_RENT"
+msgstr "Zins im Herbst: {money_text}. Das Geld liegt bereit."
+
+msgid "UI_AHEAD_RENT_SHORT"
+msgstr "Zins im Herbst: {money_text}. Noch {lack} fehlen."
+
+msgid "UI_AHEAD_MOW"
+msgstr "Jetzt mähen: Winterheu {have} von {need} Fudern."
+
+msgid "UI_LIST_ON"
+msgstr "„Das steht an“: an"
+
+msgid "UI_LIST_OFF"
+msgstr "„Das steht an“: aus"
+
+msgid "UI_LIST_TEXT"
+msgstr "Zu Beginn jeder Jahreszeit ein kleines Blatt mit dem, was ansteht."
+
+msgid "UI_LIST_TURN_ON"
+msgstr "Wieder zeigen"
+
+msgid "UI_LIST_TURN_OFF"
+msgstr "Nicht mehr zeigen"
+
+msgid "MUDDER_HOUSE"
+msgstr "Oben steht, was du hast. Nu such dir ein Haus aus, fang beim Kuhstall an."
+
+msgid "MUDDER_CARE"
+msgstr "Die Kühe wollen versorgt sein, sonst geben sie nichts her."
+
+msgid "MUDDER_SOW"
+msgstr "Ein Teil Roggen, ein Teil Hafer, ein Teil ruht. Säe jetzt deinen Hafer."
+
+msgid "MUDDER_MILK"
+msgstr "Milch wird sauer. Verkauf sie vor dem Feierabend."
+
+msgid "MUDDER_END"
+msgstr "Ist alles getan, mach Feierabend."
+
+msgid "MUDDER_MOW"
+msgstr "Mäh die Wiesen. Das ist dein Winterfutter, und gemäht wird nur jetzt."
+
+msgid "MUDDER_HARVEST"
+msgstr "Das Korn ist reif. Hol es rein, sonst verfault es."
+
+msgid "MUDDER_CORVEE"
+msgstr "Der Lehnsherr will Frondienst. Schaffen oder zahlen."
+
+msgid "MUDDER_END1"
+msgstr "Dann Feierabend."
+
+msgid "MUDDER_MARKET"
+msgstr "Herbst ist Markt. Guck beim Viehhandel vorbei."
+
+msgid "MUDDER_LORD"
+msgstr "Zu Martini will der Herr Zins und Zehnt. Sieh nach, was er verlangt."
+
+msgid "MUDDER_OFFICE"
+msgstr "Im Kontor hängen Aufträge. Die zahlen besser als der Speicher."
+
+msgid "MUDDER_END2"
+msgstr "Saat, Essen und Heu nicht verkaufen. Dann Feierabend."
+
+msgid "MUDDER_SMITH"
+msgstr "Im Winter kauft man Gerät. Guck beim Schmied rein."
+
+msgid "MUDDER_CARPENTER"
+msgstr "Der Zimmermann baut dir Ställe und Lager."
+
+msgid "MUDDER_TALENTS"
+msgstr "Du hast was gelernt. Such dir ein Talent aus."
+
+msgid "MUDDER_TAVERN"
+msgstr "Im Krug findet sich, wer den Hof mit dir führt."
+
+msgid "MUDDER_WIN"
+msgstr "Am Ende zählen Geld, Vorräte, Vieh, Land und Ansehen. Feierabend."
+
+msgid "MUDDER_CARE_NONE"
+msgstr "Die Kühe sind schon satt."
+
+msgid "MUDDER_SOW_NONE"
+msgstr "Zu säen ist gerade nichts."
+
+msgid "MUDDER_MILK_NONE"
+msgstr "Milch ist noch keine da."
+
+msgid "MUDDER_MOW_NONE"
+msgstr "Zu mähen ist gerade nichts."
+
+msgid "MUDDER_HARVEST_NONE"
+msgstr "Reif ist noch nichts."
+
+msgid "MUDDER_CORVEE_NONE"
+msgstr "Kein Frondienst offen."
+
+msgid "MUDDER_TALENTS_NONE"
+msgstr "Ein Talent gibt es erst mit der nächsten Stufe."
+
+msgid "MUDDER_HOW_PAD"
+msgstr "Steuerkreuz wählt, A öffnet."
+
+msgid "MUDDER_HOW_KEYS"
+msgstr "Klick, oder Pfeile und Enter."
+
+msgid "MUDDER_HOW_END_PAD"
+msgstr "Start gedrückt halten."
+
+msgid "MUDDER_HOW_END_KEYS"
+msgstr "„Feierabend“ oder F gedrückt halten."
+
+msgid "MUDDER_OFF"
+msgstr "Mudder aus"
+
+msgid "UI_MUDDER_SHOW"
+msgstr "Mudder hilft: an"
+
+msgid "UI_MUDDER_SKIP"
+msgstr "Mudder hilft: aus"
+
+msgid "UI_MUDDER_HINT"
+msgstr "Sie führt durchs erste Jahr, ein Satz nach dem andern. Gesperrt wird nichts."
+
+msgid "UI_MUDDER_AGAIN"
+msgstr "Mudder von vorn"
+
+msgid "UI_MUDDER_LATE"
+msgstr "Sie zeigt nur das erste Jahr."
+
+msgid "UI_LINE_FALLOW"
+msgstr "{n} leer: Brache"
+
+msgid "UI_ALL_SOW_PLAN"
+msgstr "{crop} säen, Brache ruht"
+
+msgid "UI_FALLOW_REST"
+msgstr "Was jetzt noch leer ist, ist Brache. Einzeln kannst du es trotzdem bestellen."
+
+msgid "UI_FALLOW_HINT"
+msgstr "Brache: Hier ruht der Boden dies Jahr und erholt sich."
+
+msgid "MUDDER_SOW2"
+msgstr "Jetzt der Roggen, auf das Feld, das geruht hat."
+
+msgid "MUDDER_SOW2_NONE"
+msgstr "Roggen gibt es gerade nicht zu säen."
+
+msgid "UI_NOTHING_THERE"
+msgstr "Davon liegt nichts im Lager."
+
+msgid "UI_OPEN_DAYS"
+msgstr "Arbeitstage fehlen ({n}): Tagelöhner im Haupthaus holen"
+
+msgid "UI_LINE_LATER"
+msgstr "{n} für Hafer im Frühling"
+
+msgid "UI_LINE_RESTS"
+msgstr "{n} Brache"
+
+msgid "UI_ALL_SOW_NOW"
+msgstr "{crop} säen"
+
+msgid "UI_WAIT_SPRING"
+msgstr "Was noch leer ist, wartet auf den Frühling oder ruht. Einzeln kannst du es trotzdem bestellen."
+
+msgid "UI_LATER_HINT"
+msgstr "Hier kommt im Frühling Hafer hin."
+
+msgid "UI_AHEAD_RENT_BARE"
+msgstr "Zins zu Martini: {money_text}."
+
+msgid "UI_FIELD_FOR"
+msgstr "für {crop}"
+
+msgid "UI_FIELD_REST"
+msgstr "Brache"
+
+msgid "UI_TEST_BUILD"
+msgstr "Testversion 26.12.2026, Nr. 3"
+
+msgid "UI_SIDELINES"
+msgstr "Nebenbei"
+
+msgid "UI_SOON_SIDELINES"
+msgstr "Kommt noch: Garten, Gänse, Hühner, Bienen, Obst und Spinnrad."
+
+msgid "UI_POST"
+msgstr "Zettel aushängen"
+
+msgid "UI_SOON_POST"
+msgstr "Kommt noch: eigene Aufträge aushängen."
+
+msgid "UI_SOUND"
+msgstr "Ton: kommt noch"
+
+msgid "UI_SOON_SOUND"
+msgstr "Kommt noch: Musik und Geräusche."

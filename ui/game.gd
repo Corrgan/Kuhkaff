@@ -1,6 +1,7 @@
 extends Control
 ## Spielbildschirm: die Karte, darauf die Bedienung des Hofs, darüber Handelsfenster und Vogt. Schickt nur Züge und zeigt nur die Sicht des eigenen Hofs.
 
+const Settings := preload("res://io/settings.gd")
 const Match := preload("res://ui/match.gd")
 const Map := preload("res://ui/map.gd")
 const Yard := preload("res://ui/yard.gd")
@@ -128,6 +129,8 @@ func _process(_delta: float) -> void:
 	if bool(_view["me"]["family"]["heir_due"]):
 		wants.emit("heir")
 		return
+	if Settings.list_auto and not away():
+		yard.offer_list()
 	if not away() and not _sayings.is_empty() and Time.get_ticks_msec() - _last_input > idle_msec:
 		_last_input = Time.get_ticks_msec()
 		chatter()
@@ -229,6 +232,10 @@ func key_for(move: Dictionary) -> String:
 
 func reason_for(move: Dictionary) -> String:
 	var key: String = key_for(move)
+	if key == "no_seed":
+		var crop: Dictionary = data["crops"][move["crop"]]
+		var lack: int = int(_view["me"]["seed"][move["crop"]]) - int(_view["me"]["stock"][crop["good"]])
+		return Texts.say("UI_SEED_MISSING", {"n": lack, "good": "GOOD_" + str(crop["good"]).to_upper()})
 	return "" if key == "" else Texts.reason(key)
 
 
@@ -275,11 +282,64 @@ func end_day() -> void:
 		yard.say(why)
 	elif bailiff_waits():
 		visit_bailiff()
-	elif Words.short(data, _view) > 0:
+	elif Words.short(data, _view) > 0 or not lost_work().is_empty():
 		yard.pause()
 		wants.emit("short")
 	else:
 		act({"type": "end_turn"})
+
+
+func view_now() -> Dictionary:
+	return _view
+
+
+func round_now() -> int:
+	return int(_view["round"])
+
+
+## Ein Blick voraus: was als Nächstes Geld kostet und was noch fehlt, im Sommer das Mähen für den Winter.
+func ahead() -> Array:
+	var out: Array = []
+	var me: Dictionary = _view["me"]
+	var rent: int = Words.rent_ahead(_view)
+	if rent > 0:
+		var lack: int = rent - int(me["money"])
+		var key: String = "UI_AHEAD_RENT_SHORT" if lack > 0 else "UI_AHEAD_RENT"
+		# Zu Martini steht der Fehlbetrag schon als Punkt darüber: keine zweite, abweichende Zahl.
+		if int(_view["season"]) == 2 and open_work().any(func(w: Dictionary) -> bool: return w["id"] == "money"):
+			key = "UI_AHEAD_RENT_BARE"
+		out.append(Texts.say(key, {"money_text": Texts.money(rent, "SHORT"), "lack": Texts.money(maxi(0, lack), "SHORT")}))
+	if int(_view["season"]) == 1:
+		out.append(Texts.say("UI_AHEAD_MOW", {"have": me["stock"]["hay"], "need": CowsPage.winter_hay(data, _view)}))
+	return out
+
+
+## Wie viele Arbeitstage für Ernte, Mahd und Fron fehlen, wenn ein Tagelöhner welche bringen kann. 0 = es reicht.
+func days_short() -> int:
+	var me: Dictionary = _view["me"]
+	var price: int = int(_view["day_price"])
+	if price <= 0 or int(me["money"]) < price:
+		return 0
+	var work: Dictionary = me["work"]
+	var need: int = 0
+	for kind: Array in [["harvest", FieldsPage.ripe_fields(_view).size()], ["mow", FieldsPage.tall_meadows(_view).size()]]:
+		var w: Dictionary = work[kind[0]]
+		var n: int = kind[1] - (1 if int(w["next"]) == 0 and kind[1] > 0 else 0)
+		need += ceili(maxi(0, n) / float(w["batch"])) * int(w["days"])
+	if me["corvee"] == "open":
+		need += int(data["rules"]["lord"]["corvee_days"][_view["season"]])
+	return maxi(0, need - int(me["days"]))
+
+
+## Was mit dem Feierabend verfällt. Davor wird gewarnt, gesperrt wird nichts.
+func lost_work() -> Array:
+	return open_work().filter(func(w: Dictionary) -> bool: return w["lost"] and w["id"] in ["mow", "corvee", "harvest", "sow", "seed", "hay"])
+
+
+## Aus der Warnung dorthin, wo es zu tun ist.
+func go_to_work(place: String) -> void:
+	yard.choose(place)
+	yard.command("a")
 
 
 func bailiff_waits() -> bool:
@@ -305,27 +365,51 @@ func go_sell() -> void:
 	yard.command("a")
 
 
-## Was noch offen ist und Geld oder Vieh kostet, wenn es liegen bleibt: [[Satz, Platz]].
+## Was noch offen ist und Geld, Ernte oder Vieh kostet, wenn es liegen bleibt: [{id, text, place, lost}]. Das
+## Dringendste zuerst. lost = nach dem Feierabend ist die Gelegenheit vorbei und es lässt sich noch tun.
 func open_work() -> Array:
 	var me: Dictionary = _view["me"]
+	var season: int = _view["season"]
 	var out: Array = []
-	if me["corvee"] == "open":
-		out.append([Texts.say("UI_OPEN_CORVEE"), "lord"])
-	var hungry: int = CowsPage.hungry(me["cows"]).size()
-	if hungry > 0:
-		out.append([Texts.say("UI_OPEN_COWS", {"n": hungry}), "cows"])
+	var add: Callable = func(id: String, text: String, place: String, lost: bool = false) -> void:
+		out.append({"id": id, "text": text, "place": place, "lost": lost})
+	var lack_days: int = days_short()
+	if lack_days > 0:
+		add.call("days", Texts.say("UI_OPEN_DAYS", {"n": lack_days}), "people")
 	var ripe: int = FieldsPage.ripe_fields(_view).size()
 	if ripe > 0:
-		out.append([Texts.say("UI_OPEN_FIELDS", {"n": ripe}), "fields"])
+		add.call("harvest", Texts.say("UI_OPEN_FIELDS", {"n": ripe}), "fields", true)
 	var tall: int = FieldsPage.tall_meadows(_view).size()
 	if tall > 0:
 		var enough: bool = int(me["days"]) >= int(me["work"]["mow"]["next"])
-		out.append([Texts.say("UI_OPEN_MEADOWS" if enough else "UI_OPEN_MEADOWS_NO_DAYS", {"n": tall}), "meadows"])
-	if int(me["stock"]["milk"]) > 0:
-		out.append([Texts.say("UI_OPEN_MILK", {"n": me["stock"]["milk"]}), "cows"])
+		add.call("mow", Texts.say("UI_OPEN_MEADOWS" if enough else "UI_OPEN_MEADOWS_NO_DAYS", {"n": tall}), "meadows", true)
+	var sow: Dictionary = Words.sowing(data, _view)
+	if not sow.is_empty() and sow["empty"] > 0:
+		# Nur im Frühling ist ein leeres Feld eine vertane Ernte; im Herbst wartet noch der Frühling.
+		if sow["fits"] > 0:
+			add.call("sow", Texts.say("UI_OPEN_SOW", {"n": sow["fits"], "good": "GOOD_" + str(sow["good"]).to_upper()}), "fields", season == 0 and int(me["days"]) >= int(me["work"]["sow"]["next"]))
+		if sow["empty"] > sow["fits"]:
+			add.call("seed", Texts.say("UI_OPEN_SEED", {"n": sow["lack"], "good": "GOOD_" + str(sow["good"]).to_upper()}), "fields", season == 0 and sow["fits"] == 0)
+	if me["corvee"] == "open":
+		add.call("corvee", Texts.say("UI_OPEN_CORVEE"), "lord", true)
+	var hungry: int = CowsPage.hungry(me["cows"]).size()
+	if hungry > 0:
+		add.call("care", Texts.say("UI_OPEN_COWS", {"n": hungry}), "cows")
+	# Zu Martini zählt der Zins schon, bevor der Vogt da war.
 	var short: int = Words.short(data, _view)
-	if short > 0 and not bailiff_waits():
-		out.append([Texts.say("UI_OPEN_SHORT", {"money_text": Texts.money(short, "SHORT")}), "goods"])
+	if season == 2 and (bailiff_waits() or (_view["bailiff"] as Dictionary).is_empty()):
+		short = maxi(0, Words.due_sum(data, _view) + Words.rent_ahead(_view) - int(me["money"]))
+	if short > 0:
+		add.call("money", Texts.say("UI_OPEN_SHORT", {"money_text": Texts.money(short, "SHORT")}), "goods")
+		if season == 2:
+			out.push_front(out.pop_back())
+	# Im Sommer zeigt das Mähen den Weg, ab Herbst hilft nur noch zukaufen oder eine Kuh weniger.
+	if season >= 2:
+		var lack: int = CowsPage.winter_hay(data, _view) - int(me["stock"]["hay"])
+		if lack > 0:
+			add.call("hay", Texts.say("UI_OPEN_HAY", {"n": lack}), "hay", season == 3)
+	if int(me["stock"]["milk"]) > 0:
+		add.call("milk", Texts.say("UI_OPEN_MILK", {"n": me["stock"]["milk"]}), "cows")
 	return out
 
 

@@ -16,7 +16,13 @@ static func places(ui: Object, v: Dictionary) -> Array:
 	var moves: Array = _deliveries(ui, v)
 	var quick: int = 0
 	if (o["held"] as Array).any(func(c: Dictionary) -> bool: return c["good"] != "cattle"):
-		options.append(Places.bulk(ui, "deliver_all", "ui_sack", Texts.say("UI_DELIVER"), moves, 0, Texts.say("UI_DELIVER_HINT")))
+		var left: Dictionary = (v["me"]["stock"] as Dictionary).duplicate()
+		for move: Dictionary in moves:
+			for c: Dictionary in o["held"]:
+				if c["id"] == move["contract"]:
+					left[c["good"]] -= int(move["qty"])
+		var into: bool = left.keys().any(func(id: String) -> bool: return left[id] < mini(int(v["me"]["stock"][id]), Words.kept(ui.data, v, id)))
+		options.append(Places.bulk(ui, "deliver_all", "ui_sack", Texts.say("UI_DELIVER"), moves, 0, Texts.say("UI_DELIVER_INTO" if into else "UI_DELIVER_HINT")))
 		if moves.is_empty():
 			options[1]["reason"] = Texts.reason("no_stock")
 		else:
@@ -62,6 +68,8 @@ static func tiles(ui: Object, v: Dictionary, _list: String) -> Dictionary:
 			break
 	var out: Dictionary = {"title": Texts.say("UI_PLACE_OFFICE"), "shed": [], "noun": Texts.say("UI_CHOOSE"), "all": {}, "start": start, "tiles": notices + held, "slots": slots,
 		"size": TILE, "gap": 5, "wide": 212.0, "banner": "ui_titel_kontor"}
+	if notices.is_empty():
+		out["blank"] = Texts.say("UI_BOARD_EMPTY")
 	if not _deliveries(ui, v).is_empty():
 		out["all"] = Places.bulk(ui, "deliver_all", "ui_sack", Texts.say("UI_DELIVER_ALL"), _deliveries(ui, v), 0, "")
 	return out
@@ -118,6 +126,10 @@ static func _held(c: Dictionary, ui: Object, v: Dictionary) -> Dictionary:
 			out["act"] = {"label": Texts.say("UI_DELIVER"), "reason": "", "days": 0, "pick": cows.map(func(id: int) -> Dictionary:
 				return Places.option("cow%d" % id, "ui_stall", names[id], {"moves": [_deliver(c, 1, id)]}))}
 		return out
+	# Aufträge gehen auch an die Reserve. Gesperrt wird hier nichts, es steht nur dabei.
+	var keep: int = Words.kept(ui.data, v, c["good"])
+	if keep > 0 and int(v["me"]["stock"][c["good"]]) - most < keep:
+		out["details"].insert(1, Texts.say("UI_DELIVER_RESERVE", {"what": Words.kept_said(ui.data, v, c["good"])}))
 	out["act"] = Places.option("deliver", "", Texts.say("UI_DELIVER"), {})
 	out["act"]["count"] = {"least": 1, "most": most, "start": most, "unit": Words.unit(c["good"]),
 		"move": func(n: int) -> Dictionary: return _deliver(c, n, 0),

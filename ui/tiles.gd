@@ -11,11 +11,19 @@ const SIZE := Vector2(60, 66)
 
 ## name ist schon gekürzt und für Bildschirmfotos im Bericht ersetzt.
 static func draw(pen: Pen, x: float, y: float, t: Dictionary, on: bool, name: String, season: int, size: Vector2 = SIZE, bid: Array = []) -> void:
-	pen.patch("ui_leinen" if on else "ui_leinen_matt", x, y, size.x, size.y + (10 if not bid.is_empty() else 0))
+	# Nur zum Ansehen: keine Karte, helle Schrift aufs Brett, die Wahl ist ein dünner Rahmen.
+	var flat: bool = t.get("flat", false)
+	var ink: Color = Pen.LINEN if flat else Pen.INK
+	if flat:
+		if on:
+			for r: Rect2 in [Rect2(x, y, size.x, 1), Rect2(x, y + size.y - 1, size.x, 1), Rect2(x, y, 1, size.y), Rect2(x + size.x - 1, y, 1, size.y)]:
+				pen.fill(r.position.x, r.position.y, r.size.x, r.size.y, Pen.WARN)
+	else:
+		pen.patch("ui_leinen" if on else "ui_leinen_matt", x, y, size.x, size.y + (10 if not bid.is_empty() else 0))
 	if t["face"] == "lord" or t["face"] == "build":
 		pen.title(x + floorf(size.x / 2), y + (4 if t["face"] == "lord" else 5), name, Pen.INK, 0)
 	else:
-		pen.text(x + floorf(size.x / 2), y + 3.5, Pen.fit(name, size.x - 4), Pen.INK, 0)
+		pen.text(x + floorf(size.x / 2), y + 3.5, Pen.fit(name, size.x - 4), ink, 0)
 	match t["face"]:
 		"suitor":
 			pen.fill(x + 3, y + 10, 56, 58, Pen.INK)
@@ -52,11 +60,13 @@ static func draw(pen: Pen, x: float, y: float, t: Dictionary, on: bool, name: St
 				pen.text(x + 30, y + 56, Texts.say("UI_STATE_NEW"), Pen.DEEP_RED, 0)
 		"farm":
 			var f: Dictionary = t["farm"]
-			pen.cloth(x + 18, y + 13, 24, f["shirt"], f["shirt_check"])
-			for i: int in 4:
-				var part: Array = [["ui_k_brache", int(f["fields"]) + int(f["meadows"])], ["ui_k_kuh", f["cows"]], ["ui_k_leute", f["hands"]], ["ui_k_zins", f["reputation"]]][i]
-				pen.art(part[0], x + 4 + 28 * (i % 2), y + 41 + 12 * (i / 2))
-				pen.text(x + 17 + 28 * (i % 2), y + 44 + 12 * (i / 2), str(part[1]), Pen.INK)
+			var values: Array = [["ui_k_brache", int(f["fields"]) + int(f["meadows"]), "UI_NEAR_LAND"], ["ui_k_kuh", f["cows"], "UI_NEAR_COWS"],
+				["ui_k_leute", f["hands"], "UI_NEAR_HANDS"], ["ui_k_zins", f["reputation"], "UI_NEAR_REPUTATION"]]
+			for i: int in values.size():
+				var yy: float = y + 13 + 14 * i
+				pen.art(values[i][0], x + 3, yy)
+				pen.title(x + 16, yy + 1, str(values[i][1]), ink)
+				pen.text(x + 37, yy + 3, Texts.say(values[i][2]), ink)
 		_:
 			if t.has("symbol"):
 				pen.patch("ui_zeile", x + 3, y + 11, 54, 32)
@@ -70,7 +80,7 @@ static func draw(pen: Pen, x: float, y: float, t: Dictionary, on: bool, name: St
 				var wide: float = Pen.width(line) + (13 if row[0] != "" else 0)
 				if row[0] != "":
 					pen.centered(row[0], x + 30 - wide / 2 + 5, yy + 3)
-				pen.text(x + 30 + wide / 2, yy, line, Pen.INK, 1)
+				pen.text(x + 30 + wide / 2, yy, line, ink, 1)
 	if t["badge"]:
 		pen.art("ui_warnung", x + 4, y + 12)
 	if t["reason"] != "" and t["face"] in ["plain", "price"]:

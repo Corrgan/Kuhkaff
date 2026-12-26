@@ -32,15 +32,49 @@ static func _fields(ui: Object, v: Dictionary) -> Dictionary:
 	if ripe > 0:
 		line = Texts.say("UI_LINE_RIPE", {"n": ripe})
 	elif crop_of_season(ui.data, season) != "" and empty > 0:
-		line = Texts.say("UI_LINE_EMPTY", {"n": empty})
+		var now: int = (v["me"]["sow_now"] as Array).size()
+		var later: int = waiting(v).size()
+		if now > 0:
+			line = Texts.say("UI_LINE_EMPTY", {"n": now})
+		elif later == 0:
+			line = Texts.say("UI_LINE_FALLOW", {"n": empty})
+		else:
+			line = Texts.say("UI_LINE_LATER", {"n": later})
+			if empty > later:
+				line += ", " + Texts.say("UI_LINE_RESTS", {"n": empty - later})
+	var sow: Dictionary = Words.sowing(ui.data, v)
+	var short: bool = not sow.is_empty() and sow["empty"] > sow["fits"]
+	if short:
+		line = seed_line(ui, v, sow)
 	var first: Dictionary = _work_all(ui, v)
 	var out: Dictionary = {"id": "fields", "name": Texts.say("UI_PLACE_FIELDS"), "line": line, "look": "fields", "pennants": {"ripe": ripe} if ripe > 0 else {}, "quick": 0 if first["reason"] == "" else -1, "options": [first,
 		Places.option("look", "ui_acker", Texts.say("UI_LOOK_EACH"), {"list": "fields"}, {"hint": Texts.say("UI_FIELDS_SEASON_%d" % season)}),
 		Places.option("each", "ui_mist", Texts.say("UI_MANURE_EACH"), {"list": "manure"}, {"hint": Texts.say("UI_LINE_MANURE", {"n": v["me"]["manure"]})})]}
+	# Reicht die Saat nicht, steht statt „Mist fahren“ (das geht auch am Misthaufen) der Weg zum Korn hier.
+	if short:
+		out["options"][2] = _seed_way(ui, v, sow)
 	var all: Dictionary = Places.master(ui, v, "all_hands", {}, Texts.say("UI_ALL_HANDS"))
 	if not all.is_empty():
 		out["options"].append(all)
 	return out
+
+
+static func seed_line(ui: Object, v: Dictionary, sow: Dictionary) -> String:
+	if Words.affordable(ui.data, v, sow["good"]) < int(sow["one"]):
+		return Texts.say("UI_SEED_BROKE")
+	return Texts.say("UI_LINE_SEED", {"fits": sow["fits"], "n": sow["empty"]})
+
+
+## Korn zukaufen, und wenn dafür das Geld fehlt, erst Milch oder eine Kuh zu Geld machen.
+static func _seed_way(ui: Object, v: Dictionary, sow: Dictionary) -> Dictionary:
+	var good: String = sow["good"]
+	if Words.affordable(ui.data, v, good) >= int(sow["one"]):
+		return Places.option("seed_buy", "ui_sack", Texts.say("UI_BUY_SEED", {"good": Words.good(good)}), {"list": "goods_buy", "tile": good, "count": true, "amount": sow["lack"]},
+			{"hint": Texts.say("UI_LINE_SEED", {"fits": sow["fits"], "n": sow["empty"]})})
+	if int(v["me"]["stock"]["milk"]) > 0:
+		return load("res://ui/pages/cows.gd").milk_option(int(v["me"]["stock"]["milk"]))
+	return Places.option("seed_cow", "ui_zins", Texts.say("UI_SELL_COW"), {"list": "sell"}, {"hint": Texts.say("UI_SEED_BROKE"),
+		"reason": "" if not (v["me"]["cows"] as Array).is_empty() else Texts.reason("no_money")})
 
 
 static func _meadows(ui: Object, v: Dictionary) -> Dictionary:
@@ -96,10 +130,32 @@ static func _cost(v: Dictionary, kind: String, n: int) -> int:
 	return ceili(maxi(0, n) / float(w["batch"])) * int(w["days"])
 
 
+## Im Herbst leer und doch keine Brache: die Felder, auf die nach Plan im Frühling Hafer kommt.
+static func waiting(v: Dictionary) -> Array:
+	if int(v["season"]) != 2:
+		return []
+	return range((v["me"]["fields"] as Array).size()).filter(func(i: int) -> bool:
+		var field: Dictionary = v["me"]["fields"][i]
+		return (field["crop"] == "" or field["harvested"]) and v["me"]["next_crop"][i] == "oats")
+
+
 static func _work_all(ui: Object, v: Dictionary) -> Dictionary:
 	var kind: String = "harvest" if int(v["season"]) == 1 else "sow"
 	var moves: Array = _open(ui, range(v["me"]["fields"].size()).map(func(i: int) -> Dictionary: return _work(ui, v, i)))
-	return Places.bulk(ui, "work_all", "ui_sichel" if kind == "harvest" else "ui_acker", _work_label(ui, v, true), moves, _cost(v, kind, moves.size()), Texts.say("UI_BULK_HINT"))
+	var label: String = _work_label(ui, v, true)
+	var crop: String = crop_of_season(ui.data, v["season"])
+	var rests: bool = false
+	if kind == "sow" and crop != "":
+		# „Überall“ heißt nach der Dreifelderwirtschaft: Die Brache bleibt liegen. Einzeln geht auch sie.
+		var all: int = moves.size()
+		moves = moves.filter(func(m: Dictionary) -> bool: return (v["me"]["sow_now"] as Array).has(m["field"]))
+		rests = moves.size() < all
+		if rests:
+			label = Texts.say("UI_ALL_SOW_PLAN" if waiting(v).is_empty() else "UI_ALL_SOW_NOW", {"crop": "CROP_" + crop.to_upper()})
+	var out: Dictionary = Places.bulk(ui, "work_all", "ui_sichel" if kind == "harvest" else "ui_acker", label, moves, _cost(v, kind, moves.size()), Texts.say("UI_BULK_HINT"))
+	if rests and moves.is_empty():
+		out["reason"] = Texts.say("UI_FALLOW_REST" if waiting(v).is_empty() else "UI_WAIT_SPRING")
+	return out
 
 
 static func _mow_all(ui: Object, v: Dictionary) -> Dictionary:
@@ -115,6 +171,10 @@ static func _manure_all(ui: Object, v: Dictionary) -> Dictionary:
 
 
 static func tiles(ui: Object, v: Dictionary, list: String) -> Dictionary:
+	if list.begins_with("goods"):
+		return load("res://ui/pages/goods.gd").tiles(ui, v, list)
+	if list == "sell":
+		return load("res://ui/pages/cows.gd").tiles(ui, v, list)
 	return _meadow_tiles(ui, v) if list == "meadows" else _field_tiles(ui, v, list == "manure")
 
 
@@ -126,9 +186,13 @@ static func _field_tiles(ui: Object, v: Dictionary, manure: bool) -> Dictionary:
 		var move: Dictionary = {"type": "manure", "field": i} if manure else _work(ui, v, i)
 		out["tiles"].append(Places.tile(str(i), Texts.say("UI_FIELD_NAME", {"n": i + 1}), "plain", {"art": Map.field_art(field, v["season"]), "reason": ui.reason_for(move),
 			"badge": not manure and int(v["season"]) == 1 and field["crop"] != "" and not field["harvested"],
-			"rows": [["", _state(field)], ["ui_haken" if field["manured"] else "", Texts.say("UI_SOIL", {"soil": field["soil"]})]],
-			"details": [Texts.say("UI_FIELD_TITLE", {"n": i + 1, "state": _state(field)}) + ". " + Texts.say("UI_FIELD_SOIL", {"soil": field["soil"]}) + (", " + Texts.say("UI_FIELD_MANURED") if field["manured"] else "") + ".", _field_hint(ui.data, v, field, move)],
+			"rows": [["", _tile_state(ui, v, i)], ["ui_haken" if field["manured"] else "", Texts.say("UI_SOIL", {"soil": field["soil"]})]],
+			"details": [Texts.say("UI_FIELD_TITLE", {"n": i + 1, "state": _state(field)}) + ". " + Texts.say("UI_FIELD_SOIL", {"soil": field["soil"]}) + (", " + Texts.say("UI_FIELD_MANURED") if field["manured"] else "") + ".",
+				Texts.say("UI_LATER_HINT" if waiting(v).has(i) else "UI_FALLOW_HINT") if move["type"] == "sow" and field["crop"] == "" and crop_of_season(ui.data, v["season"]) != "" and not (v["me"]["sow_now"] as Array).has(i) else _field_hint(ui.data, v, field, move)],
 			"act": Places.option("do", "", Texts.say("UI_MANURE") if manure else _work_label(ui, v, false), {"moves": [move]}, {"days": v["me"]["work"][move["type"]]["next"]})}))
+	var sow: Dictionary = {} if manure else Words.sowing(ui.data, v)
+	if not sow.is_empty() and sow["empty"] > sow["fits"]:
+		out["note"] = seed_line(ui, v, sow)
 	return out
 
 
@@ -157,6 +221,19 @@ static func _meadow_tiles(ui: Object, v: Dictionary) -> Dictionary:
 			"badge": int(v["season"]) == 1 and not mowed, "rows": [["", Texts.say("UI_MEADOW_DONE" if mowed else "UI_MEADOW_OPEN")]], "details": [Texts.say("UI_MOW_HINT", {"days": v["me"]["work"]["mow"]["days"], "n": hay})],
 			"act": Places.option("do", "", Texts.say("UI_MOW"), {"moves": [move]}, {"days": v["me"]["work"]["mow"]["next"]})}))
 	return out
+
+
+## Auf der Kachel: Beim leeren Feld in der Saatzeit, was die Drehung darauf vorsieht, dieselbe Unterscheidung wie im Schild.
+static func _tile_state(ui: Object, v: Dictionary, i: int) -> String:
+	var field: Dictionary = v["me"]["fields"][i]
+	var crop: String = crop_of_season(ui.data, v["season"])
+	if field["crop"] != "" or crop == "":
+		return _state(field)
+	if (v["me"]["sow_now"] as Array).has(i):
+		return Texts.say("UI_FIELD_FOR", {"crop": "CROP_" + crop.to_upper()})
+	if waiting(v).has(i):
+		return Texts.say("UI_FIELD_FOR", {"crop": "CROP_OATS"})
+	return Texts.say("UI_FIELD_REST")
 
 
 static func _state(field: Dictionary) -> String:

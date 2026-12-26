@@ -11,7 +11,9 @@ const Smith := preload("res://core/smith.gd")
 const Carpenter := preload("res://core/carpenter.gd")
 const Office := preload("res://core/office.gd")
 const Talents := preload("res://core/talents.gd")
+const Reserve := preload("res://core/reserve.gd")
 const Family := preload("res://core/family.gd")
+const Sidelines := preload("res://core/sidelines.gd")
 
 
 static func build(data: Dictionary, state: Dictionary, farm_id: int) -> Dictionary:
@@ -79,9 +81,26 @@ static func _me(data: Dictionary, state: Dictionary, farm: Dictionary) -> Dictio
 	out["seed"] = {}
 	for id: String in data["crops"]:
 		out["seed"][id] = Talents.seed_need(data, farm, data["crops"][id])
+	out["reserve"] = Reserve.view(data, state, farm)
+	# Die leeren Felder, die jetzt nach der Dreifelderwirtschaft bestellt werden. Der Rest ruht.
+	out["sow_now"] = []
+	for crop: String in data["crops"]:
+		if int(data["crops"][crop]["sow_season"]) == Closing.season(state):
+			out["sow_now"] = Reserve.fields_to_sow(farm, int(state["round"]), crop)
+	# Je Feld, was die Drehung für die nächste Frühlingsrunde vorsieht: "oats" wartet bis dahin, "rest" ruht.
+	var spring: int = int(state["round"]) + posmod(-int(state["round"]), 4)
+	out["next_crop"] = range((farm["fields"] as Array).size()).map(func(i: int) -> String: return Reserve.rotation(farm, i, spring))
 	out["hay_percent"] = 100 + Talents.effect(data, farm, "hay_percent")
 	out["family"] = Family.view(data, state, farm)
-	out["food_need"] = Family.food_need(data, state, farm)
+	# Was der Haushalt je Jahreszeit aus dem Lager isst, der Gemüsegarten schon abgezogen.
+	var need: int = Family.food_need(data, state, farm)
+	out["food_by_season"] = range(4).map(func(s: int) -> int: return maxi(0, need - Sidelines.grain(data, farm, s)))
+	out["food_need"] = out["food_by_season"][Closing.season(state)]
+	# Was je Abschluss vom Lager verdirbt, in Tausendsteln. Das geht vor Füttern und Essen ab.
+	out["spoil_permille"] = {}
+	for good: String in farm["stock"]:
+		out["spoil_permille"][good] = Carpenter.spoil_permille(data, farm, good)
+	out["sidelines"] = Sidelines.view(data, state, farm)
 	out["wish"] = farm["wish"].duplicate()
 	out["cows"] = []
 	for cow: Dictionary in farm["cows"]:
@@ -116,7 +135,7 @@ static func _public_farms(data: Dictionary, state: Dictionary, farm_id: int) -> 
 			"meadows": (farm["meadows"] as Array).size(), "cows": (farm["cows"] as Array).size(), "hands": farm["hands"],
 			"reputation": farm["reputation"], "level": Talents.level(data, farm["xp"]), "married": not farm["partner"].is_empty(), "children": (farm["kids"] as Array).size(), "bust": farm["bust"], "shirt": farm["shirt"], "shirt_check": Closing.shirt_check(data, farm),
 			# attitude: was der Hof von mir hält; grudge: was ich von ihm in Erinnerung habe.
-			"herd": Trade.herd(data, farm), "buildings": Carpenter.public(data, farm),
+			"herd": Trade.herd(data, farm), "sidelines": Sidelines.public(data, farm), "buildings": Carpenter.public(data, farm),
 			"attitude": Trade.feeling(farm["memory"][farm_id]), "grudge": Trade.feeling(state["farms"][farm_id]["memory"][i])})
 	return out
 

@@ -167,7 +167,9 @@ func draw_end(lower: int) -> void:
 	yard._pen.text(x + 24, y + 14, Texts.say("UI_END_HOLD"), Pen.BROWN)
 	cap(yard._pen, x + (91 if yard.pad else 92), y + 5, "hold")
 	yard.zones["end"] = Rect2(x, y, 109, 24)
-	yard.tip(yard.zones["end"], Texts.say("UI_TIP_END"))
+	# Bei „Noch offen“ hängt die Liste direkt darunter, das Schild läge darauf.
+	if yard.mode != "work":
+		yard.tip(yard.zones["end"], Texts.say("UI_TIP_END"))
 	if yard.mode == "yard":
 		var menu := Rect2(yard.room().x - 41, y + 27, 40, 14)
 		button(yard._pen, menu, Texts.say("UI_MENU"), "esc")
@@ -200,21 +202,28 @@ func close_button(pen: Pen, box_end: float, y: float) -> void:
 
 ## Die offene Arbeit unter dem Feierabend-Knopf.
 func draw_work() -> void:
-	var work: Array = yard.game.open_work()
+	var work: Array = yard.list_rows()
+	var ahead: Array = yard.game.ahead()
+	var said: Array = work.map(func(w: Dictionary) -> String: return Texts.say("UI_DONE_ROW", {"what": w["text"]}) if w.get("done", false) else w["text"])
 	var wide: float = 110
-	for w: Array in work:
-		wide = maxf(wide, ceilf(Pen.width(w[0])) + 24)
+	for line: String in said:
+		wide = maxf(wide, ceilf(Pen.width(line)) + 24)
+	for line: String in ahead:
+		wide = maxf(wide, ceilf(Pen.width(line)) + 16)
 	var x: float = yard.room().x - 2 - wide
 	var y: float = 46
-	var high: float = 18 * work.size() + 36
+	var high: float = 18 * work.size() + 36 + (ahead.size() * Pen.LINE + 4 if not ahead.is_empty() else 0.0)
 	yard._pen.patch("ui_brett_dunkel", x, y, wide, high)
 	yard._solid.append(Rect2(x, y, wide, high))
 	yard._pen.text(x + 8, y + 5, Texts.say("UI_WORK_HEAD"), Pen.SAND, -1, Pen.INK)
 	for i: int in work.size():
 		var r := Rect2(x + 4, y + 14 + 18 * i, wide - 8, 16)
-		button(yard._pen, r, work[i][0], "work%d" % i, "", "knopf_messing" if i == yard.choice else "knopf")
+		var done: bool = work[i].get("done", false)
+		button(yard._pen, r, said[i], "work%d" % i, " " if done else "", "knopf_messing" if i == yard.choice and not done else "knopf")
 		yard.zones.erase("btn:work%d" % i)
 		yard.zones["work:%d" % i] = r
+	for i: int in ahead.size():
+		yard._pen.text(x + 8, y + 17 + 18 * work.size() + i * Pen.LINE, ahead[i], Pen.STRAW, -1, Pen.INK)
 	button(yard._pen, Rect2(x + wide - 54, y + high - 19, 50, 15), Texts.say("UI_BACK"), "b")
 
 

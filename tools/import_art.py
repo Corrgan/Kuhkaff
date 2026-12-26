@@ -338,6 +338,20 @@ def land(src, plan):
     seasonal("boden", names)
 
 
+# Brache, gesät und Stoppel unterscheidet man von weitem nur an der Helligkeit: Die Brache ist blass und trocken ohne
+# Grün (grüne Tupfen sahen nach Saat aus), das Gesäte dunkle, frische Erde mit hellem Korn, die Stoppel bleibt dazwischen.
+TINTS = {"feld-brache": {"a2714f": "c99a68", "a87144": "c99a68", "79493a": "a87144", "317842": "9a6a3f", "4f963f": "a87144",
+                         "98c74c": "e3be8a", "72ad42": "e3be8a", "c99a68": "e3be8a"},
+         "feld-gesaet": {"a2714f": "79493a", "a87144": "79493a", "79493a": "4c2f38", "c99a68": "eac25a", "eac25a": "fce596"}}
+
+
+def tinted(img, colors):
+    table_ = {tuple(bytes.fromhex(a)): tuple(bytes.fromhex(b)) for a, b in colors.items()}
+    out = img.copy()
+    out.putdata([(*table_.get(p[:3], p[:3]), p[3]) for p in img.getdata()])
+    return out
+
+
 def acre(src, name, n, m, tiles):
     """Ein Stück Land aus n × m Kacheln, für jede Jahreszeit. Fußpunkt ist die obere Ecke."""
     up, side = 16, 4
@@ -348,6 +362,8 @@ def acre(src, name, n, m, tiles):
         for i, j in sorted(((i, j) for i in range(n) for j in range(m)), key=sum):
             full = tile if tile.startswith("wiese") else "%s-%d%d%d%d" % (tile, j == 0, i == n - 1, j == m - 1, i == 0)
             src.tile(img, full, side + (m + i - j) * 16, up + (i + j) * 8 + 8, noise(i, j, 103))
+        if tile in TINTS:
+            img = tinted(img, TINTS[tile])
         table[tile] = {"files": [save(img, tile + ".png")], "size": list(img.size), "anchor": [side + m * 16, up], "scale": 1}
     seasonal(name, tiles)
 
