@@ -109,8 +109,8 @@ func _go() -> void:
 func _reference(data: Dictionary, config: Dictionary, character: String, rounds: int) -> Session:
 	var session: Session = Session.for_game(Core.create(data, config)["game"])
 	session.controllers[0] = Whole.new(data, data["characters"][character])
-	# Eigene Zettel kann die Bedienung noch nicht.
-	session.controllers[0].closed = ["post"]
+	# Eigene Zettel und das Nebenbei kann die Bedienung noch nicht. Raus, sobald ui_driver.gd die Züge kann.
+	session.controllers[0].closed = ["post", "sidelines"]
 	while (rounds == 0 or int(session.game.state["round"]) < rounds) and session.step():
 		pass
 	return session

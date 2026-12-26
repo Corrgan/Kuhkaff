@@ -70,6 +70,16 @@ static func spoil_permille(data: Dictionary, farm: Dictionary, good: String) -> 
 	return mini(1000, out)
 
 
+## Die kleinste Menge, von der nach dem Verderb noch need übrig ist. Gerundet wie beim Abschluss (closing.gd, _spoil).
+static func before_spoil(need: int, permille: int) -> int:
+	if need <= 0 or permille >= 1000:
+		return maxi(0, need)
+	var n: int = need
+	while n - n * permille / 1000 < need:
+		n += 1
+	return n
+
+
 # --- Bauen und Flicken ----------------------------------------------------------------------------
 
 ## Der nächste Ausbau {price, days, effects} oder {}, wenn nichts mehr geht.

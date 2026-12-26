@@ -116,6 +116,8 @@ Jeder Zug trägt `farm` und `type`. Fehlende oder zusätzliche Felder führen zu
 | `choose_heir` | `child` | nach einem Todesfall; bis dahin geht nichts anderes |
 | `plan_field` | `field`, `crop` („oats“, „rye“, „rest“, "") | was die Kinder auf dem Feld säen sollen |
 | `set_wish` | `good`, `price` | ab diesem Preis verkauft ein Kontorlehrling; 0 = nie |
+| `buy_sideline` | `sideline` | freier Platz, jede Sache einmal |
+| `clear_sideline` | `sideline` | Platz freimachen, ohne Geld zurück |
 | `end_turn` | – | nächster Hof; nach dem letzten kommt der Abschluss |
 
 Auf ein Gegengebot folgt `BID_YES` (gekauft), `BID_NO` (genannter Preis gilt weiter) oder `BID_INSULT` (diese Kuh ist für diesen Hof
@@ -229,9 +231,18 @@ Stirbt der Kopf und es gibt Kinder, ist `heir_due` gesetzt und nur `choose_heir`
 `children[]`: `id`, `name`, `female`, `years`, `rounds`, `adult`, `gift`, `learned`, `trade` (gerade in der Lehre), `rounds_left`, `helps`
 ("" = hilft nicht), `apply[]` je Lehre `trade` (Text `TRADE_…`), `percent`, `parts`, `reason` und `bribe` {`percent`, `parts`, `reason`}.
 
-Außerdem `me.food_need` (Korn je Jahreszeit), `me.wish`, `farms[].married` und `farms[].children`. Gründe in `parts`: `source` „situation“ mit
+Außerdem `me.food_need` (Korn, das in der laufenden Jahreszeit aus dem Lager gegessen wird, Gemüsegarten schon abgezogen),
+`me.food_by_season` (dasselbe für Frühling, Sommer, Herbst, Winter), `me.spoil_permille` (je Gut, was beim Abschluss vor Füttern und
+Essen verdirbt; die Bedarfszahlen sind ohne diesen Verlust), `me.wish`, `farms[].married` und `farms[].children`. Gründe in `parts`: `source` „situation“ mit
 `id` house, present, dance, brag, gift, bribe, apprenticed (Text `INFLUENCE_SITUATION_…`) und `source` „reputation“. Was die Helfer getan haben,
 steht als `CHORE_…` im Bericht, mit `n`, `money` und `d_<ware>` (Änderung mit Vorzeichen).
+
+## Nebenbei
+
+`me.sidelines`: `slots`, `free`, `offers[]` mit `id` (Text `SIDELINE_…`), `price`, `owned`, `place` (fester Platz 1 bis `slots`, 0 = nicht da; verschiebt sich nicht, wenn ein anderer geräumt wird), `reason` (Kaufen), `clear_reason`, `income[]` und
+`grain[]` je Jahreszeit, `weather_low`/`weather_high` (Bienen), `fox_percent`, `bonus`, `bonus_with`, `after_rounds`, `ripe_in`.
+`farms[].sidelines` sehen alle: je Sache `{id, place}`, in der Reihenfolge der Daten. Jeder Ertrag kommt als `CLOSE_SIDELINE` in den Bericht, `args.sideline` sagt, an welchem Gebäude die Münze
+aufsteigt; ein Fuchs als `CLOSE_FOX`.
 
 ## Chancen und Fähigkeiten
 

@@ -16,8 +16,9 @@ const Carpenter := preload("res://core/carpenter.gd")
 const Office := preload("res://core/office.gd")
 const Talents := preload("res://core/talents.gd")
 const Family := preload("res://core/family.gd")
+const Sidelines := preload("res://core/sidelines.gd")
 
-const FORMAT: int = 9
+const FORMAT: int = 10
 const GOALS: Array[String] = ["estate", "richest", "breeder", "race"]
 ## Größere Zahlen überstehen den Weg durch JSON nicht sicher, und die Bedienung bietet nicht mehr an.
 const SEED_MAX: int = 999999
@@ -57,6 +58,8 @@ const MOVES: Dictionary = {
 	"choose_heir": {"child": TYPE_INT},
 	"plan_field": {"field": TYPE_INT, "crop": TYPE_STRING},
 	"set_wish": {"good": TYPE_STRING, "price": TYPE_INT},
+	"buy_sideline": {"sideline": TYPE_STRING},
+	"clear_sideline": {"sideline": TYPE_STRING},
 	"end_turn": {},
 }
 const WISH_MAX: int = 100000
@@ -141,7 +144,7 @@ func _new_farm(f: Dictionary, count: int) -> Dictionary:
 		"corvee": "none", "land_bid": "", "laborers": 0, "bids": [], "blocked": [], "lies": [], "memory": [],
 		"traits": [], "bailiff": "", "caught": false, "distrust": 0, "tricks": {},
 		"xp": 0, "xp_rest": 0, "owed": {}, "bonus_points": 0, "relearned": 0, "used": [], "armed": false, "free_harvest": false,
-		"tools": [], "work_left": Smith.no_work_left(), "buildings": Carpenter.new_buildings(data, state), "site": "",
+		"sidelines": {}, "side_places": range(data["rules"]["sidelines"]["slots"]).map(func(_i: int) -> String: return ""), "tools": [], "work_left": Smith.no_work_left(), "buildings": Carpenter.new_buildings(data, state), "site": "",
 		"stats": {"bought": 0, "spent": 0, "sold": 0, "earned": 0, "looks": 0, "near_bought": 0, "near_spent": 0, "near_sold": 0, "near_earned": 0, "tricks": 0, "caught": 0,
 			"contracts_taken": 0, "contracts_done": 0, "contracts_near": 0, "contracts_failed": 0},
 	}
@@ -267,6 +270,9 @@ func _farm_candidates(farm: Dictionary, farm_id: int, out: Array) -> Array:
 		tries.append({"type": "bailiff", "answer": id})
 	for id: String in data["talents"]:
 		tries.append({"type": "learn", "talent": id})
+	for id: String in data["sidelines"]:
+		tries.append({"type": "buy_sideline", "sideline": id})
+		tries.append({"type": "clear_sideline", "sideline": id})
 	for k: Dictionary in farm["kids"]:
 		tries.append({"type": "choose_heir", "child": k["id"]})
 		for trade: String in Family.TRADES:
@@ -418,6 +424,10 @@ func check(move: Variant) -> String:
 			if int(move["field"]) < 0 or int(move["field"]) >= (farm["fields"] as Array).size():
 				return "no_such_field"
 			return "" if move["crop"] in ["", "rest"] or data["crops"].has(move["crop"]) else "no_such_crop"
+		"buy_sideline":
+			return Sidelines.check_buy(data, farm, move["sideline"])
+		"clear_sideline":
+			return Sidelines.check_clear(farm, move["sideline"])
 		"set_wish":
 			if not farm["wish"].has(move["good"]):
 				return "no_such_good"
@@ -626,6 +636,10 @@ func _execute(move: Dictionary) -> Array:
 			return chosen
 		"plan_field":
 			farm["fields"][move["field"]]["plan"] = move["crop"]
+		"buy_sideline":
+			return Sidelines.buy(data, state, farm, move["sideline"])
+		"clear_sideline":
+			return Sidelines.clear(farm, move["sideline"])
 		"set_wish":
 			farm["wish"][move["good"]] = move["price"]
 		"build":
@@ -742,12 +756,15 @@ func _try(move: Dictionary, events: Array) -> int:
 func _spare_stock(farm: Dictionary, good: String) -> int:
 	var keep: int = 0
 	if good == "rye":
-		keep = Family.food_need(data, state, farm) * 4
+		var need: int = Family.food_need(data, state, farm)
+		for s: int in 4:
+			keep += maxi(0, need - Sidelines.grain(data, farm, s))
+		keep = Carpenter.before_spoil(keep, Carpenter.spoil_permille(data, farm, good))
 	elif good == "oats":
 		for field: Dictionary in farm["fields"]:
 			keep += Talents.seed_need(data, farm, data["crops"]["oats"]) if field["crop"] == "" else 0
 	elif good == "hay":
-		keep = (farm["cows"] as Array).size() * int(data["rules"]["cow"]["hay_adult"])
+		keep = Carpenter.before_spoil((farm["cows"] as Array).size() * int(data["rules"]["cow"]["hay_adult"]), Carpenter.spoil_permille(data, farm, good))
 	return maxi(0, int(farm["stock"][good]) - keep)
 
 

@@ -11,6 +11,7 @@ const Carpenter := preload("res://core/carpenter.gd")
 const Office := preload("res://core/office.gd")
 const Talents := preload("res://core/talents.gd")
 const Family := preload("res://core/family.gd")
+const Sidelines := preload("res://core/sidelines.gd")
 
 const SPRING: int = 0
 const SUMMER: int = 1
@@ -205,6 +206,9 @@ static func close_round(data: Dictionary, state: Dictionary) -> void:
 			_harvest(data, state, i, farm)
 		_herd(data, state, i, farm, s)
 		_eat(data, state, i, farm)
+		# Vor dem Zins: Die Gänse sollen da sein, wenn er fällig ist.
+		for e: Dictionary in Sidelines.close(data, state, farm, s):
+			tell(state, i, e["key"], e["args"])
 		_pay(data, state, i, farm, s)
 		_lies(data, state, i, farm)
 		_drift(state, i, farm)
@@ -386,7 +390,7 @@ static func _dies(data: Dictionary, state: Dictionary, cow: Dictionary) -> bool:
 
 
 static func _eat(data: Dictionary, state: Dictionary, i: int, farm: Dictionary) -> void:
-	var need: int = Family.food_need(data, state, farm)
+	var need: int = maxi(0, Family.food_need(data, state, farm) - Sidelines.grain(data, farm, season(state)))
 	for good: String in data["rules"]["food"]["goods"]:
 		var n: int = mini(need, farm["stock"][good])
 		farm["stock"][good] -= n

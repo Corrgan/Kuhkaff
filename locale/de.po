@@ -633,6 +633,48 @@ msgstr "Der Meister hat schon eins von deinen."
 msgid "REASON_MASTER_CLOSED"
 msgstr "Da braucht sich vorerst keiner von euch blicken lassen."
 
+msgid "SIDELINE_HENHOUSE"
+msgstr "Hühnerstall"
+
+msgid "SIDELINE_GARDEN"
+msgstr "Gemüsegarten"
+
+msgid "SIDELINE_BEEHIVES"
+msgstr "Bienenkörbe"
+
+msgid "SIDELINE_GEESE"
+msgstr "Gänse"
+
+msgid "SIDELINE_ORCHARD"
+msgstr "Baumgarten"
+
+msgid "SIDELINE_SPINNING"
+msgstr "Spinnrad"
+
+msgid "SIDELINE_BOUGHT"
+msgstr "{thing} angeschafft, für {money}. Läuft von selbst, sagt man."
+
+msgid "SIDELINE_CLEARED"
+msgstr "{thing} geräumt. Geld gibt es keins zurück."
+
+msgid "CLOSE_SIDELINE"
+msgstr "{thing}: {money}."
+
+msgid "CLOSE_FOX"
+msgstr "Der Fuchs war da. Diese Runde keine Eier. Eike kräht noch."
+
+msgid "REASON_NO_SUCH_SIDELINE"
+msgstr "Das gibt es nicht."
+
+msgid "REASON_NO_FREE_SLOT"
+msgstr "Kein Platz mehr auf dem Hof."
+
+msgid "REASON_MUDDER_BUSY"
+msgstr "Mudder hat noch keine Zeit zum Spinnen."
+
+msgid "REASON_NOT_OWNED"
+msgstr "Das steht gar nicht da."
+
 msgid "GOOD_SOLD"
 msgstr "Verkauft: {n} {unit} {good} für {money}."
 

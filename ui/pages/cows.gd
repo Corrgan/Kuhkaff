@@ -45,14 +45,7 @@ static func winter_hay(data: Dictionary, v: Dictionary) -> int:
 		var known: Dictionary = {"age": 99 if cow["adult"] else 0, "quirks": cow["quirks"] if cow["revealed"] else cow["info"]["found"]}
 		full += Cows.hay_need(data, known, percent)
 	var need: int = full - (full * (100 - int(v["me"]["hay_percent"])) + 50) / 100
-	var farm: Dictionary = {"buildings": {}}
-	for b: Dictionary in v["carpenter"]["buildings"]:
-		farm["buildings"][b["id"]] = b
-	var spoil: int = Carpenter.spoil_permille(data, farm, "hay")
-	var stored: int = need
-	while spoil < 1000 and stored - stored * spoil / 1000 < need:
-		stored += 1
-	return stored
+	return Carpenter.before_spoil(need, int(v["me"]["spoil_permille"]["hay"]))
 
 
 static func places(ui: Object, v: Dictionary) -> Array:
