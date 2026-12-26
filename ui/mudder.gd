@@ -75,7 +75,9 @@ func _free_slot(v: Dictionary) -> String:
 func _done(s: Array, v: Dictionary) -> bool:
 	match s[3]:
 		"open":
-			return yard.mode in ["menu", "tiles", "ask", "count", "pick"]
+			# Wer schon einen Zug gemacht hat, hat ein Haus gefunden. Das steht auch in einem geladenen Spielstand.
+			return yard.mode in ["menu", "tiles", "ask", "count", "pick"] \
+				or yard.game.play.session.log.any(func(m: Dictionary) -> bool: return int(m["farm"]) == yard.game.viewer and m["type"] != "end_turn")
 		"visit":
 			return yard.at == s[2] and yard.mode in ["menu", "tiles", "ask", "count", "pick", "deal"]
 		"talents":

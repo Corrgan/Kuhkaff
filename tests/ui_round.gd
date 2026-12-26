@@ -67,7 +67,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _sidelines, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder]:
+	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _sidelines, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder_after_load, _mudder]:
 		if str(args["only"]) != "" and part.get_method() != args["only"]:
 			continue
 		motor.hits.clear()
@@ -1472,6 +1472,30 @@ func _one_sign() -> void:
 			else:
 				ok(yard().tip_at(spot) != "", "%s gewählt: %s erklärt sich beim Überfahren" % [chosen["id"], other["id"]])
 	ok(told >= yard().places.size() * 3, "genug Stellen geprüft: %d" % told)
+	await hand.leave()
+
+
+## Nach dem Laden fängt Mudder nicht wieder vorn an, auch wenn die Einstellungen nichts mehr davon wissen: Wer schon
+## Züge gemacht hat, hat ein Haus gefunden, und was in dieser Jahreszeit getan ist, steht im Spielstand.
+func _mudder_after_load() -> void:
+	await _start(7, 0, 4)
+	ok(await hand.perform({"type": "care", "farm": 0, "cow": me()["cows"][0]["id"]}), "Kuh versorgt: %s" % hand.trouble)
+	main.save_to("1", false)
+	Settings.mudder = true
+	Settings.mudder_done = []
+	await hand.leave()
+	await _start(7, 0, 4)
+	Settings.mudder = true
+	Settings.mudder_done = []
+	yard()._mudder.look()
+	same(yard()._mudder.now.get("id", ""), "house", "in der neuen Partie ohne Zug fängt sie vorn an")
+	Settings.mudder_done = []
+	main.load_from("1")
+	await hand.settle()
+	await hand.frames(5)
+	yard()._mudder.look()
+	ok(not yard()._mudder.now.get("id", "") in ["house", ""], "nach dem Laden nicht wieder vorn: %s" % [yard()._mudder.now])
+	Settings.mudder = false
 	await hand.leave()
 
 
