@@ -106,3 +106,13 @@ func test_new_stable_means_fewer_sick_cows() -> void:
 		sick.append(farm["cows"][0]["health"])
 	var health: Dictionary = epoch()["rules"]["cow"]["health"]
 	same(sick, [60 + int(health["cared"]) - int(health["ill"]), 60 + int(health["cared"])], "alter Stall krank, neuer (hier auf 0 % gestellt) nicht")
+
+
+## Folgen im Stall (Regel 13): Nur der Zustand der Gebäude, die mit Milch zu tun haben, kostet Milch.
+func test_only_the_stable_costs_milk() -> void:
+	var game: Game = _quiet()
+	var farm: Dictionary = _farm(game)
+	for id: String in ["house", "barn", "granary", "hayloft"]:
+		farm["buildings"][id]["condition"] = 3
+	Closing.close_round(game.data, game.state)
+	same(farm["stock"]["milk"], 80, "alles andere baufällig, der Stall heil")

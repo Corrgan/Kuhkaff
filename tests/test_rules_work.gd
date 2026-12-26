@@ -156,3 +156,34 @@ func test_wage_follows_reputation() -> void:
 		farm["stock"]["rye"] = 100
 		Closing.close_round(game.data, game.state)
 		same(farm["money"], 1000 - int(row[1]), "Lohn bei Ansehen %d" % row[0])
+
+
+## Mit dem beschlagenen Wagen reichen 2 Tage zum Ernten, ohne ihn nicht.
+func test_wagon_lets_the_last_two_days_harvest() -> void:
+	var game: Game = _quiet()
+	var farm: Dictionary = _at(game, Closing.SUMMER)
+	farm["days"] = 2
+	refuse(game, {"farm": 0, "type": "harvest", "field": 0}, "no_days")
+	farm["tools"] = ["wagon"]
+	accept(game, {"farm": 0, "type": "harvest", "field": 0})
+	same(farm["days"], 0, "Ernten 2")
+
+
+func test_no_sowing_without_days() -> void:
+	var game: Game = _quiet()
+	var farm: Dictionary = game.state["farms"][0]
+	farm["days"] = 1
+	refuse(game, {"farm": 0, "type": "sow", "field": 2, "crop": "oats"}, "no_days")
+	farm["tools"] = ["plough"]
+	accept(game, {"farm": 0, "type": "sow", "field": 2, "crop": "oats"})
+	same(farm["days"], 0, "mit Eisenpflug reicht ein Tag")
+
+
+## Flicken stellt die Uhr neu: Was eben noch kurz vor der nächsten Stufe stand, ist danach nicht gleich wieder abgenutzt.
+func test_repair_resets_the_wear() -> void:
+	var game: Game = _quiet()
+	var farm: Dictionary = game.state["farms"][0]
+	farm["buildings"]["barn"].merge({"condition": 1, "wear": 1}, true)
+	accept(game, {"farm": 0, "type": "repair", "buildings": ["barn"]})
+	Closing.close_round(game.data, game.state)
+	same(farm["buildings"]["barn"]["condition"], 0, "bleibt heil")
