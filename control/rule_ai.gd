@@ -13,7 +13,7 @@ const SPRING: int = 0
 const SUMMER: int = 1
 const AUTUMN: int = 2
 const WINTER: int = 3
-const STAGES: Array[String] = ["heir", "talents", "court", "apprentice", "corvee", "care", "tools", "summer", "sow", "office", "goods", "sell_cows", "buy_cows", "care", "hay", "hands", "land", "build", "repair", "manure", "post", "bailiff", "end"]
+const STAGES: Array[String] = ["heir", "talents", "court", "apprentice", "corvee", "care", "tools", "summer", "sow", "office", "goods", "sell_cows", "buy_cows", "care", "hay", "hands", "land", "sidelines", "build", "repair", "manure", "post", "bailiff", "end"]
 ## Arbeitsschritte bei Schmied, Zimmerei und Kontor.
 const TOWN: Array[String] = ["tools", "office", "build", "repair", "post"]
 ## Was einem Computerspieler ein freier Arbeitstag wert ist, in Pfennig: im Sommer knapp, sonst selten.
@@ -249,6 +249,35 @@ func _plans_apprentice(view: Dictionary) -> Array:
 			var bribe: bool = int(character["cheat"]) >= 70 and a["bribe"]["reason"] == "" and spare >= int(family["apprentice_price"]) + int(family["bribe_price"])
 			return [_plan("apprentice", [_move(view, "apprentice", {"child": kid["id"], "trade": a["trade"], "bribe": bribe})])]
 	return []
+
+
+## Was eine Sache im Jahr ungefähr bringt, in Pfennig. Die Bienen bei mittlerem Wetter.
+func _sideline_year(view: Dictionary, o: Dictionary) -> int:
+	var sum: int = 0
+	for s: int in 4:
+		sum += int(o["income"][s]) + int(o["grain"][s]) * _price(view, "rye")
+	sum += (int(o["weather_low"]) + int(o["weather_high"])) / 2
+	for other: Dictionary in view["me"]["sidelines"]["offers"]:
+		if other["id"] == o["bonus_with"] and other["owned"]:
+			sum += int(o["bonus"])
+	return sum * (100 - int(o["fox_percent"])) / 100
+
+
+## Gekauft wird nur, was sich vor dem Ende noch lohnt, zuerst nach Geschmack.
+func _plans_sidelines(view: Dictionary) -> Array:
+	var box: Dictionary = view["me"]["sidelines"]
+	if int(box["free"]) <= 0 or _bad_day(view):
+		return []
+	var plans: Array = []
+	for o: Dictionary in box["offers"]:
+		var rank: int = (character["sidelines"] as Array).find(o["id"])
+		if o["reason"] != "" or rank < 0 or int(o["price"]) > _budget(view):
+			continue
+		var years: int = _years_left(view) - int(o["after_rounds"]) / 4
+		var gain: int = _sideline_year(view, o) * maxi(0, years) - int(o["price"])
+		if gain > 0:
+			plans.append(_plan("buy_sideline", [_move(view, "buy_sideline", {"sideline": o["id"]})], gain + (3 - rank) * 200, _stake(view, o["price"]), false))
+	return [] if plans.is_empty() else [_plan("no_sideline", [])] + plans
 
 
 func _plans_care(view: Dictionary) -> Array:

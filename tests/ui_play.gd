@@ -90,8 +90,8 @@ func _go() -> void:
 func _reference(data: Dictionary, config: Dictionary, character: String, rounds: int) -> Session:
 	var session: Session = Session.for_game(Core.create(data, config)["game"])
 	session.controllers[0] = RuleAi.new(data, data["characters"][character])
-	# Die Bedienung kennt Schmied, Zimmerei, Kontor, Talente und Familie noch nicht. Stufen raus, sobald ui_driver.gd deren Züge kann.
-	session.controllers[0].closed = RuleAi.TOWN + ["talents", "court", "apprentice"]
+	# Die Bedienung kennt Schmied, Zimmerei, Kontor, Talente, Familie und Nebenbei noch nicht. Stufen raus, sobald ui_driver.gd deren Züge kann.
+	session.controllers[0].closed = RuleAi.TOWN + ["talents", "court", "apprentice", "sidelines"]
 	while (rounds == 0 or int(session.game.state["round"]) < rounds) and session.step():
 		pass
 	return session

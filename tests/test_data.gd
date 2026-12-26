@@ -125,7 +125,7 @@ func test_every_text_exists() -> void:
 	for file: String in sources:
 		for hit: RegExMatch in upper.search_all(sources[file]):
 			keys[hit.get_string(1)] = file
-		if file in ["core/game.gd", "core/trade.gd", "core/smith.gd", "core/carpenter.gd", "core/office.gd", "core/talents.gd", "core/family.gd"]:
+		if file in ["core/game.gd", "core/trade.gd", "core/smith.gd", "core/carpenter.gd", "core/office.gd", "core/talents.gd", "core/family.gd", "core/sidelines.gd"]:
 			for hit: RegExMatch in reasons.search_all(sources[file]):
 				keys["REASON_" + hit.get_string(1).to_upper()] = file
 	var data: Dictionary = epoch()
@@ -142,6 +142,8 @@ func test_every_text_exists() -> void:
 		keys["SUITOR_" + id.to_upper()] = "suitors"
 	for trade: String in preload("res://core/family.gd").TRADES:
 		keys["TRADE_" + trade.to_upper()] = "Lehre"
+	for id: String in data["sidelines"]:
+		keys["SIDELINE_" + id.to_upper()] = "sidelines"
 	for breed: Dictionary in data["breeds"].values():
 		for color: String in breed["colors"]:
 			keys[color] = "breeds"

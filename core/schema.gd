@@ -52,6 +52,7 @@ const RULES: Dictionary = {
 	"talents": {"first_level_xp": "int:1:10000", "level_step": "int:0:1000", "talent_max": "int:1:10", "row_points": "ints:0:100", "goods_per_xp": "int:1:100000",
 		"cattle_per_xp": "int:1:100000", "contract_xp": "int:0:1000", "bailiff_xp": "int:0:1000", "minigame_xp": "pair:0:1000", "relearn_price": "int:0:100000"},
 	"family": {"head_age": "pair:16:90", "old_years": "int:1:120", "cough_percent": "int:0:100", "cough_old_percent": "int:0:100", "bed_percent": "int:0:100", "death_percent": "int:0:100", "birth_percent": "int:0:100", "child_food_percent": "int:0:100", "chance_min": "int:0:100", "chance_max": "int:0:100", "brag_found_percent": "int:0:100", "bribe_found_percent": "int:0:100", "lead_discount": "int:0:100", "apprentice_base": "int:0:100", "children_max": "int:0:100", "suitors": "int:0:100", "house_value": "int:0:100", "reputation_value": "int:0:100", "present_value": "int:0:100", "dance_days": "int:0:100", "dance_value": "int:0:100", "brag_value": "int:0:100", "brag_reputation": "int:0:100", "rejected_reputation": "int:0:100", "gift_bonus": "int:0:100", "bribe_value": "int:0:100", "bribe_reputation": "int:0:100", "closed_rounds": "int:0:100", "lead_days": "int:0:100", "lead_sell": "int:0:100", "lead_bailiff": "int:0:100", "lead_favor": "int:0:100", "adult_rounds": "int:1:400", "apprentice_from": "int:1:400", "apprentice_rounds": "int:1:400", "reputation_step": "int:1:100", "present_price": "int:0:100000", "apprentice_price": "int:0:100000", "bribe_price": "int:0:100000"},
+	"sidelines": {"slots": "int:0:20"},
 	"shirt": {"per_plot": "int:0:100", "per_cow": "int:0:100", "steps": "ints:0:10000"},
 }
 
@@ -66,7 +67,7 @@ const LISTS: Dictionary = {
 	"weather": {"id": "id", "season": "int:0:3", "weight": "int:1:1000", "growth": "int:-3:3", "hay_percent": "int:0:300", "feed_percent": "int:10:300"},
 	"characters": {"id": "id", "looks": "bool", "trust_claims": "int:0:100", "margin": "int:-100:90", "trade_cows": "bool", "flip": "bool", "herd": "int:0:30", "max_buys": "int:0:10",
 		"bid_percent": "int:10:100", "ask_percent": "int:1:400", "floor_percent": "int:1:400", "conceal": "bool", "hold_grain": "int:0:100", "rest_fields": "bool",
-		"talents": "list", "cheat": "int:0:100", "cheat_from": "int:0:100", "hands": "int:0:10", "reserve": "int:0:100000", "land": "id", "profit": "int:0:1000", "risk": "int:0:1000", "cow_love": "int:0:100000", "whim": "int:0:100000",
+		"talents": "list", "sidelines": "list", "cheat": "int:0:100", "cheat_from": "int:0:100", "hands": "int:0:10", "reserve": "int:0:100000", "land": "id", "profit": "int:0:1000", "risk": "int:0:1000", "cow_love": "int:0:100000", "whim": "int:0:100000",
 		"wish": {"*": "int:-1000000:1000000"}, "repair_from": "int:1:10", "contracts": "int:0:20", "contract_bet": "bool", "contract_goods": "list", "posts": "int:0:1000",
 		"omens": {"colors": "list", "rounds_mod": "int:0:40", "weather": "list"}},
 	"answers": {"id": "id", "base": "int:0:100", "cut_percent": "int:0:100", "fine_percent": "int:0:1000", "cost": "int:0:10000", "needs_cow": "bool", "distrust": "int:0:100"},
@@ -76,10 +77,12 @@ const LISTS: Dictionary = {
 	"contracts": {"id": "id", "good": "id", "weight": "seasons:0:1000", "qty": "pair:1:10000", "due": "pair:0:40", "max_years": "pair:0:30"},
 	"talents": {"id": "id", "tree": "id", "row": "int:1:4", "col": "int:0:1", "effects": [{"on": "id", "value": "int:-100:100"}]},
 	"suitors": {"id": "id", "tier": "int:0:9", "weight": "int:1:1000", "chance": "int:0:100", "money": "int:0:100000", "cows": "int:0:10", "calves": "int:0:10", "fields": "int:0:10", "days": "int:0:30"},
+	"sidelines": {"id": "id", "price": "int:0:100000", "income": "seasons:0:100000", "grain": "seasons:0:1000", "by_weather": {"*": "int:0:100000"}, "fox_percent": "int:0:100",
+		"bonus_with": "string", "bonus": "int:0:100000", "after_rounds": "int:0:400", "needs_retired": "bool"},
 	"traits": {"id": "id", "kind": "id", "effects": [{"on": "id", "answers": "list", "value": "int:-100:100"}]},
 }
 ## Diese Listen dürfen leer sein.
-const OPTIONAL: Array[String] = ["talents", "traits", "tools", "buildings", "contracts"]
+const OPTIONAL: Array[String] = ["sidelines", "talents", "traits", "tools", "buildings", "contracts"]
 ## Woher ein Einfluss auf eine Chance kommen kann. Skills, Talente und Perks stehen in traits.
 const SOURCES: Array[String] = ["reputation", "distrust", "repeat", "situation"]
 const SITUATIONS: Array[String] = ["harvest_0", "harvest_1", "harvest_2"]
@@ -220,6 +223,7 @@ static func _check_links(raw: Dictionary, errors: Array) -> void:
 			_err(errors, "DATA_ERR_LINK", "rules.food/start.stock", {"id": id})
 	_check_bailiff(raw, errors)
 	_check_talents(raw, errors)
+	_check_sidelines(raw, errors)
 	_check_town(raw, goods, errors)
 	var game: Dictionary = raw["rules"]["game"]
 	if int(game["farms_min"]) > int(game["farms_max"]) or int(game["rounds_min"]) > int(game["rounds"]) or int(game["rounds"]) > int(game["rounds_max"]):
@@ -282,6 +286,22 @@ static func _check_town(raw: Dictionary, goods: Array, errors: Array) -> void:
 				_err(errors, "DATA_ERR_LINK", "characters[%d].contract_goods" % i, {"id": good})
 
 
+static func _check_sidelines(raw: Dictionary, errors: Array) -> void:
+	var ids: Array = raw["sidelines"].map(func(s: Dictionary) -> String: return s["id"])
+	var weather: Array = raw["weather"].map(func(w: Dictionary) -> String: return w["id"])
+	for i: int in (raw["sidelines"] as Array).size():
+		var s: Dictionary = raw["sidelines"][i]
+		if s["bonus_with"] != "" and not ids.has(s["bonus_with"]):
+			_err(errors, "DATA_ERR_LINK", "sidelines[%d].bonus_with" % i, {"id": s["bonus_with"]})
+		for id: String in s["by_weather"]:
+			if not weather.has(id):
+				_err(errors, "DATA_ERR_LINK", "sidelines[%d].by_weather" % i, {"id": id})
+	for i: int in (raw["characters"] as Array).size():
+		for id: String in raw["characters"][i]["sidelines"]:
+			if not ids.has(id):
+				_err(errors, "DATA_ERR_LINK", "characters[%d].sidelines" % i, {"id": id})
+
+
 static func _check_talents(raw: Dictionary, errors: Array) -> void:
 	var taken: Dictionary = {}
 	var ids: Array = raw["talents"].map(func(t: Dictionary) -> String: return t["id"])
@@ -313,7 +333,7 @@ static func assemble(raw: Dictionary) -> Dictionary:
 	var out: Dictionary = {"rules": raw["rules"].duplicate(true), "names": raw["names"].duplicate(true), "weather": raw["weather"].duplicate(true), "weather_by_id": {}}
 	for w: Dictionary in out["weather"]:
 		out["weather_by_id"][w["id"]] = w
-	for part: String in ["goods", "crops", "breeds", "quirks", "traders", "characters", "answers", "suitors", "traits", "tools", "buildings", "conditions", "contracts"]:
+	for part: String in ["goods", "crops", "breeds", "quirks", "traders", "characters", "answers", "suitors", "sidelines", "traits", "tools", "buildings", "conditions", "contracts"]:
 		out[part] = {}
 		for item: Dictionary in raw[part]:
 			out[part][item["id"]] = item.duplicate(true)

@@ -2,7 +2,7 @@ extends RefCounted
 ## Prüft beim Laden, ob ein Spielstand die erwartete Form hat. Schützt vor Abstürzen, nicht vor Schummeln.
 
 ## Felder mit wechselndem Inhalt: Hier zählt nur der Typ.
-const FREE: Array[String] = ["report", "ranking", "rumour", "quirks", "sale", "info", "bids", "blocked", "lies", "bust_rounds", "order", "sales", "offers", "farms", "cows", "fields", "meadows", "traits", "tools", "contracts", "used", "partner", "kids", "suitors"]
+const FREE: Array[String] = ["report", "ranking", "rumour", "quirks", "sale", "info", "bids", "blocked", "lies", "bust_rounds", "order", "sales", "offers", "farms", "cows", "fields", "meadows", "traits", "tools", "contracts", "used", "partner", "kids", "suitors", "sidelines"]
 const OFFER: Array[String] = ["trader", "cow", "spans", "told", "ask", "floor", "seen"]
 const SALE: Array[String] = ["price", "floor", "told", "seen"]
 const Family := preload("res://core/family.gd")
@@ -34,6 +34,11 @@ static func fits(data: Dictionary, fresh: Dictionary, loaded: Dictionary) -> boo
 			return false
 		for own: Variant in farm["traits"]:
 			if typeof(own) != TYPE_DICTIONARY or typeof(own.get("id")) != TYPE_STRING or typeof(own.get("level")) != TYPE_INT:
+				return false
+		if (farm["sidelines"] as Dictionary).size() > int(data["rules"]["sidelines"]["slots"]):
+			return false
+		for id: Variant in farm["sidelines"]:
+			if not data["sidelines"].has(id) or typeof(farm["sidelines"][id]) != TYPE_INT:
 				return false
 		if not _family_fits(data, farm) or not _town_fits(data, farm):
 			return false

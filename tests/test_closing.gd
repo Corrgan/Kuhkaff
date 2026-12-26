@@ -216,7 +216,7 @@ func test_prices_recover_and_stay_in_bounds() -> void:
 ## Die Bedienung erklärt den Abschluss aus den Meldungen. Also muss jede Änderung bei Geld und Vorräten darin stehen.
 func test_report_explains_every_change() -> void:
 	var minus: Array = ["CLOSE_CORVEE_SKIPPED", "CLOSE_FOOD_BOUGHT", "CLOSE_WAGES", "CLOSE_RENT", "CLOSE_RENT_UNPAID", "CLOSE_RENT_LESS", "CLOSE_RENT_CAUGHT", "CLOSE_LAND"]
-	var plus: Array = ["CLOSE_BULL_CALF", "CLOSE_EMERGENCY_SALE", "CLOSE_FORCED_SALE", "CLOSE_NOTICE_BACK"]
+	var plus: Array = ["CLOSE_BULL_CALF", "CLOSE_EMERGENCY_SALE", "CLOSE_FORCED_SALE", "CLOSE_NOTICE_BACK", "CLOSE_SIDELINE"]
 	var closings: int = 0
 	for start: int in [61, 62]:
 		var session: Session = Session.for_game(new_game(start, 4, "rule"))
