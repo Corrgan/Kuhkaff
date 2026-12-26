@@ -33,6 +33,15 @@ Diese Punkte lassen die Regeln offen. Entschieden ist die einfachste Lösung in 
   Verwandtschaft 40 Gr gibt, mehr als manchem ehrlichen Hof nach dem Zins bleibt. Außerdem bleiben die zwei wertvollsten Kühe, wer vorher
   billige gegen teure tauscht, behält die teuren. In 300 Partien sanken die Pleiten dadurch von 98 auf 87 von 1200.
 
+- **Erfahrung aus Ware:** Zählt erst, wenn der Verkauf mehr eingebracht hat, als vorher für dieselbe Ware beim Markt ausgegeben wurde. Sonst gäbe
+  Hin- und Herhandeln Erfahrung.
+- **Erfahrung aus Vieh:** Nur über dem höchsten Preis, der je für diese Kuh bezahlt wurde. Kühe vom Spielstart und geborene zählen mit ihrem Wert als bezahlt.
+- **Meisterstück** kostet keinen eigenen Punkt. **Umlernen** setzt alle Punkte zurück.
+- **Gute Kinderstube:** Der Erbe bekommt je Stufe einen Punkt extra.
+- **Handschlag** wirkt auf das nächste Gegengebot, **Kuhflüsterer** auf jedes Angebot, **Alle Mann** macht die Ernte dieses Sommers ohne Arbeitstage.
+- **Abgesprochene Aufträge** zwischen befreundeten Höfen können weiter etwa 10 Erfahrung je Runde bringen.
+- **Kühe geben weniger:** Vernachlässigte oder hungrige Kühe geben ein Drittel der Milch.
+
 ## Gesetzte Abläufe
 
 - **Winterkorn am Anfang:** Zwei der sechs Felder tragen beim Start schon Roggen, sonst gäbe es im ersten Sommer keinen.
@@ -83,7 +92,6 @@ Diese Punkte lassen die Regeln offen. Entschieden ist die einfachste Lösung in 
 - **Laden und neu wählen:** Dieselbe Antwort geht nach dem Laden wieder gleich aus, sonst wäre die Partie nicht nachspielbar. Jede andere
   Antwort hat ihren eigenen Wurf, aus dem einen lässt sich nichts über die anderen lernen. Vorhersagen lässt sich nichts, wer aber lädt,
   weiß danach, wie diese eine Antwort ausgeht.
-- **Skills, Talente, Perks** gibt es noch nicht. Die Liste je Hof ist da und leer, die Rechnung liest sie schon.
 - **Bester Züchter:** Wert der sechs besten Tiere in Groschen.
 - **Spielstände** aus fremder Hand: Die Form wird geprüft, damit nichts abstürzt. Ob jemand sein Geld im Editor verdoppelt hat, sieht der Kern nicht.
 - **Verfall:** Jedes Gebäude hat seine eigene Uhr, alle 10 bis 14 Runden geht es eine Stufe abwärts. Bei einem Herbststurm trifft es jedes

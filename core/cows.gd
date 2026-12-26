@@ -91,13 +91,15 @@ static func _free_name(data: Dictionary, state: Dictionary, stable: Array) -> St
 	return Rng.pick(state["rng"], names)
 
 
-static func newborn(data: Dictionary, state: Dictionary, mother: Dictionary, stable: Array) -> Dictionary:
+static func newborn(data: Dictionary, state: Dictionary, mother: Dictionary, stable: Array, best_bull: bool = false) -> Dictionary:
 	var r: Array = state["rng"]
 	var calf: Dictionary = generate(data, state, 0, 0, data["rules"]["cow"]["calf_quirk_percent"], stable)
 	var breed: Dictionary = data["breeds"][mother["breed"]]
 	calf["breed"] = mother["breed"]
 	calf["color"] = mother["color"] if Rng.chance(r, 70) else Rng.pick(r, breed["colors"])
 	calf["milk"] = clampi((int(mother["milk"]) * 2 + Rng.between(r, breed["milk"][0], breed["milk"][1])) / 3 + Rng.between(r, -20, 25), breed["milk"][0], breed["milk"][1])
+	if best_bull:
+		calf["milk"] = maxi(int(calf["milk"]), int(mother["milk"]))
 	calf["weight"] = data["rules"]["cow"]["calf_weight"]
 	calf["health"] = Rng.between(r, 70, 95)
 	return own(calf, true)
@@ -111,6 +113,8 @@ static func own(cow: Dictionary, revealed: bool) -> Dictionary:
 	cow["revealed"] = revealed
 	cow["sale"] = {}
 	cow["info"] = {}
+	# Höchster je bezahlter Preis. Nur was darüber liegt, ist beim nächsten Verkauf Gewinn für die XP.
+	cow["cost"] = 0
 	return cow
 
 
@@ -136,9 +140,10 @@ static func hay_need(data: Dictionary, cow: Dictionary, hay_percent: int) -> int
 
 
 ## Ein Blick: Die Spanne enthält immer den wahren Wert, mehrere Blicke engen sie ein.
-static func look(data: Dictionary, state: Dictionary, cow: Dictionary, seen: Dictionary, aspect: String) -> void:
+## sharper = Prozent engere Spanne, finder = Prozentpunkte mehr beim Entdecken von Macken.
+static func look(data: Dictionary, state: Dictionary, cow: Dictionary, seen: Dictionary, aspect: String, sharper: int = 0, finder: int = 0) -> void:
 	var r: Array = state["rng"]
-	var width: int = data["rules"]["look"][aspect]
+	var width: int = maxi(1, int(data["rules"]["look"][aspect]) * (100 - sharper) / 100)
 	var truth: int = cow[aspect]
 	var lo: int = maxi(0, truth - Rng.between(r, 0, width))
 	var hi: int = lo + width
@@ -149,7 +154,7 @@ static func look(data: Dictionary, state: Dictionary, cow: Dictionary, seen: Dic
 		hi = mini(hi, seen[aspect][1])
 	seen[aspect] = [lo, hi]
 	for id: String in cow["quirks"]:
-		if data["quirks"][id]["hint"] == aspect and Rng.chance(r, data["quirks"][id]["find_percent"]):
+		if data["quirks"][id]["hint"] == aspect and Rng.chance(r, int(data["quirks"][id]["find_percent"]) + finder):
 			if not seen.has("quirks"):
 				seen["quirks"] = []
 			if not (seen["quirks"] as Array).has(id):

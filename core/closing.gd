@@ -9,6 +9,7 @@ const Bailiff := preload("res://core/bailiff.gd")
 const Smith := preload("res://core/smith.gd")
 const Carpenter := preload("res://core/carpenter.gd")
 const Office := preload("res://core/office.gd")
+const Talents := preload("res://core/talents.gd")
 
 const SPRING: int = 0
 const SUMMER: int = 1
@@ -116,7 +117,8 @@ static func start_round(data: Dictionary, state: Dictionary) -> void:
 		state["harvest_grade"] = 0 if int(state["growth"]) < 0 else 1 if int(state["growth"]) == 0 else 2
 	for i: int in (state["farms"] as Array).size():
 		var farm: Dictionary = state["farms"][i]
-		farm["days"] = int(farm["people"]) * int(labor["days_per_person"]) + int(farm["hands"]) * int(labor["hand_days"])
+		farm["days"] = int(farm["people"]) * int(labor["days_per_person"]) + int(farm["hands"]) * int(labor["hand_days"]) + Talents.effect(data, farm, "days")
+		Talents.new_round(farm, s)
 		farm["laborers"] = 0
 		farm["work_left"] = Smith.no_work_left()
 		farm["land_bid"] = ""
@@ -204,6 +206,8 @@ static func close_round(data: Dictionary, state: Dictionary) -> void:
 	if s == WINTER:
 		_give_land(data, state)
 	# Erst die Preise mit dem alten Gerücht, dann das neue: Wer es liest, hat noch eine Runde zum Handeln.
+	for farm: Dictionary in state["farms"]:
+		Talents.keep_reputation(data, farm)
 	Market.recover(data, state, (s + 1) % 4)
 	_rumour(data, state)
 	_check_end(data, state)
@@ -237,23 +241,26 @@ static func _harvest(data: Dictionary, state: Dictionary, i: int, farm: Dictiona
 	for field: Dictionary in farm["fields"]:
 		var crop: String = field["crop"]
 		if crop == "":
-			field["soil"] = mini(int(f["soil_max"]), int(field["soil"]) + int(f["rest_gain"]))
+			field["soil"] = mini(int(f["soil_max"]), int(field["soil"]) + int(f["rest_gain"]) + Talents.effect(data, farm, "rest_gain"))
 			field["streak"] = 0
 		else:
 			if field["harvested"]:
 				var c: Dictionary = data["crops"][crop]
-				var factor: int = c["yield_tenths"][int(state["harvest_grade"])]
+				var grade: int = state["harvest_grade"]
+				if Talents.effect(data, farm, "weatherproof") > 0:
+					grade = maxi(1, grade)
+				var factor: int = c["yield_tenths"][grade]
 				var amount: int = int(c["seed"]) * factor * (int(field["soil"]) + int(f["soil_offset"])) / 1000
 				got[c["good"]] = int(got.get(c["good"], 0)) + amount
 			else:
 				rotten += 1
-			field["soil"] = maxi(int(f["soil_min"]), int(field["soil"]) - int(f["crop_loss"]))
+			field["soil"] = maxi(int(f["soil_min"]), int(field["soil"]) - maxi(0, int(f["crop_loss"]) + Talents.effect(data, farm, "crop_loss")))
 			field["streak"] += 1
 		field["crop"] = ""
 		field["harvested"] = false
 		field["manured"] = false
 	for good: String in got:
-		got[good] = int(got[good]) * Carpenter.percent(data, farm, "harvest") / 100
+		got[good] = int(got[good]) * Carpenter.percent(data, farm, "harvest") / 100 * (100 + Talents.effect(data, farm, "harvest_percent")) / 100
 		var tithe: int = int(got[good]) / int(data["rules"]["lord"]["tithe_divisor"])
 		farm["stock"][good] += int(got[good]) - tithe
 		tell(state, i, "CLOSE_HARVEST", {"good": "GOOD_" + good.to_upper(), "n": got[good], "tithe": tithe})
@@ -291,10 +298,10 @@ static func _herd(data: Dictionary, state: Dictionary, i: int, farm: Dictionary,
 			var kg: int = int(cow["milk"]) * Cows.age_milk_percent(data, cow["age"]) / 100 * int(c["milk_season"][s]) / 100
 			kg = kg * (50 + int(cow["health"]) / 2) / 100 * Cows.quirk_percent(data, cow, "milk_percent") / 100
 			milk_kg += kg / 3 if neglected or hungry else kg
-			if not cow["calved"] and int(cow["age"]) / 4 <= int(c["calving_max_years"]) and int(cow["health"]) >= int(c["calving_min_health"]) and Rng.chance(r, c["calving_percent"][s]):
+			if not cow["calved"] and int(cow["age"]) / 4 <= int(c["calving_max_years"]) and int(cow["health"]) >= int(c["calving_min_health"]) and Rng.chance(r, int(c["calving_percent"][s]) + Talents.effect(data, farm, "calf_percent")):
 				cow["calved"] = true
 				if Rng.chance(r, 50):
-					var calf: Dictionary = Cows.newborn(data, state, cow, farm["cows"] + born)
+					var calf: Dictionary = Cows.newborn(data, state, cow, farm["cows"] + born, Talents.effect(data, farm, "bull") > 0)
 					born.append(calf)
 					tell(state, i, "CLOSE_CALF", {"cow": cow["name"], "calf": calf["name"]})
 				else:
@@ -302,7 +309,7 @@ static func _herd(data: Dictionary, state: Dictionary, i: int, farm: Dictionary,
 					tell(state, i, "CLOSE_BULL_CALF", {"cow": cow["name"], "money": c["bull_calf_price"]})
 		else:
 			cow["weight"] += (int(c["adult_weight"]) - int(c["calf_weight"])) / int(c["adult_age"])
-		_health(data, state, cow, hungry, neglected, ill_percent)
+		_health(data, state, cow, hungry, neglected, ill_percent, Talents.effect(data, farm, "care_heal"))
 		if hungry:
 			tell(state, i, "CLOSE_HUNGRY", {"cow": cow["name"]})
 		if not cow["revealed"]:
@@ -323,18 +330,21 @@ static func _herd(data: Dictionary, state: Dictionary, i: int, farm: Dictionary,
 		if s == WINTER:
 			cow["calved"] = false
 		keep.append(cow)
+	# „Heusparer“ rechnet auf den ganzen Stall, je Kuh gerundet ginge er verloren.
+	var saved: int = (fed * -Talents.effect(data, farm, "hay_percent") + 50) / 100
 	if fed > 0:
-		tell(state, i, "CLOSE_FED", {"n": fed})
+		farm["stock"]["hay"] += saved
+		tell(state, i, "CLOSE_FED", {"n": fed - saved})
 	farm["cows"] = keep + born
-	milk_kg = milk_kg * Carpenter.milk_percent(data, farm) / 100
+	milk_kg = milk_kg * Carpenter.milk_percent(data, farm) / 100 * (100 + Talents.effect(data, farm, "milk_percent")) / 100
 	farm["stock"]["milk"] += milk_kg / 10
 	if milk_kg >= 10:
 		tell(state, i, "CLOSE_MILK", {"n": milk_kg / 10})
 
 
-static func _health(data: Dictionary, state: Dictionary, cow: Dictionary, hungry: bool, neglected: bool, ill_percent: int) -> void:
+static func _health(data: Dictionary, state: Dictionary, cow: Dictionary, hungry: bool, neglected: bool, ill_percent: int, heal: int) -> void:
 	var h: Dictionary = data["rules"]["cow"]["health"]
-	var change: int = int(h["cared"])
+	var change: int = int(h["cared"]) + heal
 	if neglected:
 		change = -int(h["neglected"])
 	if hungry:
@@ -409,7 +419,7 @@ static func _lies(data: Dictionary, state: Dictionary, i: int, farm: Dictionary)
 		var victim: Dictionary = state["farms"][lie["farm"]]
 		var args: Dictionary = {"farm": farm["name"], "other": victim["name"], "cow": lie["cow"], "quirk": "QUIRK_" + str(lie["quirk"]).to_upper()}
 		Trade.remember(victim, i, -int(rules["lie_memory"]))
-		if Rng.chance(state["rng"], rules["lie_found_percent"]):
+		if Rng.chance(state["rng"], maxi(0, int(rules["lie_found_percent"]) + Talents.effect(data, farm, "lie_found"))):
 			farm["reputation"] = maxi(0, int(farm["reputation"]) - int(rules["lie_reputation"]))
 			tell(state, -1, "CLOSE_LIE_TOLD", args)
 		else:

@@ -108,6 +108,9 @@ Jeder Zug trägt `farm` und `type`. Fehlende oder zusätzliche Felder führen zu
 | `deliver` | `contract`, `qty`, `cow` | liefern, auch in Teilen. `cow` ist bei Waren 0. Bei einem Kuh-Auftrag ist `qty` 1 und `cow` die Kuh |
 | `post_contract` | `good`, `qty`, `price`, `due_in` | eigenen Zettel aushängen; `price` für alles zusammen wird hinterlegt. `due_in` 0 = noch diese Jahreszeit |
 | `withdraw_contract` | – | eigenen Zettel abnehmen, solange ihn keiner angenommen hat |
+| `learn` | `talent` | immer, wenn ein Punkt frei ist |
+| `relearn` | – | alle Punkte zurück, gegen Geld |
+| `use_master` | `talent`, `cow` | aktives Meisterstück, einmal je Jahr; `cow` 0, wenn keine Kuh gemeint ist |
 | `end_turn` | – | nächster Hof; nach dem letzten kommt der Abschluss |
 
 Auf ein Gegengebot folgt `BID_YES` (gekauft), `BID_NO` (genannter Preis gilt weiter) oder `BID_INSULT` (diese Kuh ist für diesen Hof
@@ -197,6 +200,14 @@ Zähler `contracts_taken`, `contracts_done`, `contracts_near` (davon für andere
 Die Angebote stehen in `tools.json`, `buildings.json`, `conditions.json` und `contracts.json`, Fristen, Aufschlag und Verfall in `rules.json` unter
 `contracts` und `buildings`. In `characters.json` steuern `wish` (Vorlieben in Pfennig), `repair_from`, `contracts`, `contract_bet`, `contract_goods` und
 `posts`, wie Computerspieler damit umgehen. `rule_ai.gd` hat dazu `closed`: Arbeitsschritte, die ausfallen, `TOWN` steht für alle drei Orte.
+
+## Stufen und Talente
+
+`me.talents`: `xp`, `level`, `xp_into`/`xp_next` (Fortschritt zur nächsten Stufe), `points` (frei), `armed` (Handschlag wartet), `free_harvest`,
+`relearn` {`price`, `reason`} und `trees[]` mit `id` (Text `TREE_…`), `points`, `full`, `talents[]` (`id`, `row`, `col`, `level`, `max`, `reason`
+fürs Lernen, `effect`, `value`, `hint` als Satz) und `masters[]` (dazu `active`, bei aktiven `ready` = Grund oder ""). Namen: `TRAIT_…`.
+`farms[].level` sehen alle. `me.seed` = Saatbedarf je Frucht für diesen Hof, `me.hay_percent` = Heubedarf in Prozent, `offers[].floor` nur, wenn
+der Hof ihn mit Talent sieht. Ereignisse: `TALENT_LEARNED`, `TALENTS_RESET`, `MASTER_USED`.
 
 ## Chancen und Fähigkeiten
 

@@ -10,6 +10,7 @@ const Bailiff := preload("res://core/bailiff.gd")
 const Smith := preload("res://core/smith.gd")
 const Carpenter := preload("res://core/carpenter.gd")
 const Office := preload("res://core/office.gd")
+const Talents := preload("res://core/talents.gd")
 
 
 static func build(data: Dictionary, state: Dictionary, farm_id: int) -> Dictionary:
@@ -73,6 +74,11 @@ static func _me(data: Dictionary, state: Dictionary, farm: Dictionary) -> Dictio
 	out["corvee_fee"] = Closing.corvee_fee(data, state)
 	out["tools"] = farm["tools"].duplicate()
 	out["work"] = Smith.work_view(data, farm)
+	out["talents"] = Talents.view(data, farm, Closing.season(state))
+	out["seed"] = {}
+	for id: String in data["crops"]:
+		out["seed"][id] = Talents.seed_need(data, farm, data["crops"][id])
+	out["hay_percent"] = 100 + Talents.effect(data, farm, "hay_percent")
 	out["cows"] = []
 	for cow: Dictionary in farm["cows"]:
 		out["cows"].append(own_cow(data, state, cow))
@@ -104,7 +110,7 @@ static func _public_farms(data: Dictionary, state: Dictionary, farm_id: int) -> 
 		var farm: Dictionary = state["farms"][i]
 		out.append({"name": farm["name"], "alive": farm["alive"], "control": farm["control"], "fields": (farm["fields"] as Array).size(),
 			"meadows": (farm["meadows"] as Array).size(), "cows": (farm["cows"] as Array).size(), "hands": farm["hands"],
-			"reputation": farm["reputation"], "bust": farm["bust"], "shirt": farm["shirt"], "shirt_check": Closing.shirt_check(data, farm),
+			"reputation": farm["reputation"], "level": Talents.level(data, farm["xp"]), "bust": farm["bust"], "shirt": farm["shirt"], "shirt_check": Closing.shirt_check(data, farm),
 			# attitude: was der Hof von mir hält; grudge: was ich von ihm in Erinnerung habe.
 			"herd": Trade.herd(data, farm), "buildings": Carpenter.public(data, farm),
 			"attitude": Trade.feeling(farm["memory"][farm_id]), "grudge": Trade.feeling(state["farms"][farm_id]["memory"][i])})

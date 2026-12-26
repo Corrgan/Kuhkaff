@@ -29,10 +29,12 @@ static func work(data: Dictionary, tools: Array, name: String) -> Dictionary:
 
 ## Tage für das nächste Feld oder die nächste Wiese. 0, wenn der letzte Arbeitsgang dafür noch reicht.
 static func days(data: Dictionary, farm: Dictionary, name: String) -> int:
-	return 0 if int(farm["work_left"][name]) > 0 else int(work(data, farm["tools"], name)["days"])
+	return 0 if int(farm["work_left"][name]) > 0 or (name == "harvest" and farm["free_harvest"]) else int(work(data, farm["tools"], name)["days"])
 
 
 static func spend(data: Dictionary, farm: Dictionary, name: String) -> void:
+	if name == "harvest" and farm["free_harvest"]:
+		return
 	if int(farm["work_left"][name]) > 0:
 		farm["work_left"][name] -= 1
 		return

@@ -8,6 +8,7 @@ extends RefCounted
 
 const Chance := preload("res://core/chance.gd")
 const Smith := preload("res://core/smith.gd")
+const Talents := preload("res://core/talents.gd")
 
 ## Was ein Ausbau bewirken kann. Bei reputation zählen Punkte, sonst Prozent des Üblichen.
 const BUILDING_EFFECTS: Array[String] = ["milk", "ill", "harvest", "spoil", "reputation"]
@@ -48,6 +49,8 @@ const RULES: Dictionary = {
 	"bankruptcy": {"family_money": "int:0:100000", "reputation": "int:0:100", "emergency_sale_percent": "int:1:100", "seizure_percent": "int:1:100"},
 	"rumour": {"shock_percent": "int:0:90", "true_percent": "int:0:100"},
 	"score": {"stock_percent": "int:0:100", "plot_value": "int:0:100000", "reputation_value": "int:0:10000", "breeder_cows": "int:1:100"},
+	"talents": {"first_level_xp": "int:1:10000", "level_step": "int:0:1000", "talent_max": "int:1:10", "row_points": "ints:0:100", "goods_per_xp": "int:1:100000",
+		"cattle_per_xp": "int:1:100000", "contract_xp": "int:0:1000", "bailiff_xp": "int:0:1000", "minigame_xp": "pair:0:1000", "relearn_price": "int:0:100000"},
 	"shirt": {"per_plot": "int:0:100", "per_cow": "int:0:100", "steps": "ints:0:10000"},
 }
 
@@ -62,7 +65,7 @@ const LISTS: Dictionary = {
 	"weather": {"id": "id", "season": "int:0:3", "weight": "int:1:1000", "growth": "int:-3:3", "hay_percent": "int:0:300", "feed_percent": "int:10:300"},
 	"characters": {"id": "id", "looks": "bool", "trust_claims": "int:0:100", "margin": "int:-100:90", "trade_cows": "bool", "flip": "bool", "herd": "int:0:30", "max_buys": "int:0:10",
 		"bid_percent": "int:10:100", "ask_percent": "int:1:400", "floor_percent": "int:1:400", "conceal": "bool", "hold_grain": "int:0:100", "rest_fields": "bool",
-		"cheat": "int:0:100", "cheat_from": "int:0:100", "hands": "int:0:10", "reserve": "int:0:100000", "land": "id", "profit": "int:0:1000", "risk": "int:0:1000", "cow_love": "int:0:100000", "whim": "int:0:100000",
+		"talents": "list", "cheat": "int:0:100", "cheat_from": "int:0:100", "hands": "int:0:10", "reserve": "int:0:100000", "land": "id", "profit": "int:0:1000", "risk": "int:0:1000", "cow_love": "int:0:100000", "whim": "int:0:100000",
 		"wish": {"*": "int:-1000000:1000000"}, "repair_from": "int:1:10", "contracts": "int:0:20", "contract_bet": "bool", "contract_goods": "list", "posts": "int:0:1000",
 		"omens": {"colors": "list", "rounds_mod": "int:0:40", "weather": "list"}},
 	"answers": {"id": "id", "base": "int:0:100", "cut_percent": "int:0:100", "fine_percent": "int:0:1000", "cost": "int:0:10000", "needs_cow": "bool", "distrust": "int:0:100"},
@@ -70,10 +73,11 @@ const LISTS: Dictionary = {
 	"buildings": {"id": "id", "goods": "list", "levels": [{"price": "int:0:100000", "days": "int:0:90", "effects": [{"on": "id", "value": "int:0:1000"}]}]},
 	"conditions": {"id": "id", "days": "int:0:90", "price": "int:0:100000", "milk_percent": "int:0:100", "spoil_permille": "int:0:1000", "reputation": "int:-100:0"},
 	"contracts": {"id": "id", "good": "id", "weight": "seasons:0:1000", "qty": "pair:1:10000", "due": "pair:0:40", "max_years": "pair:0:30"},
+	"talents": {"id": "id", "tree": "id", "row": "int:1:4", "col": "int:0:1", "effects": [{"on": "id", "value": "int:-100:100"}]},
 	"traits": {"id": "id", "kind": "id", "effects": [{"on": "id", "answers": "list", "value": "int:-100:100"}]},
 }
 ## Diese Listen dürfen leer sein.
-const OPTIONAL: Array[String] = ["traits", "tools", "buildings", "contracts"]
+const OPTIONAL: Array[String] = ["talents", "traits", "tools", "buildings", "contracts"]
 ## Woher ein Einfluss auf eine Chance kommen kann. Skills, Talente und Perks stehen in traits.
 const SOURCES: Array[String] = ["reputation", "distrust", "repeat", "situation"]
 const SITUATIONS: Array[String] = ["harvest_0", "harvest_1", "harvest_2"]
@@ -213,6 +217,7 @@ static func _check_links(raw: Dictionary, errors: Array) -> void:
 		if not goods.has(id) or id == "cattle":
 			_err(errors, "DATA_ERR_LINK", "rules.food/start.stock", {"id": id})
 	_check_bailiff(raw, errors)
+	_check_talents(raw, errors)
 	_check_town(raw, goods, errors)
 	var game: Dictionary = raw["rules"]["game"]
 	if int(game["farms_min"]) > int(game["farms_max"]) or int(game["rounds_min"]) > int(game["rounds"]) or int(game["rounds"]) > int(game["rounds_max"]):
@@ -275,6 +280,26 @@ static func _check_town(raw: Dictionary, goods: Array, errors: Array) -> void:
 				_err(errors, "DATA_ERR_LINK", "characters[%d].contract_goods" % i, {"id": good})
 
 
+static func _check_talents(raw: Dictionary, errors: Array) -> void:
+	var taken: Dictionary = {}
+	var ids: Array = raw["talents"].map(func(t: Dictionary) -> String: return t["id"])
+	for i: int in (raw["talents"] as Array).size():
+		var t: Dictionary = raw["talents"][i]
+		var place: String = "%s/%d/%d" % [t["tree"], t["row"], t["col"]]
+		if not Talents.TREES.has(t["tree"]) or taken.has(place) or (t["effects"] as Array).is_empty():
+			_err(errors, "DATA_ERR_LINK", "talents[%d]" % i, {"id": place})
+		taken[place] = true
+		for e: Dictionary in t["effects"]:
+			if not Talents.ON.has(e["on"]):
+				_err(errors, "DATA_ERR_LINK", "talents[%d].effects" % i, {"id": e["on"]})
+	if (raw["rules"]["talents"]["row_points"] as Array).size() != Talents.MASTER_ROW - 1:
+		_err(errors, "DATA_ERR_COUNT", "rules.talents.row_points", {"n": Talents.MASTER_ROW - 1})
+	for i: int in (raw["characters"] as Array).size():
+		for id: String in raw["characters"][i]["talents"]:
+			if not ids.has(id):
+				_err(errors, "DATA_ERR_LINK", "characters[%d].talents" % i, {"id": id})
+
+
 static func _check_answers(named: Array, known: Array, path: String, errors: Array) -> void:
 	for id: String in named:
 		if not known.has(id):
@@ -290,6 +315,12 @@ static func assemble(raw: Dictionary) -> Dictionary:
 		out[part] = {}
 		for item: Dictionary in raw[part]:
 			out[part][item["id"]] = item.duplicate(true)
+	out["talents"] = {}
+	for t: Dictionary in raw["talents"]:
+		out["talents"][t["id"]] = t.duplicate(true)
+		# Die Wirkung liest der Kern wie jede andere Fähigkeit, die Meisterstücke heißen Vorteil.
+		out["traits"][t["id"]] = {"id": t["id"], "kind": "perk" if int(t["row"]) == Talents.MASTER_ROW else "talent",
+			"effects": (t["effects"] as Array).map(func(e: Dictionary) -> Dictionary: return {"on": e["on"], "answers": [], "value": e["value"]})}
 	out["goods_list"] = out["goods"].keys()
 	out["trader_list"] = out["traders"].keys()
 	out["character_list"] = out["characters"].keys()

@@ -276,6 +276,198 @@ msgstr "Schluss für diese Generation. Vorn liegt: {farm}."
 msgid "GAME_OVER_NOBODY"
 msgstr "Schluss. Der Lehnsherr hat jetzt alle Höfe."
 
+msgid "TRAIT_CROP_ROTATION"
+msgstr "Fruchtfolge"
+
+msgid "TRAIT_CROP_ROTATION_HINT"
+msgstr "Brache bringt {n} Boden mehr zurück."
+
+msgid "TRAIT_SPARING_HAND"
+msgstr "Sparsame Hand"
+
+msgid "TRAIT_SPARING_HAND_HINT"
+msgstr "{n} Scheffel weniger Saatgut je Feld."
+
+msgid "TRAIT_FULL_SHEAVES"
+msgstr "Volle Garben"
+
+msgid "TRAIT_FULL_SHEAVES_HINT"
+msgstr "Ernte {n} % größer."
+
+msgid "TRAIT_DUNG_EXPERT"
+msgstr "Mistkenner"
+
+msgid "TRAIT_DUNG_EXPERT_HINT"
+msgstr "Mist bringt {n} Boden mehr."
+
+msgid "TRAIT_DEEP_FURROWS"
+msgstr "Tiefe Furchen"
+
+msgid "TRAIT_DEEP_FURROWS_HINT"
+msgstr "Der Boden verliert {n} weniger je Ernte."
+
+msgid "TRAIT_EARLY_RISER"
+msgstr "Frühaufsteher"
+
+msgid "TRAIT_EARLY_RISER_HINT"
+msgstr "{n} Arbeitstag mehr je Runde."
+
+msgid "TRAIT_ALL_HANDS"
+msgstr "Alle Mann aufs Feld"
+
+msgid "TRAIT_ALL_HANDS_HINT"
+msgstr "Einmal im Jahr eine Ernte ohne Arbeitstage."
+
+msgid "TRAIT_WEATHERPROOF"
+msgstr "Wetterfest"
+
+msgid "TRAIT_WEATHERPROOF_HINT"
+msgstr "Ein schlechtes Jahr zählt wie ein mittleres."
+
+msgid "TRAIT_COW_EYE"
+msgstr "Kuhblick"
+
+msgid "TRAIT_COW_EYE_HINT"
+msgstr "Spannen beim Ansehen {n} % enger."
+
+msgid "TRAIT_CALM_HAND"
+msgstr "Ruhige Hand"
+
+msgid "TRAIT_CALM_HAND_HINT"
+msgstr "Versorgen heilt {n} mehr."
+
+msgid "TRAIT_FULL_PAILS"
+msgstr "Volle Eimer"
+
+msgid "TRAIT_FULL_PAILS_HINT"
+msgstr "{n} % mehr Milch."
+
+msgid "TRAIT_QUIRK_NOSE"
+msgstr "Mackenriecher"
+
+msgid "TRAIT_QUIRK_NOSE_HINT"
+msgstr "Macken {n} Punkte öfter erkannt."
+
+msgid "TRAIT_CALF_LUCK"
+msgstr "Kälberglück"
+
+msgid "TRAIT_CALF_LUCK_HINT"
+msgstr "Chance auf ein Kalb {n} Punkte höher."
+
+msgid "TRAIT_HAY_SAVER"
+msgstr "Heusparer"
+
+msgid "TRAIT_HAY_SAVER_HINT"
+msgstr "{n} % weniger Heu."
+
+msgid "TRAIT_COW_WHISPERER"
+msgstr "Kuhflüsterer"
+
+msgid "TRAIT_COW_WHISPERER_HINT"
+msgstr "Einmal im Jahr eine Kuh auf dem Markt ganz durchschauen."
+
+msgid "TRAIT_BREEDING_BULL"
+msgstr "Zuchtbulle"
+
+msgid "TRAIT_BREEDING_BULL_HINT"
+msgstr "Kälber erben die bessere Milch."
+
+msgid "TRAIT_HAGGLING"
+msgstr "Feilschen"
+
+msgid "TRAIT_HAGGLING_HINT"
+msgstr "Händler geben {n} % nach."
+
+msgid "TRAIT_GOOD_NAME"
+msgstr "Guter Ruf"
+
+msgid "TRAIT_GOOD_NAME_HINT"
+msgstr "{n} Ansehen mehr für jeden Auftrag."
+
+msgid "TRAIT_STONE_FACE"
+msgstr "Steinernes Gesicht"
+
+msgid "TRAIT_STONE_FACE_HINT"
+msgstr "Beim Vogt {n} Punkte bessere Chancen."
+
+msgid "TRAIT_CHARMER"
+msgstr "Charmeur"
+
+msgid "TRAIT_CHARMER_HINT"
+msgstr "Partnersuche und Lehre {n} Punkte besser."
+
+msgid "TRAIT_FARMER_CUNNING"
+msgstr "Bauernschläue"
+
+msgid "TRAIT_FARMER_CUNNING_HINT"
+msgstr "Verschwiegenes fliegt {n} Punkte seltener auf."
+
+msgid "TRAIT_GOOD_NURSERY"
+msgstr "Gute Kinderstube"
+
+msgid "TRAIT_GOOD_NURSERY_HINT"
+msgstr "Der Erbe bekommt {n} Punkt geschenkt."
+
+msgid "TRAIT_HANDSHAKE"
+msgstr "Handschlag"
+
+msgid "TRAIT_HANDSHAKE_HINT"
+msgstr "Einmal im Jahr wird ein Gebot sicher angenommen, wenn es nicht unverschämt ist."
+
+msgid "TRAIT_VILLAGE_GREATNESS"
+msgstr "Dorfgröße"
+
+msgid "TRAIT_VILLAGE_GREATNESS_HINT"
+msgstr "Das Ansehen fällt nie unter {n}."
+
+msgid "TREE_FIELD"
+msgstr "Feld"
+
+msgid "TREE_COW"
+msgstr "Kuh"
+
+msgid "TREE_TALK"
+msgstr "Schnack"
+
+msgid "TALENT_LEARNED"
+msgstr "{name}, jetzt {n}."
+
+msgid "TALENTS_RESET"
+msgstr "Alles verlernt, für {money}. Der Wirt nickt."
+
+msgid "MASTER_USED"
+msgstr "{name}."
+
+msgid "REASON_NO_SUCH_TALENT"
+msgstr "Das Talent gibt es nicht."
+
+msgid "REASON_NO_POINTS"
+msgstr "Kein Punkt frei."
+
+msgid "REASON_TALENT_FULL"
+msgstr "Mehr geht da nicht."
+
+msgid "REASON_ROW_LOCKED"
+msgstr "Erst mehr Punkte in diesem Baum."
+
+msgid "REASON_NEEDS_ABOVE"
+msgstr "Erst das Talent darüber."
+
+msgid "REASON_TREE_NOT_FULL"
+msgstr "Erst den Baum voll machen."
+
+msgid "REASON_MASTER_CHOSEN"
+msgstr "Ein Meisterstück je Baum, und das ist vergeben."
+
+msgid "REASON_NOTHING_LEARNED"
+msgstr "Es gibt nichts zu verlernen."
+
+msgid "REASON_NOT_LEARNED"
+msgstr "Das kannst du noch nicht."
+
+msgid "REASON_USED_THIS_YEAR"
+msgstr "Dieses Jahr schon benutzt."
+
 msgid "GOOD_SOLD"
 msgstr "Verkauft: {n} {unit} {good} für {money}."
 

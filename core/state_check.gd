@@ -2,7 +2,7 @@ extends RefCounted
 ## Prüft beim Laden, ob ein Spielstand die erwartete Form hat. Schützt vor Abstürzen, nicht vor Schummeln.
 
 ## Felder mit wechselndem Inhalt: Hier zählt nur der Typ.
-const FREE: Array[String] = ["report", "ranking", "rumour", "quirks", "sale", "info", "bids", "blocked", "lies", "bust_rounds", "order", "sales", "offers", "farms", "cows", "fields", "meadows", "traits", "tools", "contracts"]
+const FREE: Array[String] = ["report", "ranking", "rumour", "quirks", "sale", "info", "bids", "blocked", "lies", "bust_rounds", "order", "sales", "offers", "farms", "cows", "fields", "meadows", "traits", "tools", "contracts", "used"]
 const OFFER: Array[String] = ["trader", "cow", "spans", "told", "ask", "floor", "seen"]
 const SALE: Array[String] = ["price", "floor", "told", "seen"]
 const PHASES: Array[String] = ["play", "over"]
@@ -22,6 +22,10 @@ static func fits(data: Dictionary, fresh: Dictionary, loaded: Dictionary) -> boo
 			return false
 		# Zwischen zwei Zügen ist nie ein Konto im Minus: Züge prüfen das Geld, die Pleite räumt beim Abschluss auf.
 		if farm["money"] < 0 or farm["manure"] < 0 or (farm["stock"] as Dictionary).values().any(func(n: int) -> bool: return n < 0):
+			return false
+		if farm["xp"] < 0 or farm["xp_rest"] < 0 or farm["bonus_points"] < 0 or farm["relearned"] < 0 or farm["owed"].values().any(func(n: int) -> bool: return n < 0):
+			return false
+		if not (farm["used"] as Array).all(func(id: Variant) -> bool: return typeof(id) == TYPE_STRING):
 			return false
 		for own: Variant in farm["traits"]:
 			if typeof(own) != TYPE_DICTIONARY or typeof(own.get("id")) != TYPE_STRING or typeof(own.get("level")) != TYPE_INT:

@@ -10,6 +10,7 @@ extends RefCounted
 const Rng := preload("res://core/rng.gd")
 const Cows := preload("res://core/cows.gd")
 const Market := preload("res://core/market.gd")
+const Talents := preload("res://core/talents.gd")
 
 const COW: String = "cattle"
 
@@ -214,7 +215,8 @@ static func _deliver(data: Dictionary, state: Dictionary, farm_id: int, c: Dicti
 		return [{"key": "CONTRACT_PART", "args": args}]
 	farm["money"] += int(c["price"])
 	if c["counts"]:
-		farm["reputation"] = mini(100, int(farm["reputation"]) + int(_rules(data)["reputation_done"]))
+		farm["reputation"] = mini(100, int(farm["reputation"]) + int(_rules(data)["reputation_done"]) + Talents.effect(data, farm, "contract_reputation"))
+		Talents.contract_done(data, farm)
 	farm["stats"]["contracts_done"] += 1
 	if owner >= 0:
 		farm["stats"]["contracts_near"] += 1

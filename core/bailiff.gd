@@ -5,6 +5,7 @@ extends RefCounted
 
 const Rng := preload("res://core/rng.gd")
 const Chance := preload("res://core/chance.gd")
+const Talents := preload("res://core/talents.gd")
 
 const AUTUMN: int = 2
 const HONEST: String = "honest"
@@ -71,6 +72,8 @@ static func execute(data: Dictionary, state: Dictionary, move: Dictionary) -> Ar
 	if farm["caught"]:
 		farm["stats"]["caught"] += 1
 		farm["distrust"] = mini(100, int(farm["distrust"]) + int(a["distrust"]))
+	else:
+		Talents.bailiff_fooled(data, farm)
 	return [{"key": "BAILIFF_CAUGHT" if farm["caught"] else "BAILIFF_FOOLED", "args": {"money": bill(data, farm, id, farm["caught"])["total"], "answer": "ANSWER_" + id.to_upper()}}]
 
 
