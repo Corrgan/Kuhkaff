@@ -15,10 +15,11 @@ static func places(ui: Object, v: Dictionary) -> Array:
 	var none: Callable = func(buying: bool) -> String:
 		var why: Array = stock.keys().map(func(id: String) -> String: return why_not(ui, v, id, buying))
 		return "" if why.has("") else why[0]
-	return [{"id": "goods", "name": Texts.say("UI_PLACE_GOODS"), "look": "goods_sell", "wares": [["ui_roggen", stock["rye"]]],
-		"line": Texts.say("UI_LINE_GOODS", {"rye": stock["rye"], "oats": stock["oats"]}), "options": [
+	var milk: Dictionary = load("res://ui/pages/cows.gd").milk_option(int(stock["milk"]))
+	return [{"id": "goods", "name": Texts.say("UI_PLACE_GOODS"), "look": "goods_sell", "wares": [["ui_roggen", stock["rye"]], ["ui_milch", stock["milk"]]],
+		"line": Texts.say("UI_LINE_GOODS", {"rye": stock["rye"], "oats": stock["oats"], "milk": stock["milk"]}), "options": [
 			Places.option("sell", "ui_zins", Texts.say("UI_SELL"), {"list": "goods_sell"}, {"reason": none.call(false), "hint": hint}),
-			Places.option("buy", "ui_sack", Texts.say("UI_BUY"), {"list": "goods_buy"}, {"reason": none.call(true), "hint": hint})]}]
+			Places.option("buy", "ui_sack", Texts.say("UI_BUY"), {"list": "goods_buy"}, {"reason": none.call(true), "hint": hint}), milk]}]
 
 
 static func why_not(ui: Object, v: Dictionary, id: String, buying: bool) -> String:
@@ -49,6 +50,7 @@ static func tiles(ui: Object, v: Dictionary, list: String) -> Dictionary:
 		# Milch wird sauer, da ist alles der übliche Fall.
 		tile["act"]["count"] = {"least": 1, "most": maxi(most, 1), "start": maxi(most, 1) if id == "milk" and not buying else 1, "unit": Words.unit(id),
 			"move": func(n: int) -> Dictionary: return {"type": "buy_good" if buying else "sell_good", "good": id, "qty": n},
+			"cost": func(n: int) -> int: return int(Words.quote(ui.data, v, id, n, buying)["total"]) if buying else 0,
 			"preview": func(n: int) -> Array:
 				var q: Dictionary = Words.quote(ui.data, v, id, n, buying)
 				return [Texts.money(q["total"], "SHORT"), Texts.say("UI_LEVEL_AFTER", {"to": int(q["level"]) / 100})]}

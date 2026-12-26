@@ -39,6 +39,9 @@ OUT = os.path.join(ROOT, "assets/art", SUB)
 SIZE = (640, 360)
 OFF = (80, 45)
 SEASONS = ["fruehling", "sommer", "herbst", "winter"]
+# Rundherum um den Ort geht die Landschaft weiter, damit auch ein großes Fenster beim Rauszoomen nie ins Leere schaut.
+PAD = (320, 180)
+WIDE = (SIZE[0] + 2 * PAD[0], SIZE[1] + 2 * PAD[1])
 # Name der Kuh im Spiel: nur dort, wo sie auf dem Platz steht. Gezeichnet werden die, die wirklich zu haben sind.
 HERD = "kuh-platz"
 
@@ -115,12 +118,19 @@ spots = []
 _boden, _pflaster, _spiel, _stempel = A.boden, A.pflaster, A.Ansicht.spiel, S.stempel
 
 
+# Womit der Ort zuletzt Boden bekommen hat: daraus wächst der Rand.
+last = []
+
+
 def boden(karte, ox, oy, spiegel=False, b=None, h=None):
     if b is not None:  # ein Fleck zum Aufstempeln
         return _boden(karte, ox, oy, spiegel, b, h)
+    last[:] = [karte, ox - OFF[0], oy - OFF[1], spiegel]
     g = _boden(karte, ox - OFF[0], oy - OFF[1], spiegel, *SIZE)
     # Am Rand der Vorlagenkarte fehlt ein Streifen: dort wird die Wiese gespiegelt fortgesetzt.
-    return np.pad(g, ((0, SIZE[1] - g.shape[0]), (0, SIZE[0] - g.shape[1])), mode="symmetric")
+    g = np.pad(g, ((0, SIZE[1] - g.shape[0]), (0, SIZE[0] - g.shape[1])), mode="symmetric")
+    last.append(g.copy())
+    return g
 
 
 def spiel(self, name, x, y, nr=0, tausche=None, gruppe=""):
@@ -147,6 +157,64 @@ A.kuh = lambda *a: HERD
 A.Ansicht.spiel = spiel
 A.Ansicht.male = lambda self, wahl=None: self
 S.stempel = lambda ziel, karte, kasten, farben, x, y, saum=1: _stempel(ziel, karte, kasten, farben, x + OFF[0], y + OFF[1], saum)
+
+
+def cobbles(w, h, dx, dy):
+    """Das Pflaster des Entwurfs (A.pflaster), nur um (dx, dy) verschoben, damit die Fugen am Rand der Mitte weiterlaufen."""
+    a = np.full((h, w), IDX["l"], np.int16)
+    for y in range(h):
+        for x in range(w):
+            u, v = x - dx + 2 * (y - dy), 2 * (y - dy) - (x - dx) + 2000
+            r = v // 10
+            k = (u + (r % 2) * 8) // 16
+            f, grain = A.D.streu(k // 3, r // 3, 11), A.D.streu(k, r, 5)
+            if f < .62 and (v % 10 < 2 or (u + (r % 2) * 8) % 16 < 2):
+                a[y, x] = IDX["k"]
+            elif f < .62 and grain > .86:
+                a[y, x] = IDX["k" if (x + y) % 2 and v % 10 > 7 else "h" if v % 10 == 5 and grain > .93 else "l"]
+    return a
+
+
+def around(name, ground):
+    """Der Boden eines Orts mit Rand: Wiese und Wege aus derselben Karte, in der Stadt Pflaster mit Häusern."""
+    karte = Z.KARTE
+    if last:
+        k, ox, oy, mirrored, base = last
+        whole = _boden(k, 0, 0, False, 4000, 4000)
+        # Reicht die Karte nicht für die ganze Breite, ist die Mitte schmaler geschnitten: dann spiegelt sich um diese Breite.
+        wide = min(SIZE[0], whole.shape[1] - ox)
+        room = 1400
+        whole = np.pad(whole, ((room, room), (room, room)), mode="symmetric")
+        y0 = room + oy - PAD[1]
+        if mirrored:
+            x1 = room + ox + wide + PAD[0]
+            big = whole[y0:y0 + WIDE[1], x1 - WIDE[0]:x1][:, ::-1].copy()
+        else:
+            x0 = room + ox - PAD[0]
+            big = whole[y0:y0 + WIDE[1], x0:x0 + WIDE[0]].copy()
+    else:
+        big = cobbles(WIDE[0], WIDE[1], PAD[0], PAD[1])
+    view = A.Ansicht(big, karte)
+    inner = (PAD[0] - 30, PAD[1] - 10, PAD[0] + SIZE[0] + 30, PAD[1] + SIZE[1] + 70)
+    for row in range(8):
+        for col in range(10):
+            x = 40 + col * 134 + int(O.wuerfel(row, col, 1) * 70)
+            y = 60 + row * 96 + int(O.wuerfel(row, col, 2) * 40)
+            if inner[0] < x < inner[2] and inner[1] < y < inner[3]:
+                continue
+            roll = O.wuerfel(row, col, 3)
+            if name == "city":
+                if roll < .7:
+                    view.haus((A.backsteinhaus if (row + col) % 2 else A.fachwerkhaus)(), x - OFF[0], y - OFF[1])
+                else:
+                    view.spiel(("faesser", "karren", "marktstand", "koerbe")[int(roll * 40) % 4], x - OFF[0], y - OFF[1])
+            elif roll < .75:
+                view.spiel(("eiche1", "eiche2", "tanne1", "tanne2", "busch1", "busch2", "weide1", "apfel1")[int(roll * 97) % 8], x - OFF[0], y - OFF[1])
+    big = scene(view, {})[0]
+    middle = big[PAD[1]:PAD[1] + SIZE[1], PAD[0]:PAD[0] + SIZE[0]]
+    # Auf der Wiese nur, was der Ort selbst hingelegt hat. So läuft die Landschaft ohne Naht durch.
+    middle[...] = np.where(ground != base, ground, middle) if last else ground
+    return big
 
 
 def overlaps(a, b):
@@ -191,7 +259,9 @@ def place(name, make, chosen, seasons, extra):
     for season in seasons:
         Z.KARTE.jz = season
         del spots[:]
-        looks.append(scene(make(Z.KARTE), chosen))
+        del last[:]
+        ground, layers = scene(make(Z.KARTE), chosen)
+        looks.append((around(name, ground), layers))
     many = len(looks) > 1
 
     def named(base, imgs, anchors):
@@ -223,7 +293,7 @@ def place(name, make, chosen, seasons, extra):
             imgs.append(rgba(a))
             anchors.append(foot)
             if at is None:
-                at = [x + foot[0], base]
+                at = [x + foot[0] + PAD[0], base + PAD[1]]
         role = looks[0][1][i][4]
         base_name = "ort_%s_%s" % (name, role if role else "vorn%d" % i)
         named(base_name, imgs, anchors)
@@ -233,8 +303,8 @@ def place(name, make, chosen, seasons, extra):
         things.append(thing)
     with open(os.path.join(ROOT, "assets/map.json"), encoding="utf-8") as f:
         home = json.load(f)
-    plan = {"size": list(SIZE), "ground": "ort_%s_boden" % name, "zoom": home["zoom"], "start_zoom": home["start_zoom"],
-            "home": [SIZE[0] // 2, SIZE[1] // 2], "seen": [480, 270], "background": home["background"], "weather": home["weather"],
+    plan = {"size": list(WIDE), "ground": "ort_%s_boden" % name, "zoom": home["zoom"], "start_zoom": home["start_zoom"],
+            "home": [WIDE[0] // 2, WIDE[1] // 2], "seen": [480, 270], "background": home["background"], "weather": home["weather"],
             "things": things}
     plan.update(extra())
     with open(os.path.join(ROOT, "assets/map_%s.json" % name), "w", encoding="utf-8") as f:
@@ -380,7 +450,7 @@ def talents():
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    herd = lambda: {"herd": list(spots), "herd_poses": ["steht-rechtsunten", "steht-rechtsunten", "steht-linksunten", "steht-linksunten"][:len(spots)]}
+    herd = lambda: {"herd": [[x + PAD[0], y + PAD[1]] for x, y in spots], "herd_poses": ["steht-rechtsunten", "steht-rechtsunten", "steht-linksunten", "steht-linksunten"][:len(spots)]}
     place("city", city, {"viehmarkt": "market", "kontor": "office", "tavern": "tavern"}, [1], herd)
     place("manor", lambda k: A.gutshof(k, None), {"gut": "lord"}, [0, 1, 2, 3], dict)
     place("carpenter", lambda k: A.zimmerplatz(k, None), {"werkstatt": "workshop"}, [0, 1, 2, 3], dict)

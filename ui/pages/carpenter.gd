@@ -73,7 +73,7 @@ static func _build(ui: Object, b: Dictionary, name: String) -> Dictionary:
 	if not next.is_empty():
 		var move: Dictionary = {"type": "build", "building": b["id"]}
 		t["reason"] = ui.reason_for(move)
-		t["act"] = Places.option("build", "", Texts.say("UI_BUILD"), {"moves": [move]}, {"days": next["days"]})
+		t["act"] = Places.option("build", "", Texts.say("UI_BUILD"), {"moves": [move]}, {"days": next["days"], "cost": next["price"]})
 	return t
 
 
@@ -84,5 +84,5 @@ static func _repair(ui: Object, b: Dictionary, name: String) -> Dictionary:
 	if not repair.is_empty():
 		var move: Dictionary = {"type": "repair", "buildings": [b["id"]]}
 		t["reason"] = ui.reason_for(move)
-		t["act"] = Places.option("repair", "", Texts.say("UI_PATCH"), {"moves": [move]}, {"days": repair["days"]})
+		t["act"] = Places.option("repair", "", Texts.say("UI_PATCH"), {"moves": [move]}, {"days": repair["days"], "cost": repair["price"]})
 	return t

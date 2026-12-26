@@ -1,7 +1,7 @@
 {
  "size": [
-  640,
-  360
+  1280,
+  720
  ],
  "ground": "ort_smithy_boden",
  "zoom": [
@@ -13,8 +13,8 @@
  ],
  "start_zoom": 4,
  "home": [
-  320,
-  180
+  640,
+  360
  ],
  "seen": [
   480,
@@ -33,44 +33,44 @@
   {
    "art": "ort_smithy_smith",
    "at": [
-    497,
-    206
+    817,
+    386
    ],
    "role": "smith"
   },
   {
    "art": "ort_smithy_vorn1",
    "at": [
-    440,
-    217
+    760,
+    397
    ]
   },
   {
    "art": "ort_smithy_vorn2",
    "at": [
-    410,
-    229
+    730,
+    409
    ]
   },
   {
    "art": "ort_smithy_vorn3",
    "at": [
-    391,
-    241
+    711,
+    421
    ]
   },
   {
    "art": "ort_smithy_vorn4",
    "at": [
-    543,
-    271
+    863,
+    451
    ]
   },
   {
    "art": "ort_smithy_vorn5",
    "at": [
-    500,
-    285
+    820,
+    465
    ]
   }
  ]

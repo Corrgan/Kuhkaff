@@ -309,8 +309,24 @@ func _middle() -> Vector2:
 	return size / 2
 
 
+## Der kleinste Zoom, bei dem die Karte das Fenster noch ganz füllt. Weiter weg wäre rundherum nichts.
+func min_zoom() -> int:
+	var screen: Vector2 = get_window().size
+	var whole: Vector2 = Art.vec(plan["size"])
+	for z: float in plan["zoom"]:
+		if whole.x * z >= screen.x and whole.y * z >= screen.y:
+			return int(z)
+	return int(plan["zoom"][-1])
+
+
+## Die Stufen, die in diesem Fenster gehen.
+func levels_now() -> Array:
+	var least: int = min_zoom()
+	return plan["zoom"].map(func(z: float) -> int: return int(z)).filter(func(z: int) -> bool: return z >= least)
+
+
 func set_zoom(level: int, around: Vector2 = Vector2.INF) -> void:
-	var levels: Array = plan["zoom"].map(func(z: float) -> int: return int(z))
+	var levels: Array = levels_now()
 	if not levels.has(level):
 		return
 	if around != Vector2.INF:
@@ -321,13 +337,13 @@ func set_zoom(level: int, around: Vector2 = Vector2.INF) -> void:
 
 
 func step_zoom(direction: int, around: Vector2 = Vector2.INF) -> void:
-	var levels: Array = plan["zoom"]
-	set_zoom(int(levels[clampi(levels.find(float(zoom)) + signi(direction), 0, levels.size() - 1)]), around)
+	var levels: Array = levels_now()
+	set_zoom(levels[clampi(maxi(0, levels.find(zoom)) + signi(direction), 0, levels.size() - 1)], around)
 
 
 func next_zoom() -> void:
-	var levels: Array = plan["zoom"]
-	set_zoom(int(levels[(levels.find(float(zoom)) + 1) % levels.size()]))
+	var levels: Array = levels_now()
+	set_zoom(levels[(levels.find(zoom) + 1) % levels.size()])
 
 
 ## Gleitet mit der Bildmitte zu einem Punkt der Karte.
@@ -350,6 +366,7 @@ func pan(by: Vector2) -> void:
 
 ## Das Bild bleibt auf der Karte, solange die Karte groß genug ist.
 func _clamp() -> void:
+	zoom = maxi(zoom, min_zoom())
 	var free: Vector2 = size * _factor() / zoom
 	var whole: Vector2 = Art.vec(plan["size"])
 	for axis: int in 2:

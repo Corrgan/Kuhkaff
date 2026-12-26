@@ -33,8 +33,8 @@ static func tiles(ui: Object, v: Dictionary, list: String) -> Dictionary:
 	return {"title": Texts.say("UI_HIRE"), "shed": [], "noun": Texts.say("UI_CHOOSE"), "all": {}, "start": 0, "tiles": _hire(ui, v)}
 
 
-static func _deed(ui: Object, id: String, name: String, symbol: String, rows: Array, details: Array, label: String, move: Dictionary, days: int = 0) -> Dictionary:
-	return Places.tile(id, name, "plain", {"symbol": symbol, "rows": rows, "details": details, "reason": ui.reason_for(move), "act": Places.option(id, "", label, {"moves": [move]}, {"days": days})})
+static func _deed(ui: Object, id: String, name: String, symbol: String, rows: Array, details: Array, label: String, move: Dictionary, cost: int = 0) -> Dictionary:
+	return Places.tile(id, name, "plain", {"symbol": symbol, "rows": rows, "details": details, "reason": ui.reason_for(move), "act": Places.option(id, "", label, {"moves": [move]}, {"cost": cost})})
 
 
 static func _hire(ui: Object, v: Dictionary) -> Array:
@@ -44,7 +44,7 @@ static func _hire(ui: Object, v: Dictionary) -> Array:
 	var eat: int = (int(me["people"]) + int(me["hands"])) * int(rules["food"]["per_person"])
 	return [
 		_deed(ui, "hire_laborer", Texts.say("UI_LABORER"), "ui_leute", [["ui_k_muenze", Texts.money(v["day_price"], "SHORT")], ["ui_k_tag", "+%d" % int(rules["work"]["laborer_days"])]],
-			[Texts.say("UI_LABORER_HINT", {"money": v["day_price"], "days": rules["work"]["laborer_days"]}), state], Texts.say("UI_FETCH"), {"type": "hire_laborer"}),
+			[Texts.say("UI_LABORER_HINT", {"money": v["day_price"], "days": rules["work"]["laborer_days"]}), state], Texts.say("UI_FETCH"), {"type": "hire_laborer"}, v["day_price"]),
 		_deed(ui, "hire_hand", Texts.say("UI_HAND"), "ui_knecht", [["ui_k_muenze", Texts.money(me["hand_wage"], "SHORT")], ["", Texts.say("UI_PER_ROUND")]],
 			[Texts.say("UI_HAND_HINT", {"money": me["hand_wage"], "days": rules["work"]["hand_days"], "n": rules["food"]["per_person"]}), state], Texts.say("UI_ENGAGE"), {"type": "hire_hand"}),
 		Places.tile("home", Texts.say("UI_HOME"), "plain", {"symbol": "ui_hof", "rows": [["", Texts.say("UI_HOME_PEOPLE", {"n": me["people"]})], ["", Texts.say("UI_HOME_HANDS", {"n": me["hands"]})]],

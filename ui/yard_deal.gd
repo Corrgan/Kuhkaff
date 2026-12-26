@@ -91,6 +91,7 @@ func draw() -> void:
 		_row(pen, i, s["rows"][i], Rect2(left, y + 7 + i * (high + 1), wide, high), s["warning"])
 	if not extra.is_empty():
 		_extra(pen, Rect2(left, y + 112, wide, WINDOW.end.y - 6 - (y + 112)), extra)
+	yard._rim.close_button(pen, WINDOW.end.x + 12, y - 2)
 
 
 func _sheet(pen: Pen, x: float, y: float, s: Dictionary) -> void:
@@ -144,6 +145,7 @@ func _row(pen: Pen, i: int, row: Dictionary, box: Rect2, warning: Array) -> void
 	if row["reason"] != "":
 		pen.fill(x + 1, y + 1, box.size.x - 2, box.size.y - 2, Color(Pen.INK, 0.4))
 	yard.zones["row:%d" % i] = box
+	yard.tip(box, row["sub"] + ("\n" + row["reason"] if row["reason"] != "" else ""))
 
 
 func _extra(pen: Pen, box: Rect2, extra: Dictionary) -> void:
@@ -160,4 +162,4 @@ func _extra(pen: Pen, box: Rect2, extra: Dictionary) -> void:
 	pen.art("ui_warnung", x + 2, y + 18)
 	for i: int in extra["warning"].size():
 		pen.text(x + 17, y + 17 + 8 * i, extra["warning"][i], Pen.SAND)
-	yard.zones["do:x"] = box
+	yard.zones["btn:x"] = box

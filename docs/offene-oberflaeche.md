@@ -38,3 +38,9 @@
 - Gesichter im Krug: je drei für Frauen und Männer. Zwei Anzeigen derselben Jahreszeit können gleich aussehen (der Kern würfelt das Aussehen frei).
 - Zurück aus Feldplan oder Verkaufsplan führt ins Haupthaus, nicht ins Familienfenster.
 - Testversion (26.12.): Platzhalter „Kommt noch“ für Nebenbei (Haupthaus), eigene Aufträge (Kontor) und Ton (Menü); ein Blatt „Moin!“ beim ersten Start statt der Einführung. Sie kosten nichts und fallen mit dem jeweiligen Teil wieder weg.
+- Testversion Nr. 2: Hinweise erscheinen nach 0,3 s beim Verweilen mit der Maus; mit Tastatur und Controller zeigt wie bisher Info dasselbe.
+- Kleinste Zoomstufe so, dass die Karte das Fenster füllt. Stadt und Höfe sind dafür mit vorhandenem Material nach außen verlängert.
+- Mengenwahl: Zählknöpfe (gedrückt halten zählt weiter), „Alles“, Kaufen oder Verkaufen mit Gesamtpreis, Zurück. Jedes Fenster hat ein X oder „Zurück“.
+- Milch verkaufen steht immer im Stall, ohne Milch gesperrt mit Grund.
+- Kurz auf Feierabend tippen (Maus, Tastatur) zeigt die offene Arbeit, jede Zeile führt hin; Halten beendet weiter.
+- Zu wenig Geld: vor dem Feierabend kommt eine Warnung mit „Noch was verkaufen“ und „Trotzdem Feierabend“. Abschlussblatt mit kleiner Geldrechnung.

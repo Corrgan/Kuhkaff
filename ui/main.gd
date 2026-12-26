@@ -182,6 +182,8 @@ func _fill() -> void:
 			_fill_settings()
 		"news":
 			_fill_news()
+		"short":
+			_fill_short()
 		"crash":
 			_fill_crash()
 		"intro":
@@ -198,7 +200,7 @@ func _button(id: String, label: String, action: Callable, hint: String = "", rea
 
 func _on_cancel() -> void:
 	match sheet_name:
-		"menu":
+		"menu", "short":
 			close()
 		"help", "save", "load", "settings", "news":
 			_step_back()
@@ -238,6 +240,11 @@ func _on_wants(what: String) -> void:
 		"heir":
 			_heir = 0
 			_open_heir()
+		"news":
+			_from = ""
+			_open("news", Texts.say("UI_NEWS"), Vector2(360, 230))
+		"short":
+			_open("short", Texts.say("UI_SHORT_HEAD"), Vector2(300, 170))
 		"handover":
 			_open("handover", Texts.say("UI_HANDOVER_HEAD"), Vector2(300, 110), false, 1.0)
 
@@ -264,6 +271,26 @@ func _input(event: InputEvent) -> void:
 		# Auf dem Hof entscheidet erst das Loslassen: kurz ist das Menü, halten ist Feierabend.
 		get_viewport().set_input_as_handled()
 		show_menu()
+
+
+# --- Das Geld reicht nicht --------------------------------------------------------------------------
+
+func _fill_short() -> void:
+	var v: Dictionary = game.play.view(game.viewer)
+	var parts: Array = Words.due(data, v).map(func(p: Array) -> String: return Texts.say(p[0], {"money_text": Texts.money(p[1], "SHORT")}))
+	sheet.page.text(Texts.say("UI_SHORT_DUE", {"money_text": Texts.money(Words.due_sum(data, v), "SHORT")}) + " (" + ", ".join(parts) + ")")
+	sheet.page.text(Texts.say("UI_SHORT_HAVE", {"have": Texts.money(v["me"]["money"], "SHORT"), "money_text": Texts.money(Words.short(data, v), "SHORT")}))
+	sheet.page.text(Texts.say("UI_SHORT_THEN"))
+	_button("sell_more", Texts.say("UI_SHORT_SELL"), _sell_more, "", "", "Main")
+	_button("end_anyway", Texts.say("UI_SHORT_END"), func() -> void:
+		close()
+		game.act({"type": "end_turn"}))
+
+
+## Zum Speicher, gleich ins Verkaufen.
+func _sell_more() -> void:
+	close()
+	game.go_sell()
 
 
 # --- Erster Start -----------------------------------------------------------------------------------
@@ -602,6 +629,7 @@ func _fill_report() -> void:
 			_report_more = not _report_more
 			_dirty = true, "", "", "Button", top)
 	_changes(page, report["before"], report["after"])
+	_bill(page, report, v["me"]["name"])
 	for line: String in lines.slice(REPORT_LINES) if _report_more else lines.slice(0, REPORT_LINES):
 		page.text(line)
 
@@ -621,6 +649,24 @@ func _weighty_first(entries: Array, farm: String) -> Array:
 				front.append(e)
 				rest.erase(e)
 	return front + rest
+
+
+## Wie aus dem Geld von vorher das von nachher wurde. Das Geld steht nie im Minus, und hier sieht man, warum.
+func _bill(page: Sheet.Page, report: Dictionary, farm: String) -> void:
+	var rows: Array = Words.money_bill(report, farm)
+	if rows.is_empty():
+		return
+	var box := GridContainer.new()
+	box.columns = 2
+	page.add(box)
+	for row: Array in rows:
+		for part: int in 2:
+			var l: Label = Pixel.label(Texts.say(row[0]) if part == 0 else (Texts.money(row[1], "SHORT") if row[2] else Words.signed_money(row[1])), Pen.LINEN)
+			l.autowrap_mode = TextServer.AUTOWRAP_OFF
+			if part == 1:
+				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+				l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			box.add_child(l)
 
 
 ## Was sich geändert hat, als Reihe aus Symbol und Zahl.

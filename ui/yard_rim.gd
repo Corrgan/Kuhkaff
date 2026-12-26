@@ -5,6 +5,7 @@ const Pen := preload("res://ui/pen.gd")
 const Art := preload("res://ui/art.gd")
 const Places := preload("res://ui/places.gd")
 const Texts := preload("res://io/texts.gd")
+const Words := preload("res://ui/words.gd")
 
 ## Höhe des Bereichs, den Leiste und Hinweiszeile verdecken.
 const TOP: int = 19
@@ -26,7 +27,7 @@ func _init(owner_yard: Control) -> void:
 
 func draw_bar(more: bool) -> void:
 	var w: float = yard.room().x
-	var h: int = 28 if more else TOP
+	var h: int = 36 if more else TOP
 	yard._pen.patch("ui_brett", -1, -1, w + 2, h + 1)
 	yard._pen.fill(0, h - 2, w, 1, Pen.DARK)
 	yard._pen.fill(0, h - 1, w, 1, Pen.INK)
@@ -34,7 +35,21 @@ func draw_bar(more: bool) -> void:
 	var me: Dictionary = yard._view["me"]
 	var changed: Dictionary = yard.game.changes()
 	yard._pen.art("muenze", 40, 3)
-	_number(54, Texts.money(me["money"], "SHORT"), 47, Pen.WHITE)
+	var tag: String = Words.due_tag(yard.game.data, yard._view)
+	if tag != "":
+		var over: int = maxi(Words.due_shown(yard.game.data, yard._view), Words.rent_ahead(yard._view))
+		yard._pen.text(54, 3, Texts.money(me["money"], "SHORT"), Pen.WHITE, -1, Pen.INK)
+		yard._pen.text(54, 11.5, tag, Pen.WARN if over > int(me["money"]) else Pen.SAND, -1, Pen.INK)
+	else:
+		_number(54, Texts.money(me["money"], "SHORT"), 47, Pen.WHITE)
+	var about: String = Texts.say("UI_TIP_MONEY")
+	for part: Array in Words.due(yard.game.data, yard._view):
+		about += "\n" + Texts.say(part[0], {"money_text": Texts.money(part[1], "SHORT")})
+	if Words.rent_ahead(yard._view) > 0 and (yard._view["bailiff"] as Dictionary).get("answer", "") == "":
+		about += "\n" + Texts.say("UI_DUE_AUTUMN", {"money_text": Texts.money(Words.rent_ahead(yard._view), "SHORT")})
+	yard.tip(Rect2(38, 0, 66, TOP), about + _since(changed.get("money", 0), true))
+	if more:
+		yard._pen.text(54, 27, Texts.say("UI_BAR_MONEY"), Pen.LINEN, -1, Pen.INK)
 	if more and int(changed.get("money", 0)) != 0:
 		yard._pen.text(54, 18.5, ("+" if changed["money"] > 0 else "") + Texts.money(changed["money"], "SHORT"), Pen.GOOD if changed["money"] > 0 else Pen.WARN, -1, Pen.INK)
 	var x: int = 106
@@ -44,6 +59,9 @@ func draw_bar(more: bool) -> void:
 		yard._pen.centered("ui_" + f[0], x + 8, 9)
 		_number(x + 18, str(f[1]), 19, Pen.WARN if int(f[1]) == 0 else Pen.WHITE)
 		var by: int = changed.get(f[2], 0)
+		yard.tip(Rect2(x, 0, 38, TOP), Texts.say("UI_TIP_" + str(f[2]).to_upper()) + _since(by, false))
+		if more:
+			yard._pen.text(x, 27, Texts.say("UI_BAR_" + str(f[2]).to_upper()), Pen.LINEN, -1, Pen.INK)
 		if more and by != 0:
 			yard._pen.text(x + 18, 18.5, "%+d" % by, Pen.GOOD if by > 0 else Pen.WARN, -1, Pen.INK)
 		x += 38
@@ -52,8 +70,16 @@ func draw_bar(more: bool) -> void:
 	yard._pen.fill(w - 69 + dot[0], dot[1], 3, 3, Pen.INK)
 	yard._pen.fill(w - 68 + dot[0], 1 + dot[1], 1, 1, Pen.WHITE)
 	yard._pen.text(w - 49, 6.5, Texts.say("UI_YEAR", {"n": int(yard._view["year"]) + 1}), Pen.LINEN, -1, Pen.INK)
+	var round_: Dictionary = {"n": int(yard._view["round"]) + 1, "all": yard._view["rounds"]}
 	if more:
-		yard._pen.text(w - 49, 18.5, Texts.say("UI_ROUND", {"n": int(yard._view["round"]) + 1, "all": yard._view["rounds"]}), Pen.SAND, -1, Pen.INK)
+		yard._pen.text(w - 49, 18.5, Texts.say("UI_ROUND", round_), Pen.SAND, -1, Pen.INK)
+	var year := Rect2(w - 72, 0, 70, TOP)
+	yard.zones["btn:news"] = year
+	yard.tip(year, Texts.say("UI_TIP_YEAR", {"season": "SEASON_%d" % int(yard._view["season"]), "year": int(yard._view["year"]) + 1}) + " " + Texts.say("UI_ROUND", round_) + ". " + Texts.say("UI_TIP_NEWS"))
+
+
+func _since(by: int, money: bool) -> String:
+	return "" if by == 0 else "\n" + Texts.say("UI_TIP_SINCE", {"by": ("+" if by > 0 else "") + (Texts.money(by, "SHORT") if money else str(by))})
 
 
 ## Große Ziffern, solange der Platz reicht, sonst die kleine Schrift.
@@ -78,6 +104,9 @@ func draw_head(lower: int) -> void:
 	yard._pen.fill(4, 3, 28, 31, Pen.INK)
 	yard._pen.art("ui_portraet_%d" % posmod(own["shirt"], 8), 5, 4)
 	_level(yard._view["me"]["talents"])
+	var t: Dictionary = yard._view["me"]["talents"]
+	yard.zones["btn:talents"] = Rect2(0, 0, 36, 42)
+	yard.tip(Rect2(0, 0, 36, 42), Texts.say("UI_TIP_HEAD", {"n": t["level"], "have": t["xp_into"], "need": t["xp_next"], "points": t["points"]}))
 	yard._solid.append(Rect2(0, 0, 36, 42))
 	yard._solid.append(Rect2(33, y, 108, 15))
 
@@ -119,6 +148,8 @@ func draw_pennants(lower: int) -> void:
 		if lit.has(kind):
 			yard._pen.edge(x - 1, y + 3, 22, 24, Pen.WHITE, 1)
 		yard._solid.append(Rect2(x - 2, y, 24, 26))
+		yard.zones["pennant:" + kind] = Rect2(x - 2, y, 22, 26)
+		yard.tip(Rect2(x - 2, y, 22, 26), Texts.say("UI_TIP_PENNANT_" + kind.to_upper(), {"n": maxi(n, 0)}) + " " + Texts.say("UI_TIP_GO"))
 		x += 22
 
 
@@ -136,6 +167,75 @@ func draw_end(lower: int) -> void:
 	yard._pen.text(x + 24, y + 14, Texts.say("UI_END_HOLD"), Pen.BROWN)
 	cap(yard._pen, x + (91 if yard.pad else 92), y + 5, "hold")
 	yard.zones["end"] = Rect2(x, y, 109, 24)
+	yard.tip(yard.zones["end"], Texts.say("UI_TIP_END"))
+	if yard.mode == "yard":
+		var menu := Rect2(yard.room().x - 41, y + 27, 40, 14)
+		button(yard._pen, menu, Texts.say("UI_MENU"), "esc")
+		yard._solid.append(menu)
+
+
+## Ein Knopf mit Aufschrift im Fenster selbst, für die Maus. kind: "knopf" oder "knopf_messing" (das Wichtigste). reason != "" = grau.
+## id ist der Befehl (a, b, x, page_prev …).
+func button(pen: Pen, r: Rect2, label: String, id: String, reason: String = "", kind: String = "knopf", hint: String = "") -> void:
+	var off: bool = reason != ""
+	var bright: bool = kind == "knopf_messing" and not off
+	pen.patch("ui_knopf_aus" if off else "ui_" + kind, r.position.x, r.position.y, r.size.x, r.size.y)
+	pen.text(r.position.x + r.size.x / 2, r.position.y + floorf((r.size.y - 5) / 2), Pen.fit(label, r.size.x - 4), Pen.SAND if off else Pen.INK if bright else Pen.WHITE, 0, Color.TRANSPARENT if bright else Pen.INK)
+	yard.zones["btn:" + id] = r
+	var said: Array = [hint, reason].filter(func(s: String) -> bool: return s.strip_edges() != "")
+	if not said.is_empty():
+		yard.tip(r, " ".join(said))
+
+
+## Das Kreuz oben rechts an jedem Fenster.
+func close_button(pen: Pen, box_end: float, y: float) -> void:
+	var r := Rect2(box_end - 15, y + 2, 13, 13)
+	pen.patch("ui_knopf", r.position.x, r.position.y, r.size.x, r.size.y)
+	for i: int in 5:
+		pen.fill(r.position.x + 4 + i, r.position.y + 4 + i, 1, 1, Pen.WHITE)
+		pen.fill(r.position.x + 8 - i, r.position.y + 4 + i, 1, 1, Pen.WHITE)
+	yard.zones["btn:b"] = r
+	yard.tip(r, Texts.say("UI_TIP_CLOSE"))
+
+
+## Die offene Arbeit unter dem Feierabend-Knopf.
+func draw_work() -> void:
+	var work: Array = yard.game.open_work()
+	var wide: float = 110
+	for w: Array in work:
+		wide = maxf(wide, ceilf(Pen.width(w[0])) + 24)
+	var x: float = yard.room().x - 2 - wide
+	var y: float = 46
+	var high: float = 18 * work.size() + 36
+	yard._pen.patch("ui_brett_dunkel", x, y, wide, high)
+	yard._solid.append(Rect2(x, y, wide, high))
+	yard._pen.text(x + 8, y + 5, Texts.say("UI_WORK_HEAD"), Pen.SAND, -1, Pen.INK)
+	for i: int in work.size():
+		var r := Rect2(x + 4, y + 14 + 18 * i, wide - 8, 16)
+		button(yard._pen, r, work[i][0], "work%d" % i, "", "knopf_messing" if i == yard.choice else "knopf")
+		yard.zones.erase("btn:work%d" % i)
+		yard.zones["work:%d" % i] = r
+	button(yard._pen, Rect2(x + wide - 54, y + high - 19, 50, 15), Texts.say("UI_BACK"), "b")
+
+
+## Das Schild neben dem Zeiger, immer ganz im Bild.
+func draw_tip(pen: Pen, at: Vector2, line: String) -> void:
+	var rows: Array[String] = []
+	for part: String in line.split("\n", false):
+		rows.append_array(Pen.wrap(part, 150))
+	var wide: float = 0
+	for row: String in rows:
+		wide = maxf(wide, ceilf(Pen.width(row)))
+	wide += 10
+	var high: float = rows.size() * Pen.LINE + 6
+	var x: float = clampf(at.x + 7, 1, yard.room().x - 1 - wide)
+	var y: float = at.y + 10
+	if y + high > yard.room().y - 1:
+		y = maxf(1, at.y - high - 3)
+	pen.fill(x - 1, y - 1, wide + 2, high + 2, Pen.INK)
+	pen.fill(x, y, wide, high, Pen.LINEN)
+	for i: int in rows.size():
+		pen.text(x + 5, y + 4 + i * Pen.LINE, rows[i], Pen.INK)
 
 
 ## Eine Taste. Liefert die Breite.
@@ -181,6 +281,7 @@ func draw_hints() -> float:
 			x += w + 1
 		x += 3
 		x += ceilf(yard._pen.text(x, y + 5, h[1], Pen.WHITE)) + 9
+		yard.tip(Rect2(from - 3, y, x - from - 3, 15), Texts.say("UI_TIP_KEY", {"what": h[1]}))
 		if h[2] > 0:
 			yard._pen.art("ui_k_tag", x - 6, y + 2)
 			x += 15 + ceilf(yard._pen.text(x + 7, y + 5, str(h[2]), Pen.WHITE))
@@ -211,8 +312,9 @@ func _draw_place_switch(right: float, y: float) -> float:
 	cap(yard._pen, x + 3, y + 1, "page_prev")
 	yard._pen.text(x + wide / 2, y + 5, name, Pen.WHITE, 0)
 	cap(yard._pen, x + wide - 3 - key, y + 1, "page_next")
-	yard.zones["do:page_prev"] = Rect2(x, y, wide / 2, 15)
-	yard.zones["do:page_next"] = Rect2(x + wide / 2, y, wide / 2, 15)
+	yard.zones["btn:page_prev"] = Rect2(x, y, wide / 2, 15)
+	yard.zones["btn:page_next"] = Rect2(x + wide / 2, y, wide / 2, 15)
+	yard.tip(Rect2(x, y, wide, 15), Texts.say("UI_TIP_PLACE"))
 	return x
 
 

@@ -275,6 +275,9 @@ func end_day() -> void:
 		yard.say(why)
 	elif bailiff_waits():
 		visit_bailiff()
+	elif Words.short(data, _view) > 0:
+		yard.pause()
+		wants.emit("short")
 	else:
 		act({"type": "end_turn"})
 
@@ -295,20 +298,34 @@ func leave_bailiff() -> void:
 	refresh()
 
 
-## Was noch offen ist und Geld oder Vieh kostet, wenn es liegen bleibt.
+## Aus der Warnung vor dem Feierabend: zum Speicher ins Verkaufen.
+func go_sell() -> void:
+	yard.choose("goods")
+	yard.command("a")
+	yard.command("a")
+
+
+## Was noch offen ist und Geld oder Vieh kostet, wenn es liegen bleibt: [[Satz, Platz]].
 func open_work() -> Array:
 	var me: Dictionary = _view["me"]
 	var out: Array = []
 	if me["corvee"] == "open":
-		out.append(Texts.say("UI_OPEN_CORVEE"))
+		out.append([Texts.say("UI_OPEN_CORVEE"), "lord"])
 	var hungry: int = CowsPage.hungry(me["cows"]).size()
 	if hungry > 0:
-		out.append(Texts.say("UI_OPEN_COWS", {"n": hungry}))
+		out.append([Texts.say("UI_OPEN_COWS", {"n": hungry}), "cows"])
 	var ripe: int = FieldsPage.ripe_fields(_view).size()
 	if ripe > 0:
-		out.append(Texts.say("UI_OPEN_FIELDS", {"n": ripe}))
+		out.append([Texts.say("UI_OPEN_FIELDS", {"n": ripe}), "fields"])
+	var tall: int = FieldsPage.tall_meadows(_view).size()
+	if tall > 0:
+		var enough: bool = int(me["days"]) >= int(me["work"]["mow"]["next"])
+		out.append([Texts.say("UI_OPEN_MEADOWS" if enough else "UI_OPEN_MEADOWS_NO_DAYS", {"n": tall}), "meadows"])
 	if int(me["stock"]["milk"]) > 0:
-		out.append(Texts.say("UI_OPEN_MILK", {"n": me["stock"]["milk"]}))
+		out.append([Texts.say("UI_OPEN_MILK", {"n": me["stock"]["milk"]}), "cows"])
+	var short: int = Words.short(data, _view)
+	if short > 0 and not bailiff_waits():
+		out.append([Texts.say("UI_OPEN_SHORT", {"money_text": Texts.money(short, "SHORT")}), "goods"])
 	return out
 
 

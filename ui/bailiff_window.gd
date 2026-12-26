@@ -125,6 +125,13 @@ func answer(id: String) -> void:
 	_to("outcome")
 
 
+## „Fällig beim Feierabend“, und wenn das Geld nicht reicht, wie viel fehlt. Bezahlt ist noch nichts.
+func due_line(v: Dictionary) -> String:
+	var short: int = Words.short(_game.data, v)
+	var line: String = Texts.say("UI_DUE_AT_END", {"money_text": Texts.money(Words.due_sum(_game.data, v)), "have": Texts.money(v["me"]["money"])})
+	return line if short == 0 else line + " " + Texts.say("UI_DUE_MISSING", {"money_text": Texts.money(short)})
+
+
 ## Was in die Hand des Vogts wandert, Posten für Posten und genau nach der Rechnung des Kerns. In Pfennig, negativ.
 static func payments(bill: Dictionary) -> Array:
 	var out: Array = []
@@ -144,6 +151,9 @@ func _process(_delta: float) -> void:
 	var pay: Dictionary = _due.pop_front()
 	_last_amount = Time.get_ticks_msec()
 	_scene.add_child(Amount.new(pay["money"], Look.FOCUS if pay["what"] == "fine" else Look.PAPER_LIGHT, Art.vec(film["pays_at"]), int(_scene.scale.x), Art.vec(film["pays_between"])))
+	# Der Film zeigt die Übergabe, das Geld geht aber erst beim Abschluss.
+	_head.visible = true
+	_head_text.text = Texts.say("UI_DUE_NOTE")
 
 
 # --- Anzeige ----------------------------------------------------------------------------------------
@@ -161,7 +171,7 @@ func rebuild() -> void:
 			for c: Dictionary in _view["bailiff"]["choices"]:
 				_choice(c)
 		"done":
-			_head_text.text = _game.last_lines(1)
+			_head_text.text = _game.last_lines(1) + "\n" + due_line(_view)
 			_button("bailiff_close", Texts.say("UI_NEXT"), "", _game.leave_bailiff).theme_type_variation = "Main"
 		_:
 			_button("bailiff_skip", Texts.say("UI_BAILIFF_SKIP"), "", skip)

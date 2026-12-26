@@ -150,6 +150,10 @@ func draw() -> void:
 		_masters(pen)
 	else:
 		_sign(pen)
+	# Auf dem Schild statt im Fenster läge das Kreuz auf den Reitern.
+	var back := Rect2(WINDOW.end.x + 6, WINDOW.end.y - 15, 46, 15)
+	yard._rim.button(pen, back, Texts.say("UI_BACK"), "b")
+	yard._solid.append(back)
 
 
 ## Der offene Baum in der Mitte, links und rechts klein die beiden anderen mit ihrer Taste. Es geht rundum.
@@ -171,7 +175,7 @@ func _tabs(pen: Pen) -> void:
 		pen.text(text_x, y + 9, name, Pen.SAND)
 		ends.append(text_x + wide if side == 0 else icon_x - 6)
 		if yard.mode == "talents":
-			yard.zones["do:page_prev" if side == 0 else "do:page_next"] = Rect2(x + side * WINDOW.size.x / 2 + 2, y + 3, key + wide + 14, 18)
+			yard.zones["btn:page_prev" if side == 0 else "btn:page_next"] = Rect2(x + side * WINDOW.size.x / 2 + 2, y + 3, key + wide + 14, 18)
 	var own: String = _now()["id"]
 	var title: String = Texts.say("TREE_" + own.to_upper())
 	var width: float = Pen.title_width(title) + 14
@@ -231,6 +235,8 @@ func _field(pen: Pen, i: int, t: Dictionary, unlocked: bool) -> void:
 	pen.text(cx + 9.5, cy + 3, "%d/%d" % [level, t["max"]], Pen.SAND if kind == "zu" else Pen.INK, 0)
 	if yard.mode == "talents":
 		yard.zones["talent:%d" % i] = Rect2(x - 2, y - 2, FIELD + 7, FIELD + 6)
+		var why: String = _reason(t)
+		yard.tip(Rect2(x - 2, y - 2, FIELD + 7, FIELD + 6), Texts.say("TRAIT_" + str(t["id"]).to_upper()) + "\n" + (why if why != "" else Texts.say("UI_TIP_LEARN")))
 
 
 func _chest(pen: Pen) -> void:

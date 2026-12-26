@@ -45,11 +45,16 @@ static func _fields(ui: Object, v: Dictionary) -> Dictionary:
 
 static func _meadows(ui: Object, v: Dictionary) -> Dictionary:
 	var meadows: Array = v["me"]["meadows"]
-	var tall: int = meadows.filter(func(m: Dictionary) -> bool: return not m["mowed"]).size() if int(v["season"]) == 1 else 0
+	var tall: int = tall_meadows(v).size()
 	var mow: Dictionary = _mow_all(ui, v)
 	return {"id": "meadows", "name": Texts.say("UI_PLACE_MEADOWS"), "look": "meadows", "pennants": {"grass": tall} if tall > 0 else {}, "quick": 0 if mow["reason"] == "" else -1,
-		"line": Texts.say("UI_LINE_TALL" if tall > 0 else "UI_LINE_MEADOWS", {"n": tall if tall > 0 else meadows.size()}),
+		"line": Texts.say(("UI_LINE_TALL" if int(v["me"]["days"]) >= int(v["me"]["work"]["mow"]["next"]) else "UI_LINE_TALL_NO_DAYS") if tall > 0 else "UI_LINE_MEADOWS", {"n": tall if tall > 0 else meadows.size()}),
 		"options": [mow, Places.option("look", "ui_wiese", Texts.say("UI_LOOK_EACH"), {"list": "meadows"}, {"hint": Texts.say("UI_FIELDS_SEASON_%d" % int(v["season"]))})]}
+
+
+## Wiesen, die im Sommer noch stehen.
+static func tall_meadows(v: Dictionary) -> Array:
+	return (v["me"]["meadows"] as Array).filter(func(m: Dictionary) -> bool: return not m["mowed"]) if int(v["season"]) == 1 else []
 
 
 static func ripe_fields(v: Dictionary) -> Array:

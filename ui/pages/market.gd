@@ -55,9 +55,10 @@ static func _offer(o: Dictionary, ui: Object, v: Dictionary) -> Dictionary:
 	var most: int = maxi(12, mini(money, ask) / 12 * 12)
 	bid["count"] = {"least": 12, "most": most, "start": clampi(ask * 4 / 5 / 12 * 12, 12, most), "step": 12, "unit": "", "in_tile": true,
 		"move": func(n: int) -> Dictionary: return {"type": "bid_cow", "cow": id, "amount": n},
+		"cost": func(n: int) -> int: return n,
 		"preview": func(n: int) -> Array: return [Texts.money(n, "SHORT"), Texts.say("UI_WANTS", {"money_text": Texts.money(ask, "SHORT")})]}
 	var pick: Array = [
-		Places.option("buy", "ui_zins", Texts.say("UI_BUY"), {"moves": [buy]}, {"reason": why, "price": Texts.money(ask, "SHORT"), "hint": Texts.say("UI_TRADE_HEAD", {"percent": int(v["market"]["cattle"]["level"]) / 100})}),
+		Places.option("buy", "ui_zins", Texts.say("UI_BUY"), {"moves": [buy]}, {"reason": why, "cost": ask, "feed": Cows.feeds(ui, v, 1), "price": Texts.money(ask, "SHORT"), "hint": Texts.say("UI_TRADE_HEAD", {"percent": int(v["market"]["cattle"]["level"]) / 100})}),
 		bid,
 		Places.option("look", "ui_auge", Texts.say("UI_LOOK_CLOSE"), {"moves": [look]}, {"reason": ui.reason_for(look), "days": ui.data["rules"]["work"]["look"], "hint": Texts.say("UI_LOOK_HINT")})]
 	var through: Dictionary = Places.master(ui, v, "cow_whisperer", {"cow": id}, Texts.say("UI_WHISPER"))

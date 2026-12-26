@@ -10,6 +10,7 @@ const Hands := preload("res://ui/hands.gd")
 const Places := preload("res://ui/places.gd")
 const Rumble := preload("res://ui/rumble.gd")
 const Texts := preload("res://io/texts.gd")
+const Words := preload("res://ui/words.gd")
 const Privacy := preload("res://io/privacy.gd")
 const Truhe := preload("res://ui/yard_window.gd")
 const Rim := preload("res://ui/yard_rim.gd")
@@ -25,6 +26,9 @@ const SEEN := Vector2i(640, 360)
 const HOLD_MSEC: int = Rim.HOLD_MSEC
 const TAP_MSEC: int = 300
 const NOTE_MSEC: int = 5000
+const TIP_MSEC: int = 300
+const REPEAT_FIRST: int = 350
+const REPEAT_EVERY: int = 60
 const FLASH_MSEC: int = 900
 const BUBBLE_MSEC: int = 8000
 const TOP: int = Rim.TOP
@@ -61,6 +65,11 @@ var pad: bool = false
 var plain: bool = false
 ## Was gerade wo zu klicken ist, in Punkten: {Kennung: Rect2}
 var zones: Dictionary = {}
+## Was beim Überfahren mit der Maus erklärt wird: [[Rect2, Text]], in Punkten.
+var tips: Array = []
+var _hover_at := Vector2.INF
+var _hover_since: int = 0
+var _tip_shown: String = ""
 ## Beginn des Haltens, -1 = nicht gehalten.
 var held_since: int = -1
 var _solid: Array[Rect2] = []
@@ -73,6 +82,8 @@ var _answer: String = ""
 var _flash: Array = [[], 0]
 var _bubble: Array = ["", "", 0]
 var _mouse_hold: bool = false
+## Gedrückt gehaltener Zählknopf: [Befehl, nächste Wiederholung]
+var _repeat: Array = []
 var _warned: bool = false
 var _last_look: Array = []
 var _last_device: int = -2
@@ -158,7 +169,7 @@ func map_scale() -> int:
 	for z: float in map.plan["zoom"]:
 		if int(z) <= mini(fits, scale_now()):
 			out = int(z)
-	return out
+	return maxi(out, map.min_zoom())
 
 
 ## Ein Punkt in Einheiten der Bedienung.
@@ -264,6 +275,29 @@ func choose(id: String, move_view: bool = true) -> void:
 	touch()
 
 
+func tip(r: Rect2, line: String) -> void:
+	tips.append([r, line])
+
+
+## Was unter diesem Punkt zu erklären ist. "" = nichts.
+func tip_at(p: Vector2) -> String:
+	for i: int in range(tips.size() - 1, -1, -1):
+		if (tips[i][0] as Rect2).has_point(p):
+			return tips[i][1]
+	if mode == "yard" and not _has_point(p * unit()):
+		var role: String = map.role_at(p * unit())
+		if role != "" and not place(role).is_empty():
+			return _short(place(role)["name"]) + "\n" + place(role)["line"]
+	return ""
+
+
+## Ein Satz vor dem Kauf, wenn danach der Zins fehlt. Gesperrt wird nichts.
+func warning(cost: int) -> String:
+	var rent: int = Words.rent_ahead(_view)
+	var gap: int = rent - (int(_view["me"]["money"]) - cost)
+	return Texts.say("UI_WARN_RENT", {"money_text": Texts.money(mini(gap, rent), "SHORT")}) if cost > 0 and rent > 0 and gap > 0 else ""
+
+
 func say(line: String) -> void:
 	_note = [line, Time.get_ticks_msec() + NOTE_MSEC]
 	touch()
@@ -357,6 +391,8 @@ func command(c: String) -> void:
 			let_go()
 			if short and pad:
 				game.wants.emit("menu")
+			elif short:
+				_show_work()
 
 
 func let_go() -> void:
@@ -373,6 +409,9 @@ func _move(way: String) -> void:
 			talents.move(way)
 		"deal":
 			deal.move(way)
+		"work":
+			if way in ["up", "down"]:
+				choice = posmod(choice + (1 if way == "down" else -1), game.open_work().size())
 		"yard":
 			var next: String = neighbor(at, way)
 			if next != "":
@@ -405,6 +444,8 @@ func _confirm() -> void:
 			talents.confirm()
 		"deal":
 			deal.confirm()
+		"work":
+			_to_work(choice)
 		"yard":
 			if place()["options"].is_empty():
 				say(place()["line"])
@@ -471,7 +512,7 @@ func _step_back() -> void:
 			mode = "talents"
 		"deal":
 			mode = "tiles"
-		"menu":
+		"menu", "work":
 			mode = "yard"
 		"tiles":
 			_close_window()
@@ -688,6 +729,8 @@ func _gui_input(event: InputEvent) -> void:
 			tile = int(over.get_slice(":", 1))
 			touch()
 	elif event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+			_repeat = []
 		if event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and _mouse_hold:
 			command("hold_off")
 		elif event.pressed:
@@ -700,6 +743,8 @@ func _press(button: int, id: String) -> void:
 		MOUSE_BUTTON_RIGHT:
 			command("b")
 		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+			if mode in ["talents", "master"]:
+				command("page_prev" if button == MOUSE_BUTTON_WHEEL_UP else "page_next")
 			if mode in ["tiles", "count"]:
 				var more: bool = button == MOUSE_BUTTON_WHEEL_UP if mode == "count" else button == MOUSE_BUTTON_WHEEL_DOWN
 				command("right" if more else "left")
@@ -728,8 +773,64 @@ func _press(button: int, id: String) -> void:
 					command("a")
 				tile = hit if mode == "tiles" else tile
 				touch()
-			elif id.begins_with("do:"):
-				command(id.trim_prefix("do:"))
+			elif id == "btn:news":
+				game.wants.emit("news")
+			elif id == "btn:talents":
+				_to_talents()
+			elif id.begins_with("work:"):
+				_to_work(int(id.get_slice(":", 1)))
+			elif id.begins_with("pennant:"):
+				_to_pennant(id.get_slice(":", 1))
+			elif id.begins_with("do:") or id.begins_with("btn:"):
+				var c: String = id.get_slice(":", 1)
+				if mode == "count" and c in ["left", "right", "prev", "next"]:
+					_repeat = [c, Time.get_ticks_msec() + REPEAT_FIRST]
+				command(c)
+
+
+## Kurz getippt statt gehalten: was noch offen ist, jede Zeile führt hin.
+func _show_work() -> void:
+	if game.open_work().is_empty():
+		say(Texts.say("UI_ALL_DONE"))
+		return
+	mode = "work"
+	choice = 0
+
+
+func _to_work(i: int) -> void:
+	var work: Array = game.open_work()
+	if i >= work.size():
+		return
+	mode = "yard"
+	choose(work[i][1])
+	command("a")
+
+
+## Klick auf einen Wimpel: hin und die Auswahl öffnen. Bei mehreren Zielen das nächste.
+func _to_pennant(kind: String) -> void:
+	var all: Array = []
+	for p: Dictionary in everywhere:
+		if p["pennants"].has(kind):
+			all.append(p["id"])
+	if all.is_empty():
+		return
+	var here: int = all.find(at) if mode != "yard" else -1
+	mode = "yard"
+	choose(all[(here + 1) % all.size()])
+	command("a")
+
+
+## Klick aufs Porträt: die Talente.
+func _to_talents() -> void:
+	for p: Dictionary in everywhere:
+		for i: int in (p["options"] as Array).size():
+			if p["options"][i]["action"].has("talents"):
+				mode = "yard"
+				choose(p["id"])
+				command("a")
+				choice = i
+				command("a")
+				return
 
 
 func _on_picked(role: String) -> void:
@@ -740,6 +841,8 @@ func _on_picked(role: String) -> void:
 		return
 	if mode in ["talents", "master", "deal"]:
 		return
+	if mode == "work":
+		mode = "yard"
 	if role == "" or role == at and mode != "yard":
 		command("b")
 		return
@@ -763,6 +866,12 @@ func _process(_delta: float) -> void:
 	if _listens():
 		for c: String in hands.tick(now):
 			command(c)
+	if not _repeat.is_empty():
+		if mode != "count" or not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			_repeat = []
+		elif now >= int(_repeat[1]):
+			_repeat[1] = now + REPEAT_EVERY
+			command(_repeat[0])
 	if held_since >= 0:
 		touch()
 		var part: float = float(now - held_since) / HOLD_MSEC
@@ -778,10 +887,11 @@ func _process(_delta: float) -> void:
 				_warned = true
 				var work: Array = game.open_work()
 				if not work.is_empty():
-					say(Texts.say("UI_END_OPEN", {"list": ", ".join(work)}))
+					say(Texts.say("UI_END_OPEN", {"list": ", ".join(work.map(func(w: Array) -> String: return w[0]))}))
 	for until: int in [_note[1], _flash[1], _bubble[2]]:
 		if until > 0 and now - until in range(0, 100):
 			touch()
+	_watch_mouse(now)
 	var look: Array = [map._world.position, map._world.scale, size]
 	if _stale or look != _last_look:
 		_last_look = look
@@ -789,6 +899,23 @@ func _process(_delta: float) -> void:
 		_tiles.arrange()
 		for c: CanvasItem in [self, _strip, _over]:
 			c.queue_redraw()
+
+
+## Schild am Zeiger nach kurzem Verweilen. Nur solange die Maus das zuletzt benutzte Gerät ist.
+func _watch_mouse(now: int) -> void:
+	var p: Vector2 = (get_local_mouse_position() / unit()).round()
+	if p != _hover_at:
+		_hover_at = p
+		_hover_since = now
+	var line: String = ""
+	if not pad and _listens() and now - _hover_since >= TIP_MSEC and Rect2(Vector2.ZERO, room()).has_point(p):
+		line = tip_at(p)
+	if line != _tip_shown:
+		_tip_shown = line
+		touch()
+	var hand: CursorShape = Control.CURSOR_POINTING_HAND if _zone(p) != "" else Control.CURSOR_ARROW
+	if mouse_default_cursor_shape != hand:
+		mouse_default_cursor_shape = hand
 
 
 # --- Blick ------------------------------------------------------------------------------------------
@@ -847,6 +974,7 @@ func _brush(on: CanvasItem) -> Pen:
 
 func _draw() -> void:
 	zones.clear()
+	tips.clear()
 	_solid.clear()
 	if _view.is_empty():
 		return
@@ -867,7 +995,9 @@ func _draw() -> void:
 	_rim.draw_head(lower)
 	_rim.draw_pennants(lower)
 	_rim.draw_end(lower)
-	if mode == "menu":
+	if mode == "work":
+		_rim.draw_work()
+	elif mode == "menu":
 		_house.draw_menu()
 	elif mode in ["tiles", "ask", "count", "pick"]:
 		_tiles.draw_window()
@@ -921,6 +1051,8 @@ func hints() -> Array:
 				out.append([["info"], Texts.say("UI_DO_INFO"), 0])
 		"ask":
 			out = [[["a"], Texts.say("UI_YES"), 0], [["b"], Texts.say("UI_NO"), 0]]
+		"work":
+			out = [[["ways"], Texts.say("UI_DO_CHOOSE"), 0], [["a"], Texts.say("UI_DO_GO"), 0], [["b"], Texts.say("UI_BACK"), 0]]
 		"pick":
 			out = [[["ways"], Texts.say("UI_DO_CHOOSE"), 0]]
 			if option()["reason"] == "":
@@ -944,13 +1076,13 @@ func _draw_over() -> void:
 		_tiles.draw_edges(pen)
 	if mode == "ask":
 		_tiles.draw_ask(pen)
-	elif mode == "count" and not count_now().get("in_tile", false):
-		_tiles.draw_count(pen)
 	elif mode == "pick":
 		_house.draw_pick(pen)
 	if info and mode != "yard":
 		_tiles.draw_details(pen)
 	if Time.get_ticks_msec() < int(_bubble[2]):
 		_house.draw_bubble(pen)
+	if _tip_shown != "":
+		_rim.draw_tip(pen, _hover_at, _name(_tip_shown))
 
 
