@@ -205,7 +205,10 @@ func _on_cancel() -> void:
 		"report":
 			_report_read()
 		"heir":
-			show_menu()
+			if _heir != 0:
+				_drop_heir()
+			else:
+				show_menu()
 
 
 func _step_back() -> void:
@@ -227,6 +230,7 @@ func _on_wants(what: String) -> void:
 		"report":
 			show_report()
 		"heir":
+			_heir = 0
 			_open("heir", Texts.say("UI_HEIR_HEAD"), Vector2(360, 262))
 		"handover":
 			_open("handover", Texts.say("UI_HANDOVER_HEAD"), Vector2(300, 110), false, 1.0)
@@ -260,6 +264,8 @@ func _input(event: InputEvent) -> void:
 
 ## Startwert und Ähnliches steht erst unter „Mehr“.
 var _more: bool = false
+## Welches Kind gerade gefragt ist, 0 = noch keines.
+var _heir: int = 0
 var _report_more: bool = false
 
 ## So viele Meldungen stehen auf der ersten Seite des Abschlusses.
@@ -690,6 +696,10 @@ func _fill_heir() -> void:
 	var family: Dictionary = game.play.view(game.viewer)["me"]["family"]
 	var rules: Dictionary = data["rules"]["family"]
 	sheet.page._list.add_theme_constant_override("separation", 3)
+	var chosen: Array = family["children"].filter(func(k: Dictionary) -> bool: return int(k["id"]) == _heir)
+	if not chosen.is_empty():
+		_ask_heir(chosen[0])
+		return
 	var room: TextureRect = Pixel.picture("ui_titel_stube")
 	sheet.page.add(room)
 	var ask: Label = Pixel.label(Texts.say("UI_HEIR_ASK"), Pen.SAND)
@@ -698,11 +708,13 @@ func _fill_heir() -> void:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	sheet.page.add(row)
-	for kid: Dictionary in family["children"]:
+	for kid: Dictionary in _heirs(family["children"]):
 		# Wer noch in der Lehre steckt, hat nichts gelernt. Wer keine hatte, kennt den Hof.
 		var lead: String = "none" if kid["trade"] != "" else "home" if kid["learned"] == "" else kid["learned"]
 		var id: int = kid["id"]
-		var b: Button = sheet.page.button(row, "heir:%d" % id, "", Texts.say("UI_HEIR_HINT", {"name": kid["name"]}), "", func() -> void: _choose_heir(id), "Chosen")
+		var b: Button = sheet.page.button(row, "heir:%d" % id, "", Texts.say("UI_HEIR_HINT", {"name": kid["name"]}), "", func() -> void:
+			_heir = id
+			_dirty = true, "Chosen")
 		b.custom_minimum_size = Vector2(82, 112)
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 1)
@@ -724,9 +736,33 @@ func _fill_heir() -> void:
 	_button("heir_menu", Texts.say("UI_MENU"), show_menu, "", "", "Button")
 
 
-func _choose_heir(id: int) -> void:
-	close()
-	game.act({"type": "choose_heir", "child": id})
+## Erst die Erwachsenen mit Lehre, dann die ohne, dann die Kinder, jeweils die Älteren zuerst.
+func _heirs(children: Array) -> Array:
+	var out: Array = children.duplicate()
+	var rank := func(k: Dictionary) -> int: return 2 if not k["adult"] else 0 if k["learned"] != "" else 1
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if rank.call(a) != rank.call(b):
+			return rank.call(a) < rank.call(b)
+		return int(a["rounds"]) > int(b["rounds"]) if int(a["rounds"]) != int(b["rounds"]) else int(a["id"]) < int(b["id"]))
+	return out
+
+
+## Die Übergabe lässt sich nicht zurücknehmen, deshalb erst die Rückfrage. Vorgewählt ist der Rückweg.
+func _ask_heir(kid: Dictionary) -> void:
+	sheet.page.text(Texts.say("UI_HEIR_SURE", {"name": kid["name"]}))
+	var row: Container = sheet.page.flow()
+	# Erst nach dem Neuaufbau: Sonst erbt „Übergeben“ den Platz der zweiten Karte und damit den Fokus.
+	_button("heir_no", Texts.say("UI_BACK"), _drop_heir, "", "", "Main", row).grab_focus.call_deferred()
+	_button("heir_yes", Texts.say("UI_HEIR_GIVE"), func() -> void:
+		var id: int = _heir
+		_heir = 0
+		close()
+		game.act({"type": "choose_heir", "child": id}), "", "", "Button", row)
+
+
+func _drop_heir() -> void:
+	_heir = 0
+	_dirty = true
 
 
 func _fill_handover() -> void:

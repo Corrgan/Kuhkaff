@@ -1,6 +1,9 @@
 extends RefCounted
 ## Kuhstall und Heuschober.
 
+const Carpenter := preload("res://core/carpenter.gd")
+const Closing := preload("res://core/closing.gd")
+const Cows := preload("res://core/cows.gd")
 const Texts := preload("res://io/texts.gd")
 const Words := preload("res://ui/words.gd")
 const Look := preload("res://ui/look.gd")
@@ -33,10 +36,23 @@ static func hungry(cows: Array) -> Array:
 	return cows.filter(func(c: Dictionary) -> bool: return c["adult"] and not c["cared"])
 
 
-static func winter_hay(data: Dictionary, me: Dictionary) -> int:
-	var full: int = (me["cows"] as Array).reduce(func(sum: int, c: Dictionary) -> int: return sum + int(data["rules"]["cow"]["hay_adult" if c["adult"] else "hay_calf"]), 0)
-	# Wer das Heu sparen gelernt hat, braucht weniger.
-	return full * int(me["hay_percent"]) / 100
+## So viel Heu braucht der Stall im Winter, gerechnet wie der Kern: je Kuh mit ihren bekannten Macken, im Winter mit dem
+## Wetter, davor ohne. Was der Heusparer spart, geht von der Summe ab. Heu verdirbt vor dem Füttern, das kommt obendrauf.
+static func winter_hay(data: Dictionary, v: Dictionary) -> int:
+	var percent: int = data["weather_by_id"][v["weather"]]["feed_percent"] if int(v["season"]) == Closing.WINTER else 100
+	var full: int = 0
+	for cow: Dictionary in v["me"]["cows"]:
+		var known: Dictionary = {"age": 99 if cow["adult"] else 0, "quirks": cow["quirks"] if cow["revealed"] else cow["info"]["found"]}
+		full += Cows.hay_need(data, known, percent)
+	var need: int = full - (full * (100 - int(v["me"]["hay_percent"])) + 50) / 100
+	var farm: Dictionary = {"buildings": {}}
+	for b: Dictionary in v["carpenter"]["buildings"]:
+		farm["buildings"][b["id"]] = b
+	var spoil: int = Carpenter.spoil_permille(data, farm, "hay")
+	var stored: int = need
+	while spoil < 1000 and stored - stored * spoil / 1000 < need:
+		stored += 1
+	return stored
 
 
 static func places(ui: Object, v: Dictionary) -> Array:
@@ -52,7 +68,7 @@ static func _shed(ui: Object, v: Dictionary) -> Dictionary:
 	if not cows.is_empty():
 		var none: String = "" if cows.any(func(c: Dictionary) -> bool: return c["revealed"]) else Texts.reason("cow_too_new")
 		out["options"] = [_care_all(ui, open),
-			Places.option("look", "ui_gesund", Texts.say("UI_LOOK_EACH"), {"list": "care"}, {"hint": Texts.say("UI_COWS_HAY", {"n": winter_hay(ui.data, me), "have": me["stock"]["hay"]})}),
+			Places.option("look", "ui_gesund", Texts.say("UI_LOOK_EACH"), {"list": "care"}, {"hint": Texts.say("UI_COWS_HAY", {"n": winter_hay(ui.data, v), "have": me["stock"]["hay"]})}),
 			Places.option("sell", "ui_zins", Texts.say("UI_SELL"), {"list": "sell"}, {"reason": none, "hint": Texts.say("UI_TRADE_SELL_HINT")})]
 		out["look"] = "care"
 	if milk > 0:
@@ -74,7 +90,7 @@ static func _shed(ui: Object, v: Dictionary) -> Dictionary:
 
 static func _barn(ui: Object, v: Dictionary) -> Dictionary:
 	var have: int = v["me"]["stock"]["hay"]
-	var need: int = winter_hay(ui.data, v["me"])
+	var need: int = winter_hay(ui.data, v)
 	var hint: String = Texts.say("UI_COWS_HAY", {"n": need, "have": have})
 	return {"id": "hay", "name": Texts.say("UI_PLACE_HAY"), "line": Texts.say("UI_LINE_HAY", {"n": have, "need": need}), "wares": [["ui_heu", have]], "options": [
 		Places.option("hay_buy", "ui_heu", Texts.say("UI_BUY_HAY"), {"list": "goods_buy", "tile": "hay", "count": true}, {"reason": Goods.why_not(ui, v, "hay", true), "hint": hint}),

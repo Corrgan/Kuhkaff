@@ -2684,3 +2684,9 @@ msgstr "{n} Jahr"
 
 msgid "UI_HEIR_BABY"
 msgstr "noch klein"
+
+msgid "UI_HEIR_SURE"
+msgstr "Hof an {name} übergeben?"
+
+msgid "UI_HEIR_GIVE"
+msgstr "Übergeben"

@@ -440,16 +440,20 @@ func _office() -> void:
 	await hand.leave()
 
 
+func farm_kids() -> Array:
+	return (main.game.play.session.game.state["farms"][0]["kids"] as Array).map(func(k: Dictionary) -> int: return int(k["id"]))
+
+
 ## Der Kopf ist gestorben: Ohne Wahl geht nichts, das Menü bleibt erreichbar, auch nach Speichern und Laden.
 func _heir() -> void:
 	await _start(7, 1, 4)
 	var state: Dictionary = main.game.play.session.game.state
 	var farm: Dictionary = state["farms"][0]
-	for kid: Array in [["Wiebke", true, ""], ["Hinnerk", false, "carpenter"]]:
-		farm["kids"].append({"id": state["next_id"], "name": kid[0], "female": kid[1], "born": int(state["round"]) - 30, "gift": "smith", "learned": kid[2], "trade": "", "until": 0, "asked": -1})
+	for kid: Array in [["Fiete", false, "", 4], ["Wiebke", true, "smith", 30], ["Hinnerk", false, "carpenter", 28]]:
+		farm["kids"].append({"id": state["next_id"], "name": kid[0], "female": kid[1], "born": int(state["round"]) - int(kid[3]), "gift": "smith", "learned": kid[2], "trade": "", "until": 0, "asked": -1})
 		state["next_id"] += 1
 	farm["heir_due"] = true
-	var chosen: int = farm["kids"][1]["id"]
+	var chosen: int = farm["kids"][2]["id"]
 	main.game.refresh()
 	await hand.frames(3)
 	same(main.sheet_name, "heir", "die Wahl kommt von selbst")
@@ -462,7 +466,18 @@ func _heir() -> void:
 	await hand.press("slot:1")
 	await hand.frames(5)
 	same(main.sheet_name, "heir", "nach dem Laden steht die Wahl wieder da")
+	# Vorn steht die gelernte Erwachsene, dann der gelernte Erwachsene, das kleine Kind zuletzt.
+	var cards: Array = main.sheet.page.buttons.map(func(b: Button) -> String: return b.get_meta("id"))
+	var kids: Array = farm_kids()
+	same(cards.slice(0, 3), ["heir:%d" % kids[1], "heir:%d" % kids[2], "heir:%d" % kids[0]], "Reihenfolge der Karten")
 	await hand.press("heir:%d" % chosen)
+	await hand.frames(3)
+	if hand.device != "mouse":
+		ok(main.sheet.page.buttons.any(func(b: Button) -> bool: return b.has_focus() and b.get_meta("id") == "heir_no"), "vorgewählt ist der Rückweg")
+	await hand.press("heir_no")
+	same([main.sheet_name, main.game.play.session.game.state["farms"][0]["heir_due"]], ["heir", true], "noch nichts übergeben")
+	await hand.press("heir:%d" % chosen)
+	await hand.press("heir_yes")
 	await hand.frames(5)
 	var after: Dictionary = main.game.play.session.game.state["farms"][0]
 	same([main.sheet_name, after["heir_due"], after["head"]["name"], after["lead"]], ["", false, "Hinnerk", "carpenter"], "der Hof ist übergeben")
