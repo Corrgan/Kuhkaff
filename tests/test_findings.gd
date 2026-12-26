@@ -187,3 +187,44 @@ func test_seed_limit() -> void:
 	for bad: int in [1000000, 9007199254740993, -1000000]:
 		same(Game.check_config(data, {"seed": bad, "farms": farms}), "config_seed", "Startwert %d" % bad)
 	same(Game.check_config(data, {"seed": 999999, "farms": farms}), "", "größter Startwert")
+
+
+## Regel 7: Wer Korn lagert, verdient daran. 40 Scheffel im Herbst eingelagert und im Frühling verkauft
+## bringen nach Schwund 10 bis 20 % mehr, und der Frühling ist die teuerste Jahreszeit.
+func test_storing_grain_pays() -> void:
+	var autumn_sum: int = 0
+	var spring_sum: int = 0
+	var level: Array = [0, 0, 0, 0]
+	for start: int in range(1, 31):
+		var game: Game = new_game(start)
+		for year: int in 3:
+			_stocked_to(game, Closing.AUTUMN)
+			var held: Game = copy_of(game)
+			var before: int = game.state["farms"][0]["money"]
+			accept(game, {"farm": 0, "type": "sell_good", "good": "rye", "qty": 40})
+			autumn_sum += int(game.state["farms"][0]["money"]) - before
+			for g: Game in [game, held]:
+				to_season(g, Closing.SPRING)
+				while g.current_farm() != 0:
+					end_turns(g, 1)
+			var more: int = int(held.state["farms"][0]["stock"]["rye"]) - int(game.state["farms"][0]["stock"]["rye"])
+			before = held.state["farms"][0]["money"]
+			accept(held, {"farm": 0, "type": "sell_good", "good": "rye", "qty": more})
+			spring_sum += int(held.state["farms"][0]["money"]) - before
+			for i: int in 4:
+				level[Closing.season(game.state)] += int(game.state["market"]["rye"]["level"])
+				_stocked_to(game, (Closing.season(game.state) + 1) % 4)
+	var gain: int = (spring_sum - autumn_sum) * 1000 / autumn_sum
+	ok(gain >= 100 and gain <= 200, "Lagern bringt %d Promille (Herbst %d, Frühling %d)" % [gain, autumn_sum, spring_sum])
+	ok(level[Closing.SPRING] == level.max(), "Frühling ist am teuersten: %s" % [level])
+
+
+## Volle Kassen und Speicher, damit kein Notverkauf die Preise verschiebt.
+func _stocked_to(game: Game, season: int) -> void:
+	while true:
+		for farm: Dictionary in game.state["farms"]:
+			farm["money"] = 100000
+			farm["stock"]["rye"] = 100
+		if Closing.season(game.state) == season and game.current_farm() == 0:
+			return
+		end_turns(game, 1)

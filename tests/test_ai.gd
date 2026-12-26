@@ -6,8 +6,11 @@ const RuleAi := preload("res://control/rule_ai.gd")
 ## Alle vorgeschlagenen Pläne müssen gültig sein, nicht nur der gewählte – später wählt vielleicht ein Sprachmodell.
 func test_all_plans_are_valid() -> void:
 	var tried: Dictionary = {}
-	# 38 und 40 sind dabei, weil eine Teillieferung selten ist und in 31 bis 34 nicht vorkommt.
-	for start: int in [31, 32, 33, 34, 38, 40]:
+	var wanted: Array = ["corvee_work", "corvee_pay", "harvest_helped", "harvest_alone", "sow_rest", "sow_full", "sell_all", "hold_grain", "look", "bid", "buy", "list_cow", "unlist_cow", "sell_market", "ask_land", "manure", "buy_tool", "build", "repair", "take_deliver", "bet", "hunt_cow", "deliver", "deliver_part"]
+	# Manche Pläne sind selten (Teillieferung). Nach vier Partien geht es weiter, bis jeder einmal vorkam, höchstens dreißig.
+	for start: int in range(31, 61):
+		if start > 34 and wanted.all(func(id: String) -> bool: return tried.has(id)):
+			break
 		var game: Game = new_game(start, 4, "rule")
 		var session: Session = Session.for_game(game)
 		for i: int in 2500:
@@ -28,7 +31,7 @@ func test_all_plans_are_valid() -> void:
 						ok(got["ok"], "Plan %s: %s abgelehnt mit %s" % [plan["id"], move, got["reason"]])
 			session.step()
 		same(session.rejections, [], "Kern lehnt Züge der Computerspieler ab")
-	for id: String in ["corvee_work", "corvee_pay", "harvest_helped", "harvest_alone", "sow_rest", "sow_full", "sell_all", "hold_grain", "look", "bid", "buy", "list_cow", "unlist_cow", "sell_market", "ask_land", "manure", "buy_tool", "build", "repair", "take_deliver", "bet", "hunt_cow", "deliver", "deliver_part"]:
+	for id: String in wanted:
 		ok(tried.has(id), "Plan kam nie vor: " + id)
 
 

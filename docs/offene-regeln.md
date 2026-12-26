@@ -22,6 +22,11 @@ Diese Punkte lassen die Regeln offen. Entschieden ist die einfachste Lösung in 
 - **Aufträge unter Freunden:** Ansehen und Erfahrung gibt es bei Zetteln von Höfen nur, wenn die Ware beim Aushängen mindestens 5 Groschen
   Tageswert hat (`own_value_min`). Das Geld fließt immer, die Strafe fürs Platzen gilt immer.
 
+- **Lagern (Regel 7):** Jahreszeitenpreise von Roggen [120,112,84,98] auf [165,104,70,118] und von Hafer [118,110,86,98] auf [162,104,72,117]
+  (Frühling, Sommer, Herbst, Winter). 40 Scheffel vom Herbst bis zum Frühling brachten vorher -4 % nach Schwund, jetzt +11 bis +15 %.
+  In 300 Partien: Pleiten 117 → 98 von 1200, mittleres Vermögen rund 100 Gr höher, Siege Geizhals 31,7 → 39,3 %, Zocker 4,3 → 3,7 %,
+  Kuhnärrin 27,7 → 25,0 %, Abergläubischer 36,3 → 32,0 %.
+
 ## Gesetzte Abläufe
 
 - **Winterkorn am Anfang:** Zwei der sechs Felder tragen beim Start schon Roggen, sonst gäbe es im ersten Sommer keinen.

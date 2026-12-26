@@ -56,10 +56,12 @@ func test_refuses_forbidden_trade() -> void:
 func test_buy_then_sell_never_pays() -> void:
 	var game: Game = new_game()
 	var farm: Dictionary = game.state["farms"][0]
+	# Genug für dreißig Käufe auch im teuren Frühling.
+	farm["money"] = 2000
 	for i: int in 30:
 		accept(game, {"farm": 0, "type": "buy_good", "good": "rye", "qty": 1})
 	accept(game, {"farm": 0, "type": "sell_good", "good": "rye", "qty": 30})
-	ok(int(farm["money"]) < 720, "Kreisgeschäft bringt Geld: %d" % farm["money"])
+	ok(int(farm["money"]) < 2000, "Kreisgeschäft bringt Geld: %d" % farm["money"])
 
 
 ## Kein Müll darf den Zustand ändern oder einen Laufzeitfehler auslösen (den fängt der Testläufer).
