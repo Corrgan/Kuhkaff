@@ -73,6 +73,9 @@ var zones: Dictionary = {}
 var clashes: Dictionary = {}
 ## Die gesperrt gezeichneten Knöpfe.
 var off_zones: Dictionary = {}
+## Was übereinander liegen kann, in der Reihenfolge des Zeichnens, und wo das Schild steht.
+var drawn: Array[String] = []
+var sign_at := Rect2()
 ## Was beim Überfahren mit der Maus erklärt wird: [[Rect2, Text]], in Punkten.
 var tips: Array = []
 var _hover_at := Vector2.INF
@@ -311,7 +314,8 @@ func tip_at(p: Vector2) -> String:
 			return tips[i][1]
 	if mode == "yard" and not _has_point(p * unit()):
 		var role: String = map.role_at(p * unit())
-		if role != "" and not place(role).is_empty():
+		# Am gewählten Gebäude hängt das Schild schon, ein zweites würde es nur verdecken.
+		if role != "" and role != at and not place(role).is_empty():
 			return _short(place(role)["name"]) + "\n" + place(role)["line"]
 	return ""
 
@@ -1106,6 +1110,7 @@ func _draw() -> void:
 	off_zones.clear()
 	tips.clear()
 	_solid.clear()
+	drawn.clear()
 	if _view.is_empty():
 		return
 	_pen = _brush(self)
@@ -1119,6 +1124,8 @@ func _draw() -> void:
 	if info and mode in ["yard", "menu"]:
 		_house.draw_wares()
 	# Bei offenem Fenster reicht der Umriss, das Schild läge nur im Weg.
+	if mode == "yard" and not _mudder.now.is_empty():
+		_mudder.mark(_pen, true)
 	if mode in ["yard", "menu"]:
 		_house.draw_sign()
 	_rim.draw_bar(info)
@@ -1138,8 +1145,9 @@ func _draw() -> void:
 	elif mode == "deal":
 		deal.draw()
 	_rim.draw_note(_rim.draw_hints())
+	drawn.append("bars")
 	if mode == "yard" and not _mudder.now.is_empty():
-		_mudder.mark(_pen)
+		_mudder.mark(_pen, false)
 
 
 ## Höchstens vier Tasten, und nur solche, die gerade etwas tun: [[Tasten], Wort, Tage]

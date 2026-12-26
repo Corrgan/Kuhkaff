@@ -3463,7 +3463,7 @@ msgid "UI_FIELD_REST"
 msgstr "Brache"
 
 msgid "UI_TEST_BUILD"
-msgstr "Testversion 26.12.2026, Nr. 3"
+msgstr "Testversion 26.12.2026, Nr. 3c"
 
 msgid "UI_SIDELINES"
 msgstr "Nebenbei"
