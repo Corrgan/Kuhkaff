@@ -1003,8 +1003,10 @@ func _pointer() -> void:
 	for id: String in flags:
 		await hand.leave()
 		await hand.settle()
-		await hand._click_at(yard().zones[id].get_center() * yard().unit())
+		var at: Vector2 = yard().zones[id].get_center()
+		await hand._click_at(at * yard().unit())
 		await hand.settle()
+		same(yard().tip_after_click(at.round()), "", "%s: nach dem Klick verdeckt kein Schild das Fenster" % id)
 		ok(yard().mode != "yard" and yard().place()["pennants"].has(id.get_slice(":", 1)), "%s führt hin (%s, %s)" % [id, yard().at, yard().mode])
 
 	# Heu kaufen: zählen mit Knöpfen, gedrückt halten, bestätigen.
@@ -1037,6 +1039,9 @@ func _pointer() -> void:
 	await hand.settle()
 	same(yard().mode, "work", "kurz getippt zeigt die offene Arbeit")
 	if yard().mode == "work":
+		var end: Vector2 = yard().zones["end"].get_center()
+		same(yard().tip_at(end), "", "kein Schild über der offenen Arbeit")
+		same(yard().tip_after_click(end), "", "gleich nach dem Klick hängt nichts")
 		var first: String = main.game.open_work()[0][1]
 		await hand._click_at(yard().zones["work:0"].get_center() * yard().unit())
 		await hand.settle()

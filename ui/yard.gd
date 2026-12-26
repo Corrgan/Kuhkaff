@@ -27,6 +27,8 @@ const HOLD_MSEC: int = Rim.HOLD_MSEC
 const TAP_MSEC: int = 300
 const NOTE_MSEC: int = 5000
 const TIP_MSEC: int = 300
+## So weit muss die Maus nach einem Klick weiter, bevor wieder ein Schild kommt.
+const CLICK_QUIET: float = 8.0
 const REPEAT_FIRST: int = 350
 const REPEAT_EVERY: int = 60
 const FLASH_MSEC: int = 900
@@ -70,6 +72,7 @@ var tips: Array = []
 var _hover_at := Vector2.INF
 var _hover_since: int = 0
 var _tip_shown: String = ""
+var _clicked_at := Vector2.INF
 ## Beginn des Haltens, -1 = nicht gehalten.
 var held_since: int = -1
 var _solid: Array[Rect2] = []
@@ -289,6 +292,12 @@ func tip_at(p: Vector2) -> String:
 		if role != "" and not place(role).is_empty():
 			return _short(place(role)["name"]) + "\n" + place(role)["line"]
 	return ""
+
+
+## Das Schild, das jetzt dort hängen darf. Nach einem Klick bleibt es weg, bis die Maus ein Stück weiter ist:
+## Was der Klick gerade geöffnet hat, soll man lesen können.
+func tip_after_click(p: Vector2) -> String:
+	return "" if p.distance_to(_clicked_at) <= CLICK_QUIET else tip_at(p)
 
 
 ## Ein Satz vor dem Kauf, wenn danach der Zins fehlt. Gesperrt wird nichts.
@@ -710,6 +719,8 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	_note_device(event)
 	if event is InputEventMouseMotion:
+		if (event.position / unit()).distance_to(_clicked_at) > CLICK_QUIET:
+			_clicked_at = Vector2.INF
 		var over: String = _zone(event.position / unit())
 		if over.begins_with("row:") and mode == "deal":
 			deal.pick = int(over.get_slice(":", 1))
@@ -732,10 +743,10 @@ func _gui_input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and _mouse_hold:
 			command("hold_off")
 		elif event.pressed:
-			_press(event.button_index, _zone(event.position / unit()))
+			_press(event.button_index, _zone(event.position / unit()), (event.position / unit()).round())
 
 
-func _press(button: int, id: String) -> void:
+func _press(button: int, id: String, at: Vector2) -> void:
 	_answer = ""
 	match button:
 		MOUSE_BUTTON_RIGHT:
@@ -747,6 +758,7 @@ func _press(button: int, id: String) -> void:
 				var more: bool = button == MOUSE_BUTTON_WHEEL_UP if mode == "count" else button == MOUSE_BUTTON_WHEEL_DOWN
 				command("right" if more else "left")
 		MOUSE_BUTTON_LEFT:
+			_clicked_at = at
 			if id == "end":
 				_mouse_hold = true
 				command("hold")
@@ -907,7 +919,7 @@ func _watch_mouse(now: int) -> void:
 		_hover_since = now
 	var line: String = ""
 	if not pad and _listens() and now - _hover_since >= TIP_MSEC and Rect2(Vector2.ZERO, room()).has_point(p):
-		line = tip_at(p)
+		line = tip_after_click(p)
 	if line != _tip_shown:
 		_tip_shown = line
 		touch()

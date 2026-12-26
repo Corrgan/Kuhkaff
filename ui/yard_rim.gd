@@ -167,7 +167,9 @@ func draw_end(lower: int) -> void:
 	yard._pen.text(x + 24, y + 14, Texts.say("UI_END_HOLD"), Pen.BROWN)
 	cap(yard._pen, x + (91 if yard.pad else 92), y + 5, "hold")
 	yard.zones["end"] = Rect2(x, y, 109, 24)
-	yard.tip(yard.zones["end"], Texts.say("UI_TIP_END"))
+	# Bei „Noch offen“ hängt die Liste direkt darunter, das Schild läge darauf.
+	if yard.mode != "work":
+		yard.tip(yard.zones["end"], Texts.say("UI_TIP_END"))
 	if yard.mode == "yard":
 		var menu := Rect2(yard.room().x - 41, y + 27, 40, 14)
 		button(yard._pen, menu, Texts.say("UI_MENU"), "esc")
