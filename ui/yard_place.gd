@@ -47,33 +47,62 @@ func draw_wares() -> void:
 
 
 func draw_menu() -> void:
-	var all: Array = yard.place()["options"]
+	var r: Rect2 = yard._on_screen(yard.map.place_of(yard.at))
+	var size: Vector2 = _size(yard.options())
+	var x: float = r.end.x + 2
+	if x + size.x > yard.room().x - 2:
+		x = r.position.x - size.x - 4 if r.position.x - size.x - 4 >= 2 else yard.room().x - 2 - size.x
+	_list(yard._pen, x, clampf(r.position.y + 30, 46, yard.room().y - FOOT - 2 - size.y))
+
+
+## Die Auswahl zu einer Kachel: rechts neben dem Fenster, wenn dort Platz ist, sonst links davon.
+func draw_pick(pen: Pen) -> void:
+	var box: Rect2 = yard._tiles.frame()
+	var size: Vector2 = _size(yard.options())
+	var x: float = box.end.x + 4
+	if x + size.x > yard.room().x - 2:
+		x = box.position.x - size.x - 4
+	if x < 2:
+		x = yard.room().x - 2 - size.x
+	_list(pen, x, clampf(yard._tiles.row().position.y - 20, 46, yard.room().y - FOOT - 2 - size.y))
+
+
+func _right(o: Dictionary) -> String:
+	return o["price"] if o.get("price", "") != "" else str(o["days"]) if o["days"] > 0 else ""
+
+
+func _size(all: Array) -> Vector2:
 	var wide: float = 150
 	for o: Dictionary in all:
-		wide = maxf(wide, Pen.title_width(o["label"]) + (76 if o["days"] > 0 else 46))
-	var high: int = 24 * all.size() + 5
-	var r: Rect2 = yard._on_screen(yard.map.place_of(yard.at))
-	var x: float = r.end.x + 2
-	if x + wide > yard.room().x - 2:
-		x = r.position.x - wide - 4 if r.position.x - wide - 4 >= 2 else yard.room().x - 2 - wide
-	var y: float = clampf(r.position.y + 30, 46, yard.room().y - FOOT - 2 - high)
-	yard._pen.patch("ui_brett_dunkel", x, y, wide, high)
-	yard._solid.append(Rect2(x, y, wide, high))
+		var right: String = _right(o)
+		wide = maxf(wide, Pen.title_width(o["label"]) + 46 + (0.0 if right == "" else Pen.title_width(right) + (26 if o["days"] > 0 else 10)))
+	return Vector2(wide, 24 * all.size() + 5)
+
+
+func _list(pen: Pen, x: float, y: float) -> void:
+	var all: Array = yard.options()
+	var size: Vector2 = _size(all)
+	var wide: float = size.x
+	pen.patch("ui_brett_dunkel", x, y, wide, size.y)
+	yard._solid.append(Rect2(x, y, wide, size.y))
+	yard.zones.erase("do:a")
 	for i: int in all.size():
 		var o: Dictionary = all[i]
 		var yy: float = y + 3 + 24 * i
 		var on: bool = i == yard.choice
 		var off: bool = o["reason"] != ""
-		yard._pen.patch("ui_knopf_an" if on else "ui_knopf_aus" if off else "ui_knopf", x + 3, yy, wide - 6, 22)
-		yard._pen.centered(o["icon"], x + 14, yy + 10, Color(1, 1, 1, 0.45) if off else Color.WHITE)
+		pen.patch("ui_knopf_an" if on else "ui_knopf_aus" if off else "ui_knopf", x + 3, yy, wide - 6, 22)
+		pen.centered(o["icon"], x + 14, yy + 10, Color(1, 1, 1, 0.45) if off else Color.WHITE)
 		var color: Color = Color("#9b7b6b") if off and on else Pen.INK if on else Pen.SAND if off else Pen.WHITE
 		var shadow: Color = Color.TRANSPARENT if on else Pen.INK
-		yard._pen.title(x + 27, yy + 7, o["label"], color, -1, shadow)
-		if o["days"] > 0:
-			yard._pen.title(x + wide - 8, yy + 7, str(o["days"]), color, 1, shadow)
-			yard._pen.art("ui_k_tag", x + wide - 21 - Pen.title_width(str(o["days"])), yy + 5)
+		pen.title(x + 27, yy + 7, o["label"], color, -1, shadow)
+		var right: String = _right(o)
+		if right != "":
+			pen.title(x + wide - 8, yy + 7, right, color, 1, shadow)
+			if o["days"] > 0:
+				pen.art("ui_k_tag", x + wide - 21 - Pen.title_width(right), yy + 5)
 		yard.zones["option:%d" % i] = Rect2(x + 3, yy, wide - 6, 22)
-	yard._pen.patch("ui_wahl", x, y + 24 * yard.choice, wide, 28)
+	pen.patch("ui_wahl", x, y + 24 * yard.choice, wide, 28)
 
 
 func draw_bubble(pen: Pen) -> void:

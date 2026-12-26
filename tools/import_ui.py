@@ -163,7 +163,7 @@ def pennants():
 def symbols():
     del SYMBOL["leer"]
     for name in SYMBOL:
-        if name not in ("schmied", "zimmerei", "kontor", "karte", "zurueck", "schliessen", "auf", "zu"):
+        if name not in ("karte", "zurueck", "schliessen", "auf", "zu"):
             save(name, SYMBOL[name])
     save("jahresrad", karte(z.JAHRESRAD))
     s = sheet(9, 11)

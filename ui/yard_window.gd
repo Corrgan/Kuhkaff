@@ -6,8 +6,6 @@ const Art := preload("res://ui/art.gd")
 const Tiles := preload("res://ui/tiles.gd")
 const Texts := preload("res://io/texts.gd")
 
-const TILE := Tiles.SIZE
-const STEP: int = 64
 const FOOT: int = preload("res://ui/yard_rim.gd").FOOT
 
 var yard: Control
@@ -17,8 +15,34 @@ func _init(owner_yard: Control) -> void:
 	yard = owner_yard
 
 
+## Höhe des Balkens unter dem Titelbild und der Zeile darunter, in der die Kacheln beginnen.
+const PICTURE_HIGH: int = 34
+const HELD_HIGH: int = 44
+
+
+func tile_size() -> Vector2:
+	return yard.window.get("size", Tiles.SIZE)
+
+
+func step() -> int:
+	return int(tile_size().x) + int(yard.window.get("gap", 4))
+
+
 func width() -> int:
-	return 200 if yard.window["tiles"].size() <= 3 else 216
+	return int(yard.window.get("wide", 200 if yard.window["tiles"].size() <= 3 else 216))
+
+
+## So viele Kacheln stehen in der Reihe, die rollt.
+func slots() -> int:
+	return yard.window.get("slots", yard.window["tiles"].size())
+
+
+func _pictured() -> bool:
+	return yard.window.has("banner") and yard.window["banner"] != "" or not (yard.window["shed"] as Array).is_empty()
+
+
+func _bidding() -> bool:
+	return yard.mode == "count" and yard.count_now().get("in_tile", false)
 
 
 ## Steht das Fenster rechts? Nur wenn das Gebäude so nah am linken Kartenrand liegt, dass es sonst dahinter verschwände.
@@ -29,27 +53,38 @@ func right_side() -> bool:
 
 func frame() -> Rect2:
 	var wide: int = width()
-	var shed: bool = not (yard.window["shed"] as Array).is_empty()
-	return Rect2(yard.room().x - 2 - wide if right_side() else 2.0, 66, wide, 122 if shed else 94)
+	var high: float = (50 if _pictured() else 22) + tile_size().y + 6
+	if yard.window.has("note"):
+		high += 12
+	if yard.window.has("slots"):
+		high += HELD_HIGH
+	if _bidding():
+		high += 10
+	var y: float = 66.0 if high <= 122 else 58.0
+	y = minf(y, yard.room().y - FOOT - 2 - high)
+	return Rect2(yard.room().x - 2 - wide if right_side() else 2.0, y, wide, high)
 
 
 func row() -> Rect2:
 	var box: Rect2 = frame()
-	return Rect2(box.position.x + 6, box.end.y - 6 - TILE.y, box.size.x - 12, TILE.y)
+	return Rect2(box.position.x + 6, box.position.y + (50 if _pictured() else 22), box.size.x - 12, tile_size().y + (10 if _bidding() else 0))
 
 
 ## Legt den Streifen mit den Kacheln dorthin, wo das Fenster ist. Er schneidet ab, was darüber hinausrollt.
 func arrange() -> void:
-	yard._strip.visible = not yard.game.away() and yard.mode in ["tiles", "ask", "count"]
+	yard._strip.visible = not yard.game.away() and yard.mode in ["tiles", "ask", "count", "pick"]
 	if not yard._strip.visible:
 		return
 	var box: Rect2 = row()
-	var most: int = yard.window["tiles"].size() * STEP - 4 - int(box.size.x)
+	var gap: int = step() - int(tile_size().x)
+	var most: int = slots() * step() - gap - int(box.size.x)
+	var shown: int = mini(yard.tile, slots() - 1)
+	var peek: int = clampi((int(box.size.x) - int(tile_size().x)) / 2 - gap, 0, 20)
 	if most <= 0:
 		# Weniger Kacheln als Platz: in die Mitte.
 		yard._roll = most / 2
 	else:
-		yard._roll = clampi(clampi(yard._roll, (yard.tile + 1) * STEP + 20 - int(box.size.x), yard.tile * STEP - 20), 0, most)
+		yard._roll = clampi(clampi(yard._roll, (shown + 1) * step() + peek - int(box.size.x), shown * step() - peek), 0, most)
 	var left: int = 0 if yard._roll > 0 else 3
 	var right: int = 0 if yard._roll < most else 3
 	yard._strip.position = (box.position - Vector2(left, 3)) * yard.unit()
@@ -58,7 +93,7 @@ func arrange() -> void:
 
 
 func whole(i: int) -> bool:
-	return i * STEP >= yard._roll and i * STEP + TILE.x <= yard._roll + row().size.x
+	return i >= slots() or i * step() >= yard._roll and i * step() + tile_size().x <= yard._roll + row().size.x
 
 
 func draw_window() -> void:
@@ -71,45 +106,113 @@ func draw_window() -> void:
 	if not (yard.window["shed"] as Array).is_empty():
 		Tiles.shed(yard._pen, x + 4, y + 4, box.size.x - 8, yard.window["shed"])
 		beam = y + 33
+	elif _pictured():
+		_banner(x + 4, y + 4, box.size.x - 8)
+		beam = y + 33
 	yard._pen.patch("ui_brett_hell", x + 3, beam, box.size.x - 6, 7)
 	var name: String = yard._short(yard._name(yard.window["title"]))
 	var half: int = (int(Pen.title_width(name)) + 14) / 2
 	yard._pen.patch("ui_brett", x + floorf(box.size.x / 2) - half, beam - 2, 2 * half, 15)
 	yard._pen.title(x + floorf(box.size.x / 2), beam + 2, name, Pen.LINEN, 0, Pen.INK)
-	for i: int in yard.window["tiles"].size():
-		var r := Rect2(row().position + Vector2(i * STEP - yard._roll, 0), TILE).intersection(row())
-		if r.size.x > 0 and yard.mode == "tiles":
+	if yard.window.has("pages"):
+		_tabs(x, beam, box.size.x)
+	for i: int in slots():
+		var r := Rect2(row().position + Vector2(i * step() - yard._roll, 0), tile_size()).intersection(row())
+		if r.size.x > 0 and yard.mode in ["tiles", "pick"]:
 			yard.zones["tile:%d" % i] = r
+	if yard.window.has("slots"):
+		_held(x, row().end.y + 4, box.size.x)
+	if yard.window.has("note"):
+		yard._pen.text(x + box.size.x / 2, box.end.y - 11, yard.window["note"], Pen.SAND, 0, Pen.INK)
+
+
+func _banner(x: float, y: float, wide: float) -> void:
+	yard._pen.edge(x - 2, y - 2, wide + 4, PICTURE_HIGH + 4, Color("#a87144"))
+	yard._pen.edge(x - 1, y - 1, wide + 2, PICTURE_HIGH + 2, Pen.INK)
+	var picture: String = yard.window["banner"]
+	if yard.mode != "yard" and yard.tile < yard.window["tiles"].size() and yard.window["tiles"][yard.tile].has("banner"):
+		picture = yard.window["tiles"][yard.tile]["banner"]
+	var texture: Texture2D = Art.frame(picture)
+	var part: float = minf(wide, texture.get_width())
+	yard._pen.cut(texture, Rect2(0, 0, part, PICTURE_HIGH), x + floorf((wide - part) / 2), y)
+
+
+## Die beiden Seiten eines Fensters auf dem Balken, außen die Taste, mit der man wechselt.
+func _tabs(x: float, beam: float, wide: float) -> void:
+	var pages: Array = yard.window["pages"]
+	for side: int in 2:
+		var id: String = "page_prev" if side == 0 else "page_next"
+		var label: float = ceilf(Pen.width(pages[side])) + 10
+		var key: float = yard._rim.cap_wide(id)
+		var at: float = x + 4 if side == 0 else x + wide - 4 - key
+		var tab: float = at + key + 2 if side == 0 else at - 2 - label
+		yard._rim.cap(yard._pen, at, beam - 1, id)
+		var on: bool = int(yard.window["page"]) == side
+		yard._pen.patch("ui_leinen" if on else "ui_brett_dunkel", tab, beam - 2, label, 14)
+		yard._pen.text(tab + label / 2, beam + 2.5, pages[side], Pen.INK if on else Pen.SAND, 0)
+		if yard.mode == "tiles":
+			yard.zones["do:" + id] = Rect2(minf(at, tab), beam - 3, key + label + 2, 16)
+
+
+## Die angenommenen Aufträge unter der Reihe.
+func _held(x: float, y: float, wide: float) -> void:
+	yard._pen.fill(x + 4, y, wide - 8, HELD_HIGH - 4, Pen.DARK)
+	yard._pen.text(x + 8, y + 3, Texts.say("UI_HELD"), Pen.SAND, -1, Pen.INK)
+	var count: int = yard.window["tiles"].size() - slots()
+	var each: float = floorf((wide - 16 - 4 * (count - 1)) / count)
+	for i: int in count:
+		var r := Rect2(x + 8 + i * (each + 4), y + 13, each, 24)
+		var index: int = slots() + i
+		Tiles.held(yard._pen, r, yard.window["tiles"][index])
+		if index == yard.tile and yard.mode != "count":
+			yard._pen.patch("ui_wahl", r.position.x - 3, r.position.y - 3, r.size.x + 6, r.size.y + 6)
+		yard.zones["tile:%d" % index] = r
 
 
 func draw_strip() -> void:
-	if not yard.mode in ["tiles", "ask", "count"]:
+	if not yard.mode in ["tiles", "ask", "count", "pick"]:
 		return
 	var pen: Pen = yard._brush(yard._strip)
 	var from: Vector2 = yard._strip.get_meta("from")
-	for i: int in yard.window["tiles"].size():
-		Tiles.draw(pen, from.x + i * STEP, from.y, yard.window["tiles"][i], i == yard.tile, yard._short(yard._name(yard.window["tiles"][i]["name"])), yard._view["season"])
+	var size: Vector2 = tile_size()
+	for i: int in slots():
+		var t: Dictionary = yard.window["tiles"][i]
+		var bid: Array = []
+		if i == yard.tile and _bidding():
+			var c: Dictionary = yard.count_now()
+			bid = c["preview"].call(yard.amount)
+		Tiles.draw(pen, from.x + i * step(), from.y, t, i == yard.tile, yard._short(yard._name(t["name"])), yard._view["season"], size, bid)
+	if _bidding():
+		var left: float = from.x + yard.tile * step()
+		yard.zones["do:left"] = Rect2(row().position + Vector2(yard.tile * step() - yard._roll + 3, size.y - 4), Vector2(12, 12))
+		yard.zones["do:right"] = Rect2(row().position + Vector2(yard.tile * step() - yard._roll + size.x - 15, size.y - 4), Vector2(12, 12))
+		pen.patch("ui_wahl", left - 3, from.y - 3, size.x + 6, size.y + 16)
+		# Für die Maus: ein Klick auf den Betrag legt einen Pfennig drauf.
+		yard.zones["do:up"] = Rect2(row().position + Vector2(yard.tile * step() - yard._roll + 16, size.y - 4), Vector2(size.x - 32, 12))
 	# Sonst liegt die große Kachel darüber, und vom Rahmen guckte nur ein Strich heraus.
-	if yard.mode == "tiles":
-		pen.patch("ui_wahl", from.x + yard.tile * STEP - 3, from.y - 3, TILE.x + 6, TILE.y + 6)
+	elif yard.mode in ["tiles", "pick"] and yard.tile < slots():
+		pen.patch("ui_wahl", from.x + yard.tile * step() - 3, from.y - 3, size.x + 6, size.y + 6)
 
 
 ## Pfeile an den Rändern, an denen es weitergeht.
 func draw_edges(pen: Pen) -> void:
 	var box: Rect2 = row()
-	var y: float = box.position.y + floorf(TILE.y / 2) - 4
+	var tall: float = tile_size().y
+	var y: float = box.position.y + floorf(tall / 2) - 4
 	if yard._roll > 0:
-		pen.fill(box.position.x - 1, box.position.y - 1, 1, TILE.y + 2, Pen.INK)
+		pen.fill(box.position.x - 1, box.position.y - 1, 1, tall + 2, Pen.INK)
 		yard._over.draw_texture_rect(Art.frame("ui_pfeil"), Rect2(box.position.x + 1, y, -6, 9), false)
-	if yard._roll < yard.window["tiles"].size() * STEP - 4 - int(box.size.x):
-		pen.fill(box.end.x, box.position.y - 1, 1, TILE.y + 2, Pen.INK)
+	if yard._roll < slots() * step() - int(yard.window.get("gap", 4)) - int(box.size.x):
+		pen.fill(box.end.x, box.position.y - 1, 1, tall + 2, Pen.INK)
 		pen.art("ui_pfeil", box.end.x - 7, y)
 
 
 ## Große Kachel über der gewählten. Liefert ihre linke obere Ecke.
 func _card(pen: Pen, wide: int, high: int) -> Vector2:
 	var box: Rect2 = row()
-	var x: float = clampf(box.position.x + yard.tile * STEP - yard._roll - (wide - 60) / 2, 3, yard.room().x - 3 - wide)
+	var x: float = clampf(box.position.x + yard.tile * step() - yard._roll - (wide - tile_size().x) / 2, 3, yard.room().x - 3 - wide)
+	if yard.tile >= slots():
+		x = clampf(box.position.x + (box.size.x - wide) / 2, 3, yard.room().x - 3 - wide)
 	var y: float = minf(box.position.y + 2, yard.room().y - FOOT - 5 - high)
 	pen.patch("ui_leinen", x, y, wide, high)
 	pen.patch("ui_wahl", x - 3, y - 3, wide + 6, high + 6)

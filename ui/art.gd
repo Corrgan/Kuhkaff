@@ -1,6 +1,6 @@
 extends RefCounted
 ## Bilder und Schriften über Namen. Was zu einem Namen gehört, steht nur in assets/graphics.json (von Hand),
-## assets/graphics_lehnszeit.json (schreibt tools/import_art.py) und assets/graphics_oberflaeche.json (schreibt tools/import_ui.py):
+## assets/graphics_lehnszeit.json (schreibt tools/import_art.py) assets/graphics_oberflaeche.json (tools/import_ui.py) und assets/graphics_orte.json (tools/import_orte.py):
 ##   files          Einzelbilder        size    Größe eines Bilds      anchor  Fußpunkt im Bild
 ##   scale          ganzzahlige Vergrößerung. Das Spiel zeichnet im Raster 32 × 16, dafür steht hier 1
 ##   moves          Bewegungen: {name: {frames: [Bildnummern], fps}}; ohne Eintrag steht das erste Bild still
@@ -19,7 +19,7 @@ extends RefCounted
 ## Gelesen werden die rohen Dateien, damit ein ausgetauschtes PNG ohne Editor sofort gilt.
 
 const FOLDER: String = "res://assets/art"
-const TABLES: Array[String] = ["res://assets/graphics.json", "res://assets/graphics_lehnszeit.json", "res://assets/graphics_oberflaeche.json"]
+const TABLES: Array[String] = ["res://assets/graphics.json", "res://assets/graphics_lehnszeit.json", "res://assets/graphics_oberflaeche.json", "res://assets/graphics_orte.json"]
 const Plaid := preload("res://ui/plaid.gdshader")
 
 static var _table: Dictionary = {}

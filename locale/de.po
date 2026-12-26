@@ -994,9 +994,6 @@ msgstr "Sie essen {n} Scheffel Korn je Runde."
 msgid "UI_PEOPLE_WAGE"
 msgstr "Lohn je Runde: {money}"
 
-msgid "UI_CORVEE_HEAD"
-msgstr "Frondienst"
-
 msgid "UI_CORVEE_NONE"
 msgstr "In dieser Jahreszeit will der Lehnsherr nichts."
 
@@ -1101,9 +1098,6 @@ msgstr "Im Winter vergibt er Land. Wer in Gunst steht, bekommt es."
 
 msgid "UI_LORD_ASKED"
 msgstr "Du hast gefragt. Antwort gibt es beim Abschluss."
-
-msgid "UI_LAND_ASK"
-msgstr "Darum bitten"
 
 msgid "UI_LAND_HINT"
 msgstr "Kostet {money} und {favor} Gunst, aber nur, wenn du das Land bekommst."
@@ -1717,9 +1711,6 @@ msgstr "Holen"
 msgid "UI_FARM"
 msgstr "Der Hof"
 
-msgid "UI_FAVOR_COST"
-msgstr "{n} Gunst"
-
 msgid "UI_FIELD"
 msgstr "Feld"
 
@@ -1752,9 +1743,6 @@ msgstr "je Runde"
 
 msgid "UI_NOTHING_DUE"
 msgstr "nichts fällig"
-
-msgid "UI_RENT"
-msgstr "Grundzins"
 
 msgid "UI_LORD"
 msgstr "Lehnsherr"
@@ -2090,3 +2078,153 @@ msgstr "Schon gelieferte {n} {unit} {good} sind weg. Das Kontor nennt das Lagerk
 
 msgid "REASON_MORE_THAN_OPEN"
 msgstr "So viel fehlt gar nicht mehr."
+
+msgid "UI_PLACE_CARPENTER"
+msgstr "Zimmerei"
+
+msgid "UI_PLACE_LORD"
+msgstr "Gutshof"
+
+msgid "UI_AMOUNT"
+msgstr "Betrag"
+
+msgid "UI_TEN_GR"
+msgstr "10 Gr"
+
+msgid "UI_BID"
+msgstr "Bieten"
+
+msgid "UI_CANCEL"
+msgstr "Abbrechen"
+
+msgid "UI_DO_PICK"
+msgstr "Auswählen"
+
+msgid "UI_LOOK_CLOSE"
+msgstr "Genauer ansehen"
+
+msgid "UI_LOOK_HINT"
+msgstr "Kostet Zeit, zeigt aber, was der Verkäufer verschweigt."
+
+msgid "UI_MARKET_EMPTY"
+msgstr "Heute steht keine Kuh zum Verkauf."
+
+msgid "UI_SAID_NOTE"
+msgstr "* sagt nur der Verkäufer"
+
+msgid "UI_WANTS"
+msgstr "will {money_text}"
+
+msgid "UI_ASK_FIELD"
+msgstr "Acker erbitten"
+
+msgid "UI_ASK_MEADOW"
+msgstr "Wiese erbitten"
+
+msgid "UI_IN_WINTER"
+msgstr "im Winter"
+
+msgid "UI_LAND"
+msgstr "Land"
+
+msgid "UI_FAVOR"
+msgstr "Gunst"
+
+msgid "UI_FAVOR_HINT"
+msgstr "Wer gut beim Lehnsherrn steht, dem glaubt der Vogt eher und der Herr gibt leichter Land."
+
+msgid "UI_OF_100"
+msgstr "{n} von 100"
+
+msgid "UI_BATCH"
+msgstr "{n} je Tag"
+
+msgid "UI_KEEPS"
+msgstr "hält länger"
+
+msgid "UI_HELD"
+msgstr "Angenommen"
+
+msgid "UI_OF"
+msgstr "{n} von {all}"
+
+msgid "UI_TODAY_SHORT"
+msgstr "heute {money_text}"
+
+msgid "UI_UNTIL_YEARS"
+msgstr "bis {n} J."
+
+msgid "UI_BUILD"
+msgstr "Bauen"
+
+msgid "UI_REPAIR"
+msgstr "Flicken"
+
+msgid "UI_PATCH"
+msgstr "Flicken"
+
+msgid "UI_BUILDING"
+msgstr "Gebäude"
+
+msgid "UI_BUILD_HINT"
+msgstr "Ein Gebäude größer machen. Geht nur eines gleichzeitig."
+
+msgid "UI_REPAIR_HINT"
+msgstr "Was der Wind angerichtet hat, wieder heil machen."
+
+msgid "UI_BUILT_OUT"
+msgstr "Größer geht nicht."
+
+msgid "UI_LEVEL_NOW"
+msgstr "Jetzt Stufe {n}."
+
+msgid "UI_SCAFFOLD"
+msgstr "Hier steht schon das Gerüst."
+
+msgid "UI_SITE"
+msgstr "im Bau"
+
+msgid "UI_LINE_BROKEN"
+msgstr "Zu flicken: {n}"
+
+msgid "UI_LINE_SITE"
+msgstr "Im Bau: {building}"
+
+msgid "UI_LINE_WHOLE"
+msgstr "Alles heil."
+
+msgid "UI_REPAIR_ALL"
+msgstr "Alles flicken"
+
+msgid "UI_REPAIR_ALL_SHORT"
+msgstr "Alles flicken, {money_text}"
+
+msgid "UI_REPAIR_SUM"
+msgstr "Alles zusammen: {money} und {days}."
+
+msgid "UI_LOC_YARD"
+msgstr "Hof"
+
+msgid "UI_LOC_CITY"
+msgstr "Stadt"
+
+msgid "UI_LOC_MANOR"
+msgstr "Gutshof"
+
+msgid "UI_LOC_CARPENTER"
+msgstr "Zimmerei"
+
+msgid "UI_LOC_SMITHY"
+msgstr "Schmiede"
+
+msgid "UI_DAYS"
+msgstr "Tage: {n}"
+
+msgid "UI_SELLER"
+msgstr "Verkäufer: {name}"
+
+msgid "UI_TILE_RENT"
+msgstr "Zins"
+
+msgid "UI_TILE_CORVEE"
+msgstr "Fron"

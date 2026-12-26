@@ -126,7 +126,7 @@ func _yard() -> void:
 	await hand.command("a")
 	await shot("stall-verkaufen-frage")
 	await hand.leave()
-	for pair: Array in [["cows", "milk"], ["hay", "hay_buy"], ["goods", "sell"], ["goods", "buy"], ["manure", "each"], ["people", "hire"], ["people", "lord"]]:
+	for pair: Array in [["cows", "milk"], ["hay", "hay_buy"], ["goods", "sell"], ["goods", "buy"], ["manure", "each"], ["people", "hire"]]:
 		await hand.option(pair[0], pair[1])
 		await shot("fenster-%s-%s" % pair)
 		if main.game.yard.mode == "tiles":
@@ -166,21 +166,33 @@ func _info(name: String) -> void:
 	await hand.frames(3)
 
 
+## Die Orte außer dem Hof: Ansicht, Auswahl und jedes Fenster.
 func _trade() -> void:
 	await hand.begin(17, 2, 8)
+	for pair: Array in [["market", "buy"], ["lord", "lord"], ["workshop", "build"], ["workshop", "repair"]]:
+		await hand.go_to(pair[0])
+		await hand.settle()
+		await shot("ort-%s" % main.game.yard.location)
+		await hand.command("a")
+		await hand.settle()
+		await shot("ort-%s-auswahl" % pair[0])
+		await hand.pick_option(pair[1])
+		await shot("ort-%s-%s" % pair)
+		await _info("ort-%s-%s-info" % pair)
+		await hand.command("right")
+		await hand.settle()
+		await shot("ort-%s-%s-zweite" % pair)
+		await hand.leave()
 	var offers: Array = _view()["offers"]
 	await hand.option("market", "buy")
-	await shot("handel")
-	await hand.press("cow:%d" % offers[0]["id"])
-	await hand.press("look")
-	await shot("handel-genau-angesehen")
-	await hand.press("cow:%d" % offers[0]["id"])
-	await hand.press("bid")
-	await shot("handel-gegengebot")
-	await hand.press("bid_go")
-	await shot("handel-antwort")
-	await hand.press("trade_close")
-	await shot("nach-dem-handel")
+	await hand.tile(str(offers[0]["id"]))
+	await shot("markt-auswahl")
+	await hand.pick_option("bid")
+	await shot("markt-gebot")
+	await hand.command("a")
+	await hand.settle()
+	await shot("markt-antwort")
+	await hand.leave()
 
 
 ## Einstellungen, Debug-Einblendung und Fehlerbericht.

@@ -38,6 +38,10 @@ var _rim := Rim.new(self)
 var _house := AtPlace.new(self)
 var location: String = "yard"
 var places: Array[Dictionary] = []
+## Plätze aller Orte, für Wimpel und LT und RT.
+var everywhere: Array[Dictionary] = []
+## Wird gerade ein Gebot eingestellt? Dann gehört die Menge zum Bieten, nicht zum Hauptpunkt der Kachel.
+var bidding: bool = false
 ## Gewählter Platz und worin man gerade steckt: „yard“, „menu“, „tiles“, „ask“, „count“.
 var at: String = ""
 var mode: String = "yard"
@@ -81,14 +85,42 @@ func _init(owner_game: Control, place_map: Map) -> void:
 
 
 func _ready() -> void:
-	map.zoom = map_scale()
-	map.picked.connect(_on_picked)
-	map.pointed.connect(_on_pointed)
+	_wire()
 	_strip = _layer(true)
 	_strip.draw.connect(_tiles.draw_strip)
 	_over = _layer(false)
 	_over.draw.connect(_draw_over)
 	resized.connect(_on_resized)
+
+
+func _wire() -> void:
+	map.zoom = map_scale()
+	if not map.picked.is_connected(_on_picked):
+		map.picked.connect(_on_picked)
+		map.pointed.connect(_on_pointed)
+
+
+## Geht an einen anderen Ort, ohne Auswahl und Fenster mitzunehmen.
+func visit(to: String) -> void:
+	location = to
+	map = game.map_for(to)
+	_wire()
+	mode = "yard"
+	choice = 0
+	at = Places.LOCATIONS[to]["start"]
+	_here()
+	map.jump(_aim())
+	touch()
+
+
+func _here() -> void:
+	places.assign(everywhere.filter(func(p: Dictionary) -> bool: return p["location"] == location))
+	map.roles = places.map(func(p: Dictionary) -> String: return p["id"])
+	map.show_view(_view)
+	if place().is_empty():
+		at = places[0]["id"]
+		mode = "yard"
+	map.mark(at)
 
 
 func _layer(clip: bool) -> Control:
@@ -114,7 +146,8 @@ func scale_now() -> int:
 ## Zoom der Karte ohne Zutun: ganzzahlig, höchstens so nah wie die Bedienung.
 func map_scale() -> int:
 	var screen: Vector2i = get_window().size
-	var fits: int = mini(screen.x / SEEN.x, screen.y / SEEN.y)
+	var seen: Vector2i = Vector2i(Art.vec(map.plan["seen"])) if map.plan.has("seen") else SEEN
+	var fits: int = mini(screen.x / seen.x, screen.y / seen.y)
 	var out: int = int(map.plan["zoom"][0])
 	for z: float in map.plan["zoom"]:
 		if int(z) <= mini(fits, scale_now()):
@@ -146,17 +179,16 @@ func touch() -> void:
 
 func show_view(v: Dictionary) -> void:
 	_view = v
-	places = Places.build(game, v, location)
-	map.roles = places.map(func(p: Dictionary) -> String: return p["id"])
-	map.show_view(v)
-	if place().is_empty():
-		at = places[0]["id"]
-		mode = "yard"
+	everywhere = []
+	for name: String in Places.ORDER:
+		everywhere.append_array(Places.build(game, v, name))
+	_here()
 	if mode == "menu" and place()["options"].is_empty():
 		mode = "yard"
+	if mode == "pick":
+		mode = "tiles"
 	if mode in ["tiles", "ask", "count"]:
 		_load(false)
-	map.mark(at)
 	choice = clampi(choice, 0, maxi(0, place()["options"].size() - 1))
 	touch()
 
@@ -172,10 +204,12 @@ func pause() -> void:
 ## Neuer Mensch am Gerät: Auswahl von vorn.
 func fresh() -> void:
 	pause()
-	mode = "yard"
-	at = Places.LOCATIONS[location]["start"]
 	_note = ["", 0]
-	map.jump(_aim())
+	if not everywhere.is_empty():
+		visit("yard")
+	else:
+		mode = "yard"
+		map.jump(_aim())
 
 
 func place(id: String = at) -> Dictionary:
@@ -186,17 +220,34 @@ func place(id: String = at) -> Dictionary:
 
 
 func option() -> Dictionary:
-	var all: Array = place()["options"] if not place().is_empty() else []
-	return all[choice] if mode == "menu" and choice < all.size() else {}
+	var all: Array = options()
+	return all[choice] if mode in ["menu", "pick"] and choice < all.size() else {}
+
+
+## Die Punkte, unter denen gerade gewählt wird: am Gebäude oder an der Kachel.
+func options() -> Array:
+	if mode == "pick":
+		return window["tiles"][tile]["act"]["pick"]
+	return place()["options"] if not place().is_empty() else []
 
 
 func tile_now() -> Dictionary:
-	return window["tiles"][tile] if mode in ["tiles", "ask", "count"] else {}
+	return window["tiles"][tile] if mode in ["tiles", "ask", "count", "pick"] else {}
+
+
+## Die Menge, die gerade eingestellt wird.
+func count_now() -> Dictionary:
+	return tile_now()["second" if bidding else "act"]["count"]
 
 
 func choose(id: String, move_view: bool = true) -> void:
 	if place(id).is_empty():
-		return
+		for p: Dictionary in everywhere:
+			if p["id"] == id:
+				visit(p["location"])
+				break
+		if place(id).is_empty():
+			return
 	at = id
 	map.mark(id)
 	if move_view:
@@ -224,7 +275,7 @@ func hush() -> void:
 func open_places() -> Array[String]:
 	var out: Array[String] = []
 	for kind: String in Places.PENNANTS:
-		for p: Dictionary in places:
+		for p: Dictionary in everywhere:
 			if p["pennants"].has(kind) and not out.has(p["id"]):
 				out.append(p["id"])
 	return out
@@ -306,19 +357,27 @@ func _move(way: String) -> void:
 			var next: String = neighbor(at, way)
 			if next != "":
 				choose(next)
-		"menu":
+		"menu", "pick":
 			if way in ["up", "down"]:
-				choice = posmod(choice + (1 if way == "down" else -1), place()["options"].size())
+				choice = posmod(choice + (1 if way == "down" else -1), options().size())
 		"tiles":
+			var slots: int = window.get("slots", window["tiles"].size())
+			var from: int = 0 if tile < slots else slots
+			var to: int = slots if tile < slots else window["tiles"].size()
 			if way in ["left", "right"]:
-				tile = clampi(tile + (1 if way == "right" else -1), 0, window["tiles"].size() - 1)
+				tile = clampi(tile + (1 if way == "right" else -1), from, to - 1)
+			elif slots > 0 and slots < window["tiles"].size() and (way == "down") == (tile < slots):
+				tile = slots + mini(tile, window["tiles"].size() - slots - 1) if way == "down" else mini(tile - slots, slots - 1)
 		"count":
+			var step: int = count_now().get("step", 0)
 			if way in ["left", "right"]:
-				_add(SMALL_STEP if way == "right" else -SMALL_STEP)
+				_add((SMALL_STEP if step == 0 else step) * (1 if way == "right" else -1))
+			elif step > 0:
+				_add(1 if way == "up" else -1)
 
 
 func _add(by: int) -> void:
-	var c: Dictionary = tile_now()["act"]["count"]
+	var c: Dictionary = count_now()
 	amount = clampi(amount + by, c["least"], c["most"])
 
 
@@ -336,23 +395,47 @@ func _confirm() -> void:
 			var t: Dictionary = tile_now()
 			if t["reason"] != "":
 				say(t["reason"])
+			elif t["act"].has("pick"):
+				_pick()
 			elif t["act"].has("ask"):
 				mode = "ask"
 			elif t["act"].has("count"):
-				mode = "count"
-				amount = t["act"]["count"]["start"]
+				_start_count(false)
 			elif not t["act"].is_empty():
 				_do(t["act"])
 		"ask":
 			mode = "tiles"
 			_do(tile_now()["act"])
+		"pick":
+			var o: Dictionary = option()
+			if o["reason"] != "":
+				say(o["reason"])
+				return
+			mode = "tiles"
+			_do(o)
 		"count":
-			var c: Dictionary = tile_now()["act"]["count"]
+			var c: Dictionary = count_now()
 			var move: Dictionary = c["move"].call(amount)
 			mode = "tiles"
 			if _direct:
 				_enter_yard()
 			game.act(move)
+
+
+func _pick() -> void:
+	mode = "pick"
+	var all: Array = options()
+	choice = 0
+	for i: int in all.size():
+		if all[i]["reason"] == "":
+			choice = i
+			break
+
+
+func _start_count(for_bid: bool) -> void:
+	bidding = for_bid
+	mode = "count"
+	amount = count_now()["start"]
 
 
 func _step_back() -> void:
@@ -361,7 +444,7 @@ func _step_back() -> void:
 			mode = "yard"
 		"tiles":
 			_close_window()
-		"ask":
+		"ask", "pick":
 			mode = "tiles"
 		"count":
 			mode = "tiles"
@@ -378,7 +461,7 @@ func _enter_yard() -> void:
 func _close_window() -> void:
 	mode = "menu"
 	for i: int in place()["options"].size():
-		if place()["options"][i]["action"].get("list", "") == list and (not _direct or place()["options"][i]["action"].get("tile", "") == tile_id()):
+		if (place()["options"][i]["action"].get("list", "") == list or list in window.get("lists", [])) and place()["options"][i]["action"].get("list", "") == list and (not _direct or place()["options"][i]["action"].get("tile", "") == tile_id()):
 			choice = i
 	map.glide(_aim())
 
@@ -396,7 +479,7 @@ func _quick() -> void:
 		"tiles":
 			_do(_second())
 		"count":
-			amount = tile_now()["act"]["count"]["most"]
+			amount = count_now()["most"]
 
 
 ## Was X im Kachelfenster tut: etwas mit dieser Kachel oder alles auf einmal.
@@ -421,6 +504,8 @@ func _do(o: Dictionary) -> void:
 	elif action.has("bailiff"):
 		mode = "yard"
 		game.visit_bailiff()
+	elif action.has("bid"):
+		_start_count(true)
 	elif action.has("list"):
 		list = action["list"]
 		_direct = action.get("count", false)
@@ -435,8 +520,7 @@ func _open_window(id: String = "") -> void:
 		if window["tiles"][i]["id"] == id:
 			tile = i
 	if _direct:
-		mode = "count"
-		amount = tile_now()["act"]["count"]["start"]
+		_start_count(false)
 	map.glide(_aim())
 
 
@@ -451,7 +535,7 @@ func _load(first: bool) -> void:
 	for i: int in window["tiles"].size():
 		if not first and window["tiles"][i]["id"] == was:
 			tile = i
-	if not first and mode in ["ask", "count"] and tile_id() != was:
+	if not first and mode in ["ask", "count", "pick"] and tile_id() != was:
 		mode = "tiles"
 	if mode == "count":
 		_add(0)
@@ -459,7 +543,7 @@ func _load(first: bool) -> void:
 
 func _jump(by: int) -> void:
 	if mode == "count":
-		_add(by * BIG_STEP)
+		_add(by * BIG_STEP * maxi(1, count_now().get("step", 0)))
 		return
 	if mode != "yard":
 		return
@@ -472,9 +556,16 @@ func _jump(by: int) -> void:
 	_flash = [place()["pennants"].keys(), Time.get_ticks_msec() + FLASH_MSEC]
 
 
-## Zum nächsten Gebäude, das auch so ein Fenster hat, ohne es zu schließen.
+## Im Fenster mit Seiten die nächste Seite, sonst zum nächsten Gebäude, das auch so ein Fenster hat. Draußen zum nächsten Ort.
 func _turn_page(by: int) -> void:
+	if mode in ["yard", "menu"]:
+		visit(Places.ORDER[posmod(Places.ORDER.find(location) + by, Places.ORDER.size())])
+		return
 	if mode != "tiles":
+		return
+	if window.has("lists"):
+		list = window["lists"][posmod(int(window["page"]) + by, window["lists"].size())]
+		_open_window()
 		return
 	var all: Array = places.filter(func(p: Dictionary) -> bool: return p["look"] != "").map(func(p: Dictionary) -> String: return p["id"])
 	if all.size() < 2:
@@ -540,7 +631,7 @@ func _gui_input(event: InputEvent) -> void:
 	_note_device(event)
 	if event is InputEventMouseMotion:
 		var over: String = _zone(event.position / unit())
-		if over.begins_with("option:") and mode == "menu":
+		if over.begins_with("option:") and mode in ["menu", "pick"]:
 			choice = int(over.get_slice(":", 1))
 			touch()
 		elif over.begins_with("tile:") and mode == "tiles" and _tiles.whole(int(over.get_slice(":", 1))):
@@ -569,6 +660,8 @@ func _press(button: int, id: String) -> void:
 				choice = int(id.get_slice(":", 1))
 				command("a")
 			elif id.begins_with("tile:"):
+				if mode == "pick":
+					mode = "tiles"
 				var hit: int = int(id.get_slice(":", 1))
 				if hit == tile or _tiles.whole(hit):
 					tile = hit
@@ -583,7 +676,7 @@ func _on_picked(role: String) -> void:
 	if not _listens():
 		return
 	pad = false
-	if mode in ["ask", "count"]:
+	if mode in ["ask", "count", "pick"]:
 		return
 	if role == "" or role == at and mode != "yard":
 		command("b")
@@ -659,7 +752,7 @@ func _aim() -> Vector2:
 	if not Rect2(from + Vector2(0, TOP * q), seen - Vector2(0, (TOP + Rim.FOOT) * q)).encloses(r):
 		from = r.get_center() - seen / 2
 	from = from.clamp(Vector2.ZERO, (Art.vec(map.plan["size"]) - seen).max(Vector2.ZERO))
-	if mode in ["tiles", "ask", "count"]:
+	if mode in ["tiles", "ask", "count", "pick"]:
 		var wide: float = (_tiles.width() + 2) * q
 		var free: float = seen.x - wide
 		if r.size.x > free:
@@ -710,7 +803,7 @@ func _draw() -> void:
 	_rim.draw_end(lower)
 	if mode == "menu":
 		_house.draw_menu()
-	elif mode in ["tiles", "ask", "count"]:
+	elif mode in ["tiles", "ask", "count", "pick"]:
 		_tiles.draw_window()
 	_rim.draw_note(_rim.draw_hints())
 
@@ -754,6 +847,14 @@ func hints() -> Array:
 				out.append([["info"], Texts.say("UI_DO_INFO"), 0])
 		"ask":
 			out = [[["a"], Texts.say("UI_YES"), 0], [["b"], Texts.say("UI_NO"), 0]]
+		"pick":
+			out = [[["ways"], Texts.say("UI_DO_CHOOSE"), 0]]
+			if option()["reason"] == "":
+				out.append([["a"], Texts.say("UI_DO_IT"), option()["days"]])
+			out.append([["b"], Texts.say("UI_BACK"), 0])
+			out.append([["info"], Texts.say("UI_DO_INFO"), 0])
+		"count" when count_now().get("in_tile", false):
+			out = [[["ways"], Texts.say("UI_AMOUNT"), 0], [["prev", "next"], Texts.say("UI_TEN_GR"), 0], [["a"], Texts.say("UI_BID"), 0], [["b"], Texts.say("UI_CANCEL"), 0]]
 		"count":
 			out = [[["prev", "next"], Texts.say("UI_DO_TEN"), 0], [["x"], Texts.say("UI_DO_MOST"), 0], [["a"], tile_now()["act"]["label"], 0], [["b"], Texts.say("UI_BACK"), 0]]
 	return out
@@ -765,12 +866,14 @@ func _draw_over() -> void:
 	if _view.is_empty() or not game.awake or game.away():
 		return
 	var pen: Pen = _brush(_over)
-	if mode in ["tiles", "ask", "count"]:
+	if mode in ["tiles", "ask", "count", "pick"]:
 		_tiles.draw_edges(pen)
 	if mode == "ask":
 		_tiles.draw_ask(pen)
-	elif mode == "count":
+	elif mode == "count" and not count_now().get("in_tile", false):
 		_tiles.draw_count(pen)
+	elif mode == "pick":
+		_house.draw_pick(pen)
 	if info and mode != "yard":
 		_tiles.draw_details(pen)
 	if Time.get_ticks_msec() < int(_bubble[2]):

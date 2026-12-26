@@ -4,6 +4,8 @@ extends "res://tests/case.gd"
 const Art := preload("res://ui/art.gd")
 const Main := preload("res://ui/main.gd")
 const Texts := preload("res://io/texts.gd")
+const Places := preload("res://ui/places.gd")
+const Pen := preload("res://ui/pen.gd")
 
 const PO: String = "res://locale/de.po"
 
@@ -131,6 +133,34 @@ func test_map_fits() -> void:
 					ok(table.has(art), "Bild für " + art)
 
 
+## Die Karten der anderen Orte: Boden in Kartengröße, nur bekannte Bilder, nichts außerhalb.
+func test_other_maps_fit() -> void:
+	var table: Dictionary = Art.table()
+	var files: Array = Array(DirAccess.get_files_at("res://assets")).filter(func(f: String) -> bool: return f.begins_with("map_") and f.ends_with(".json"))
+	for place: Dictionary in Places.LOCATIONS.values():
+		ok(place["map"] == "res://assets/map.json" or files.has(str(place["map"]).get_file()), "Karte fehlt: %s" % place["map"])
+	for file: String in files:
+		ok(Places.LOCATIONS.values().any(func(p: Dictionary) -> bool: return str(p["map"]).get_file() == file), "Karte ohne Ort: " + file)
+		var m: Dictionary = _json("res://assets/" + file)
+		var area := Rect2(Vector2(-64, -64), Vector2(m["size"][0], m["size"][1]) + Vector2(128, 128))
+		for season: int in 4:
+			var ground: String = Art.look(m["ground"], season)
+			ok(ground != "" and table[ground]["size"] == m["size"], "%s: Boden so groß wie die Karte, Jahreszeit %d" % [file, season])
+		for id: String in m.get("weather", {}):
+			ok(epoch()["weather_by_id"].has(id) and table.has(m["weather"][id]), "%s: Wetter %s" % [file, id])
+		for t: Dictionary in m["things"]:
+			ok(table.has(t["art"]), "%s nennt unbekanntes Bild: %s" % [file, t["art"]])
+			ok(area.has_point(Art.vec(t["at"])), "%s: %s liegt außerhalb: %s" % [file, t["art"], t["at"]])
+		for at: Array in m.get("herd", []):
+			ok(area.has_point(Art.vec(at)), "%s: Kuhplatz außerhalb: %s" % [file, at])
+		same((m.get("herd_poses", []) as Array).size(), (m.get("herd", []) as Array).size(), file + ": je Kuhplatz eine Haltung")
+		for breed: Dictionary in epoch()["breeds"].values():
+			for color: String in breed["colors"]:
+				for pose: String in m.get("herd_poses", []):
+					for adult: bool in [true, false]:
+						ok(table.has(Art.cow({"breed": breed["id"], "color": color, "adult": adult}, pose)), "%s: Kuh %s %s %s" % [file, breed["id"], color, pose])
+
+
 ## Angebote, eigene Kühe und Nachbars Vieh kommen aus verschiedenen Stellen der Sicht. Aus jeder muss ein Bild werden.
 func test_every_cow_in_view_has_a_picture() -> void:
 	var table: Dictionary = Art.table()
@@ -198,6 +228,23 @@ func test_texts_of_the_interface() -> void:
 	for key: String in have:
 		if key.begins_with("UI_") or key.begins_with("HELP_"):
 			ok(used.has(key) or starts.any(func(s: String) -> bool: return key.begins_with(s)), "Text ohne Verwendung: " + key)
+
+
+## Unten links stehen höchstens zwei Zeilen in ganzer Breite (1920 x 1080: 480 Punkte). Was länger wäre, würde abgeschnitten.
+func test_messages_fit_in_two_lines() -> void:
+	Texts.setup()
+	var find := RegEx.create_from_string("(?m)^msgid \"(.+)\"\\nmsgstr \"(.*)\"$")
+	var slot := RegEx.create_from_string("\\{[a-z_]+\\}")
+	var checked: int = 0
+	for hit: RegExMatch in find.search_all(FileAccess.get_file_as_string(PO)):
+		var key: String = hit.get_string(1)
+		if key.begins_with("UI_") or key.begins_with("HELP_") or key.begins_with("BAILIFF_") or key.begins_with("REPLAY_"):
+			continue
+		checked += 1
+		var line: String = slot.sub(Texts.say(key), "Kiek-in-de-Köök", true)
+		var rows: int = Pen.wrap(line, 453).size()
+		ok(rows <= 2, "%s braucht %d Zeilen" % [key, rows])
+	ok(checked > 100, "Meldungen gefunden: %d" % checked)
 
 
 func test_sayings() -> void:

@@ -10,10 +10,25 @@ const SIZE := Vector2(60, 66)
 
 
 ## name ist schon gekürzt und für Bildschirmfotos im Bericht ersetzt.
-static func draw(pen: Pen, x: float, y: float, t: Dictionary, on: bool, name: String, season: int) -> void:
-	pen.patch("ui_leinen" if on else "ui_leinen_matt", x, y, SIZE.x, SIZE.y)
-	pen.text(x + 30, y + 3.5, Pen.fit(name, 56), Pen.INK, 0)
+static func draw(pen: Pen, x: float, y: float, t: Dictionary, on: bool, name: String, season: int, size: Vector2 = SIZE, bid: Array = []) -> void:
+	pen.patch("ui_leinen" if on else "ui_leinen_matt", x, y, size.x, size.y + (10 if not bid.is_empty() else 0))
+	if t["face"] == "lord" or t["face"] == "build":
+		pen.title(x + floorf(size.x / 2), y + (4 if t["face"] == "lord" else 5), name, Pen.INK, 0)
+	else:
+		pen.text(x + floorf(size.x / 2), y + 3.5, Pen.fit(name, size.x - 4), Pen.INK, 0)
 	match t["face"]:
+		"offer":
+			_offer(pen, x, y, t, season, bid)
+		"lord":
+			_lord(pen, x, y, t)
+		"tool":
+			_tool(pen, x, y, t)
+		"note":
+			_note(pen, x, y, t, season)
+		"build":
+			_build(pen, x, y, t, size)
+		"repair":
+			_repair(pen, x, y, t)
 		"cow":
 			animal(pen, x + 3, y + 11, "ui_kachel_wiese", Art.cow(t["cow"]), season)
 			_cow_values(pen, x, y, t["cow"])
@@ -47,8 +62,142 @@ static func draw(pen: Pen, x: float, y: float, t: Dictionary, on: bool, name: St
 				pen.text(x + 30 + wide / 2, yy, line, Pen.INK, 1)
 	if t["badge"]:
 		pen.art("ui_warnung", x + 4, y + 12)
-	if t["reason"] != "" and t["face"] != "cow":
-		pen.fill(x + 1, y + 1, SIZE.x - 2, SIZE.y - 2, Color(Pen.SAND, 0.45))
+	if t["reason"] != "" and t["face"] in ["plain", "price"]:
+		pen.fill(x + 1, y + 1, size.x - 2, size.y - 2, Color(Pen.SAND, 0.45))
+
+
+## Ein Symbol und eine Zahl mittig nebeneinander. title = große Ziffern.
+static func _pair(pen: Pen, x: float, y: float, parts: Array, title: bool = false, color: Color = Pen.INK) -> void:
+	var wide: float = -6
+	for p: Array in parts:
+		wide += (Pen.title_width(p[1]) if title else Pen.width(p[1])) + (13 if p[0] != "" else 0) + 6
+	var at: float = x - floorf(wide / 2)
+	for p: Array in parts:
+		if p[0] != "":
+			pen.centered(p[0], at + 5, y + (3.0 if not title else 4.0))
+			at += 13
+		at += ceilf(pen.title(at, y, p[1], color) if title else pen.text(at, y, p[1], color)) + 6
+
+
+static func _offer(pen: Pen, x: float, y: float, t: Dictionary, season: int, bid: Array) -> void:
+	var o: Dictionary = t["offer"]
+	animal(pen, x + 3, y + 11, "ui_kachel_wiese", Art.cow(o), season)
+	if not (t["shirt"] as Dictionary).is_empty():
+		pen.cloth(x + 47, y + 35, 8, t["shirt"]["shirt"], t["shirt"]["shirt_check"])
+	var i: int = 0
+	for pair: Array in [["ui_m_zahn", "age"], ["ui_m_kanne", "milk"], ["ui_m_herz", "health"]]:
+		if o["spans"].has(pair[1]):
+			pen.art(pair[0], x + 4, y + 47 + 8 * i)
+			pen.text(x + 14, y + 48 + 8 * i, Words.span(pair[1], o["spans"][pair[1]]), Pen.INK)
+		i += 1
+	if bid.is_empty():
+		pen.title(x + 30, y + 74, Texts.money(o["ask"], "SHORT"), Pen.DEEP_RED if t["dear"] else Pen.INK, 0)
+		return
+	pen.text(x + 30, y + 73, bid[1], Pen.BROWN, 0)
+	pen.fill(x + 3, y + 81, 54, 12, Pen.INK)
+	pen.fill(x + 4, y + 82, 52, 10, Pen.WHITE)
+	pen.title(x + 30, y + 83, bid[0], Pen.INK, 0)
+	pen.art("ui_minus", x + 5, y + 82)
+	pen.art("ui_plus", x + 47, y + 82)
+
+
+static func _lord(pen: Pen, x: float, y: float, t: Dictionary) -> void:
+	pen.fill(x + 3, y + 15, 54, 31, Pen.INK)
+	pen.art(t["picture"], x + 4, y + 16)
+	for i: int in t["rows"].size():
+		_pair(pen, x + 30, y + 51 + 12 * i, [t["rows"][i]])
+	if t.has("bar"):
+		pen.bar(x + 8, y + 66, 44, t["bar"])
+
+
+static func _tool(pen: Pen, x: float, y: float, t: Dictionary) -> void:
+	pen.fill(x + 3, y + 11, 54, 34, Pen.INK)
+	pen.art(t["picture"], x + 4, y + 12)
+	var e: Array = t["effect"]
+	# Entweder spart es Tage (vorher, nachher), oder ein Tag reicht für mehr Land.
+	if int(e[1]) > 1:
+		_pair(pen, x + 32, y + 51, [[e[0], Texts.say("UI_BATCH", {"n": e[1]})]])
+	else:
+		_pair(pen, x + 32, y + 51, [[e[0], "%d" % int(e[2])], ["", "→"], ["", str(int(e[3]))], ["ui_k_tag", ""]])
+	if t["owned"]:
+		pen.centered("ui_haken", x + 30, y + 72)
+	else:
+		pen.title(x + 30, y + 68, Texts.money(t["price"], "SHORT"), Pen.INK if int(t["price"]) <= int(t["money"]) else Pen.DEEP_RED, 0)
+
+
+static func _note(pen: Pen, x: float, y: float, t: Dictionary, season: int) -> void:
+	var c: Dictionary = t["contract"]
+	if c["good"] == "cattle":
+		pen.patch("ui_zeile", x + 4, y + 11, 54, 30)
+		pen.centered("ui_stall", x + 31, y + 26)
+		pen.text(x + 31, y + 44, Texts.say(c["color"]), Pen.INK, 0)
+		_pair(pen, x + 31, y + 53, [["ui_m_zahn", Texts.say("UI_UNTIL_YEARS", {"n": c["max_years"]})]])
+	else:
+		pen.patch("ui_zeile", x + 4, y + 11, 54, 30)
+		pen.centered({"rye": "ui_roggen", "oats": "ui_hafer", "hay": "ui_heu", "milk": "ui_milch"}[c["good"]], x + 31, y + 26)
+		pen.title(x + 31, y + 44, str(int(c["qty"])), Pen.INK, 0)
+		pen.text(x + 31, y + 53, Words.unit(c["good"]), Pen.INK, 0)
+	pen.text(x + 31, y + 62, t["due"], Pen.BROWN, 0)
+	pen.fill(x + 5, y + 70, 52, 1, Pen.SAND)
+	pen.title(x + 31, y + 74, Texts.money(c["price"], "SHORT"), Pen.INK, 0)
+	pen.text(x + 31, y + 86, Texts.say("UI_TODAY_SHORT", {"money_text": Texts.money(c["day_value"], "SHORT")}), Pen.BROWN, 0)
+
+
+## Ein Platz für einen angenommenen Auftrag, unter der Reihe.
+static func held(pen: Pen, r: Rect2, t: Dictionary) -> void:
+	var x: float = r.position.x
+	var y: float = r.position.y
+	if not t.has("contract"):
+		pen.edge(x, y, r.size.x, r.size.y, Pen.BROWN, 1)
+		pen.text(x + r.size.x / 2, y + 9, t["name"], Pen.SAND, 0)
+		return
+	var c: Dictionary = t["contract"]
+	pen.patch("ui_leinen", x, y, r.size.x, r.size.y)
+	pen.centered({"rye": "ui_roggen", "oats": "ui_hafer", "hay": "ui_heu", "milk": "ui_milch", "cattle": "ui_stall"}[c["good"]], x + 11, y + 12)
+	pen.text(x + 22, y + 3, Texts.say("UI_OF", {"n": c["delivered"], "all": c["qty"]}), Pen.INK)
+	pen.text(x + r.size.x - 4, y + 3, Pen.fit(t["due"], r.size.x - 58), Pen.BROWN, 1)
+	pen.bar(x + 22, y + 14, r.size.x - 28, float(c["delivered"]) / maxf(1, c["qty"]))
+
+
+static func _build(pen: Pen, x: float, y: float, t: Dictionary, size: Vector2) -> void:
+	var level: int = t["level"]
+	var id: String = t["building"]
+	var done: bool = (t["next"] as Dictionary).is_empty()
+	if done:
+		pen.art("ui_haus_%s_%d" % [id, level], x + floorf((size.x - 75) / 2), y + 17)
+		pen.centered("ui_haken", x + size.x / 2, y + size.y - 18)
+		return
+	pen.art("ui_haus_%s_%d" % [id, level], x + 4, y + 17)
+	pen.art("ui_haus_%s_%d" % [id, level + 1], x + size.x - 79, y + 17)
+	pen.art("ui_pfeil", x + floorf(size.x / 2) - 3, y + 49)
+	var parts: Array = t["icons"].duplicate()
+	for p: Array in parts:
+		if p[1] == "":
+			p[1] = Texts.say("UI_KEEPS")
+	_pair(pen, x + size.x / 2, y + 93, parts)
+	pen.fill(x + 6, y + 104, size.x - 12, 1, Pen.SAND)
+	_pair(pen, x + size.x / 2, y + 110, [["ui_k_muenze", Texts.money(t["next"]["price"], "SHORT")], ["ui_k_tag", str(t["next"]["days"])]], true)
+	if t["site"]:
+		pen.text(x + size.x / 2, y + 58, Texts.say("UI_SITE"), Pen.DEEP_RED, 0)
+
+
+static func _repair(pen: Pen, x: float, y: float, t: Dictionary) -> void:
+	var z: int = t["condition"]
+	pen.art("ui_schaden_%s_%d" % [t["building"], z], x + 3, y + 11)
+	var colors: Array = [Color("#8cc63f"), Color("#f0c74f"), Color("#e07a3a"), Pen.DEEP_RED]
+	for k: int in 4:
+		pen.fill(x + 8 + 11 * k, y + 52, 10, 6, Pen.INK)
+		pen.fill(x + 9 + 11 * k, y + 53, 8, 4, colors[z] if k < 4 - z else Pen.SAND)
+	pen.text(x + 30, y + 61, t["state"], Pen.INK, 0)
+	var cost: Dictionary = t["cost"]
+	if cost.is_empty():
+		pen.centered("ui_haken", x + 30, y + 76)
+		return
+	var parts: Array = []
+	if int(cost["price"]) > 0:
+		parts.append(["ui_k_muenze", str(int(cost["price"]) / 12)])
+	parts.append(["ui_k_tag", str(cost["days"])])
+	_pair(pen, x + 30, y + 72, parts, true)
 
 
 ## Ein Bild von der Karte vor kleiner Wiese, unten bündig und an den Rändern abgeschnitten.

@@ -1,0 +1,102 @@
+{
+ "size": [
+  640,
+  360
+ ],
+ "ground": "ort_city_boden",
+ "zoom": [
+  2,
+  3,
+  4,
+  6,
+  8
+ ],
+ "start_zoom": 4,
+ "home": [
+  320,
+  180
+ ],
+ "seen": [
+  480,
+  270
+ ],
+ "background": "#61a241",
+ "weather": {
+  "spring_wet": "wetter-regen",
+  "summer_rain": "wetter-regen",
+  "summer_hail": "wetter-hagel",
+  "autumn_storm": "wetter-sturm",
+  "autumn_fog": "wetter-nebel",
+  "winter_long": "wetter-schnee"
+ },
+ "things": [
+  {
+   "art": "ort_city_market",
+   "at": [
+    404,
+    231
+   ],
+   "role": "market"
+  },
+  {
+   "art": "ort_city_office",
+   "at": [
+    498,
+    221
+   ],
+   "role": "office"
+  },
+  {
+   "art": "ort_city_vorn2",
+   "at": [
+    477,
+    235
+   ]
+  },
+  {
+   "art": "ort_city_vorn3",
+   "at": [
+    318,
+    241
+   ]
+  },
+  {
+   "art": "ort_city_vorn4",
+   "at": [
+    529,
+    281
+   ]
+  },
+  {
+   "art": "ort_city_vorn5",
+   "at": [
+    482,
+    295
+   ]
+  }
+ ],
+ "herd": [
+  [
+   398,
+   229
+  ],
+  [
+   356,
+   249
+  ],
+  [
+   440,
+   251
+  ],
+  [
+   398,
+   267
+  ]
+ ],
+ "herd_poses": [
+  "steht-rechtsunten",
+  "steht-rechtsunten",
+  "steht-linksunten",
+  "steht-linksunten"
+ ]
+}

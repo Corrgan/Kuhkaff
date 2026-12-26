@@ -15,7 +15,9 @@ const SIDES: Dictionary = {SIDE_LEFT: [KEY_LEFT, JOY_BUTTON_DPAD_LEFT], SIDE_TOP
 const TRIGGER_AXES: Dictionary = {"next": JOY_AXIS_TRIGGER_RIGHT, "prev": JOY_AXIS_TRIGGER_LEFT}
 ## Wo ein Zug zu machen ist: [Platz, Punkt der Auswahl, Fenster]
 const WHERE: Dictionary = {"sow": ["fields", "look", "fields"], "harvest": ["fields", "look", "fields"], "manure": ["manure", "each", "manure"], "mow": ["meadows", "look", "meadows"], "care": ["cows", "look", "care"],
-	"buy_good": ["goods", "buy", "goods_buy"], "sell_good": ["goods", "sell", "goods_sell"], "hire_hand": ["people", "hire", "hire"], "hire_laborer": ["people", "hire", "hire"], "ask_land": ["people", "lord", "lord"]}
+	"buy_good": ["goods", "buy", "goods_buy"], "sell_good": ["goods", "sell", "goods_sell"], "hire_hand": ["people", "hire", "hire"], "hire_laborer": ["people", "hire", "hire"], "ask_land": ["lord", "lord", "lord"],
+	"build": ["workshop", "build", "build"], "repair": ["workshop", "repair", "repair"], "buy_tool": ["smith", "tools", "tools"],
+	"take_contract": ["office", "board", "board"], "deliver": ["office", "board", "board"]}
 
 var tree: SceneTree
 var main: Control
@@ -308,6 +310,7 @@ func leave() -> void:
 ## Geht mit dem Steuerkreuz zu einem Gebäude, auf kürzestem Weg. Mit der Maus wird es angeklickt, dann ist die Auswahl gleich offen.
 func go_to(id: String) -> void:
 	await leave()
+	await travel(id)
 	if device == "mouse":
 		await settle()
 		await _click_place(id)
@@ -321,6 +324,19 @@ func go_to(id: String) -> void:
 			return
 		await command(way)
 	fail("Zu viele Schritte bis " + id)
+
+
+## Wechselt mit LB und RB an den Ort, an dem es den Platz gibt.
+func travel(id: String) -> void:
+	for p: Dictionary in _yard().everywhere:
+		if p["id"] != id:
+			continue
+		for i: int in 8:
+			if _yard().location == p["location"] or trouble != "":
+				return
+			await command("page_next")
+			await settle()
+		fail("Kommt nicht nach " + str(p["location"]))
 
 
 ## Erster Schritt auf dem kürzesten Weg. "" = es gibt keinen.
@@ -379,9 +395,14 @@ func option(place: String, id: String) -> void:
 	if trouble == "" and _yard().mode == "yard":
 		await command("a")
 	await settle()
-	var ids: Array = _yard().place()["options"].map(func(o: Dictionary) -> String: return o["id"])
+	await pick_option(id)
+
+
+## Nimmt aus der offenen Auswahl (am Gebäude oder an der Kachel) einen Punkt.
+func pick_option(id: String) -> void:
+	var ids: Array = _yard().options().map(func(o: Dictionary) -> String: return o["id"])
 	if not ids.has(id):
-		fail("Kein Punkt %s bei %s, nur %s" % [id, place, ids])
+		fail("Kein Punkt %s bei %s, nur %s" % [id, _yard().at, ids])
 		return
 	if device == "mouse":
 		await _click_at(_spot(_yard().zones["option:%d" % ids.find(id)]))
@@ -421,14 +442,22 @@ func tile(id: String) -> void:
 
 ## Stellt die Menge ein: große Schritte, dann einzelne.
 func set_amount(want: int) -> void:
-	var most: int = _yard().tile_now()["act"]["count"]["most"]
+	var most: int = _yard().count_now()["most"]
+	var step: int = _yard().count_now().get("step", 0)
 	if most - want < absi(_yard().amount - want) / 10:
 		await command("x")
-	for i: int in 200:
+	for i: int in 300:
 		var by: int = want - _yard().amount
 		if trouble != "" or by == 0:
 			return
-		if absi(by) > 5:
+		if step > 0:
+			if absi(by) >= step * 5:
+				await command("next" if by > 0 else "prev")
+			elif by > 0 and by < step:
+				await command("up")
+			else:
+				await command("right" if by > 0 else "left")
+		elif absi(by) > 5:
 			await command("next" if by > 0 else "prev")
 		else:
 			await command("right" if by > 0 else "left")
@@ -512,8 +541,11 @@ func _own(id: int) -> Dictionary:
 
 ## Eine Kuh über ihre Zeile, mehrere über die Kästchen davor.
 func _pick(side: int, cows: Array) -> void:
+	# Mehrere verkaufen, anbieten und zurückziehen geht im Handelsfenster, von der Kuh im Stall aus.
 	if not main.game.trade.visible:
-		await option("market", "buy" if side == 0 else "sell")
+		await _window("cows", "sell", "sell")
+		await to_tile(str(cows[0]))
+		await command("x")
 	if cows.size() == 1:
 		await press(("cow:%d" if side == 0 else "own:%d") % cows[0])
 		return
@@ -525,6 +557,13 @@ func _pick(side: int, cows: Array) -> void:
 func _window(place: String, by: String, list: String) -> void:
 	if main.game.trade.visible or not (_yard().mode == "tiles" and _yard().at == place and _yard().list == list):
 		await option(place, by)
+
+
+## Ein Angebot auf dem Viehmarkt: Kachel wählen, dann aus der Auswahl daneben.
+func offer(cow: int, what: String) -> void:
+	await _window("market", "buy", "offers")
+	await tile(str(cow))
+	await pick_option(what)
 
 
 func perform(m: Dictionary) -> bool:
@@ -540,12 +579,14 @@ func perform(m: Dictionary) -> bool:
 			await tile(str(m["cow"]))
 		"corvee":
 			if m["mode"] == "work":
-				await option("people", "corvee")
+				await option("lord", "corvee")
 			else:
-				await _window("people", "lord", "lord")
-				await tile("corvee_pay")
+				await _window("lord", "lord", "lord")
+				await to_tile("corvee")
+				await command("x")
 		"ask_land":
-			await tile("land_" + m["kind"])
+			await to_tile("land")
+			await command("a" if m["kind"] == "field" else "x")
 		"hire_hand", "hire_laborer":
 			await tile(type)
 		"buy_good", "sell_good":
@@ -553,16 +594,32 @@ func perform(m: Dictionary) -> bool:
 			await set_amount(m["qty"])
 			await command("a")
 		"buy_cows":
-			await _pick(0, m["cows"])
-			await press("buy")
+			for id: int in m["cows"]:
+				await offer(id, "buy")
 		"look":
-			await _pick(0, [m["cow"]])
-			await press("look")
+			await offer(m["cow"], "look")
 		"bid_cow":
-			await _pick(0, [m["cow"]])
-			await press("bid")
-			await dial("bid", m["amount"])
-			await press("bid_go")
+			await offer(m["cow"], "bid")
+			await set_amount(m["amount"])
+			await command("a")
+		"build":
+			await tile(str(m["building"]))
+		"repair":
+			if m["buildings"].size() == 1:
+				await tile(str(m["buildings"][0]))
+			else:
+				await command("x")
+		"buy_tool":
+			await tile(str(m["tool"]))
+		"take_contract":
+			await tile("c%d" % m["contract"])
+		"deliver":
+			await tile("c%d" % m["contract"])
+			if _yard().mode == "count":
+				await set_amount(m["qty"])
+				await command("a")
+			elif _yard().mode == "pick":
+				await pick_option("cow%d" % m["cow"])
 		"sell_cows":
 			if m["cows"].size() == 1:
 				await _window("cows", "sell", "sell")

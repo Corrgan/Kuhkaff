@@ -1,0 +1,63 @@
+{
+ "size": [
+  640,
+  360
+ ],
+ "ground": "ort_carpenter_boden",
+ "zoom": [
+  2,
+  3,
+  4,
+  6,
+  8
+ ],
+ "start_zoom": 4,
+ "home": [
+  320,
+  180
+ ],
+ "seen": [
+  480,
+  270
+ ],
+ "background": "#61a241",
+ "weather": {
+  "spring_wet": "wetter-regen",
+  "summer_rain": "wetter-regen",
+  "summer_hail": "wetter-hagel",
+  "autumn_storm": "wetter-sturm",
+  "autumn_fog": "wetter-nebel",
+  "winter_long": "wetter-schnee"
+ },
+ "things": [
+  {
+   "art": "ort_carpenter_workshop",
+   "at": [
+    472,
+    191
+   ],
+   "role": "workshop"
+  },
+  {
+   "art": "ort_carpenter_vorn1",
+   "at": [
+    415,
+    195
+   ]
+  },
+  {
+   "art": "ort_carpenter_vorn2",
+   "at": [
+    366,
+    281
+   ]
+  },
+  {
+   "art": "ort_carpenter_vorn3",
+   "at": [
+    344,
+    297
+   ]
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+# Offene Punkte der Oberfläche
+
+## Nachts entschieden
+
+### Orte
+- Die gerollte Karte unten rechts gibt es nicht. Stattdessen steht draußen neben der Hinweiszeile ein Kasten mit LB, Ortsname und RB, auch mit der Maus anklickbar.
+- Reihenfolge der Orte mit RB: Hof, Stadt, Gutshof, Zimmerei, dann die Schmiede.
+- Lehnsherr und Viehmarkt sind vom Hof weggezogen. Im Haupthaus bleibt das Anheuern.
+- Mehrere Kühe auf einmal verkaufen, anbieten und zurückziehen geht weiter im alten Handelsfenster, von der Kuh im Stall aus mit X.
+- Beim Bieten zählen links und rechts einen Groschen, hoch und runter einen Pfennig. Mit der Maus zählt ein Klick auf den Betrag einen Pfennig drauf.
+- Auf den Kacheln beim Lehnsherrn steht „Zins“ und „Fron“, die langen Wörter passen nicht.
+- Meldungen unten links werden nie abgeschnitten: höchstens zwei Zeilen, wenn nötig über der Hinweiszeile. Ein Test prüft alle Meldungen aus de.po auf Überlänge.

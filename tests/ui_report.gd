@@ -66,8 +66,8 @@ func _go() -> void:
 	await hand.press("continue")
 	await hand.option("market", "buy")
 	await _check_game_report(await _report(true, "Viehmarkt"), "Viehmarkt")
-	ok(main.game.trade.visible, "Handelsfenster steht noch")
-	await hand.press("trade_close")
+	ok(main.game.yard.mode == "tiles", "Viehmarkt steht noch offen")
+	await hand.leave()
 	for i: int in 40:
 		if main.game.bailiff.visible:
 			break

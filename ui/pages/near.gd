@@ -1,5 +1,5 @@
 extends RefCounted
-## Viehmarkt und die anderen Höfe: was man übern Zaun sieht.
+## Die anderen Höfe: was man übern Zaun sieht.
 
 const Texts := preload("res://io/texts.gd")
 const Words := preload("res://ui/words.gd")
@@ -8,9 +8,7 @@ const Places := preload("res://ui/places.gd")
 
 
 static func places(_ui: Object, v: Dictionary) -> Array:
-	var out: Array = [{"id": "market", "name": Texts.say("UI_PLACE_MARKET"), "line": Texts.say("UI_LINE_MARKET", {"n": v["offers"].size()}), "quick": 0, "options": [
-		Places.option("buy", "ui_stall", Texts.say("UI_BUY_COW"), {"trade": 0}, {"hint": Texts.say("UI_TRADE_HEAD", {"percent": int(v["market"]["cattle"]["level"]) / 100})}),
-		Places.option("sell", "ui_zins", Texts.say("UI_SELL_COW"), {"trade": 1}, {"hint": Texts.say("UI_SELL_COW_HINT")})]}]
+	var out: Array = []
 	var slot: int = 0
 	for i: int in (v["farms"] as Array).size():
 		if i == int(v["farm"]):

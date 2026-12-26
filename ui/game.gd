@@ -32,6 +32,7 @@ var bailiff: BailiffWindow
 var awake: bool = false
 var idle_msec: int = IDLE_MSEC
 var _view: Dictionary = {}
+var _maps: Dictionary = {}
 var _last_input: int = 0
 var _hands := Hands.new()
 var _sayings: Array = []
@@ -46,9 +47,23 @@ func _init(new_match: Match) -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 
 
+## Karte eines Orts. Sie wird beim ersten Besuch aufgebaut, zu sehen ist immer nur eine.
+func map_for(location: String) -> Map:
+	if not _maps.has(location):
+		var fresh := Map.new(Places.LOCATIONS[location]["map"])
+		_maps[location] = fresh
+		add_child(fresh)
+		move_child(fresh, map.get_index())
+	map.visible = false
+	map = _maps[location]
+	map.visible = true
+	return map
+
+
 func _ready() -> void:
 	map = Map.new(Places.LOCATIONS["yard"]["map"])
 	add_child(map)
+	_maps = {"yard": map}
 	yard = Yard.new(self, map)
 	add_child(yard)
 	_hands.triggers_repeat = true

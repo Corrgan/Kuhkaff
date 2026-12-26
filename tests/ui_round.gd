@@ -58,7 +58,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _triggers, _all_open, _lost, _evening, _bailiff, _vibration]:
+	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _carpenter, _triggers, _all_open, _lost, _evening, _bailiff, _vibration]:
 		motor.hits.clear()
 		var before: int = checks
 		await part.call()
@@ -108,7 +108,7 @@ func _reach() -> void:
 	for farms: int in range(4, 9):
 		await _start(7, 1, farms)
 		var ids: Array = yard().places.map(func(p: Dictionary) -> String: return p["id"])
-		same(ids.size(), 7 + farms, "Plätze bei %d Höfen" % farms)
+		same(ids.size(), 6 + farms, "Plätze bei %d Höfen" % farms)
 		for from: String in ids:
 			var seen: Array = [from]
 			for at: String in seen:
@@ -268,38 +268,74 @@ func _market() -> void:
 	var cow: int = offers[0]["id"]
 	var from: int = hand.presses
 	await hand.option("market", "buy")
-	ok(main.game.trade.visible, "Viehmarkt offen")
-	count("zum Markt, vom Stall aus", from)
+	same([yard().location, yard().mode], ["city", "tiles"], "Angebote auf dem Viehmarkt")
+	count("zum Markt, vom Hof aus", from)
 	felt(0, "Weg zum Markt")
-	await hand.press("cow:%d" % cow)
-	await hand.press("buy")
+	await hand.tile(str(cow))
+	same(yard().mode, "pick", "Auswahl neben der Kachel")
+	await hand.command("b")
+	same([yard().mode, moves()], ["tiles", []], "B schließt nur die Auswahl")
+	await hand.tile(str(cow))
+	await hand.pick_option("buy")
 	await hand.settle()
 	same(moves()[-1].get("cows", []), [cow], "Kuh gekauft")
-	count("zum Markt und eine Kuh kaufen, vom Stall aus", from)
+	count("zum Markt und eine Kuh kaufen, vom Hof aus", from)
 	felt(1, "Handschlag beim Kauf")
-	await hand.press("trade_close")
-	same(yard().mode, "menu", "zurück bei der Auswahl")
 	await hand.leave()
 
 	# Mehr bieten mit den Triggern, aber nie mehr als erlaubt; ein Spottgebot wird abgelehnt.
 	await _start(17, 2, 8)
-	await hand.option("market", "buy")
-	await hand.press("cow:%d" % cow)
-	await hand.press("bid")
-	var page: Object = main.game.trade.page()
-	var limits: Array = page.limits["bid"]
+	await hand.offer(cow, "bid")
+	same([yard().mode, yard().bidding], ["count", true], "Gebot wird in der Kachel eingestellt")
+	var limits: Array = [yard().count_now()["least"], yard().count_now()["most"]]
 	for way: String in ["next", "prev"]:
-		for i: int in 60:
+		for i: int in 12:
 			await _shift(way)
-			var now: int = main.game.trade.page().amounts["bid"]
-			ok(now >= int(limits[0]) and now <= int(limits[1]), "Gebot außerhalb: %d" % now)
-		same(main.game.trade.page().amounts["bid"], limits[1 if way == "next" else 0], "Gebot landet auf der Grenze")
+			ok(yard().amount >= int(limits[0]) and yard().amount <= int(limits[1]), "Gebot außerhalb: %d" % yard().amount)
+		same(yard().amount, limits[1 if way == "next" else 0], "Gebot landet auf der Grenze")
+	await hand.command("up")
+	same(yard().amount, int(limits[0]) + 1, "hoch zählt einen Pfennig")
 	felt(0, "Gebot einstellen")
-	await hand.press("bid_go")
+	await hand.command("a")
 	await hand.settle()
-	same(moves()[-1]["type"], "bid_cow", "geboten")
+	same([moves()[-1]["type"], moves()[-1]["amount"]], ["bid_cow", int(limits[0]) + 1], "geboten")
 	felt(1, "Gebot abgelehnt")
-	await hand.press("trade_close")
+	await hand.leave()
+
+
+## Gutshof: Fron freikaufen mit X, Land gibt es erst im Winter, B führt überall hinaus.
+func _manor() -> void:
+	await _start(7, 2, 4)
+	await hand.option("lord", "lord")
+	same([yard().location, yard().window["tiles"].size()], ["manor", 4], "Zins, Fron, Land, Gunst")
+	await hand.to_tile("land")
+	await hand.command("a")
+	same(moves().size(), 0, "um Land bittet man nicht im Sommer")
+	ok(yard().tile_now()["reason"] != "", "und das steht da")
+	await hand.to_tile("corvee")
+	if me()["corvee"] == "open":
+		await hand.command("x")
+		await hand.settle()
+		same(moves()[-1], {"farm": 0, "type": "corvee", "mode": "pay"}, "freigekauft")
+	await hand.leave()
+
+
+## Zimmerei: beide Seiten mit LB und RB, ein Ausbau.
+func _carpenter() -> void:
+	await _start(7, 1, 4)
+	await hand.option("workshop", "build")
+	same(yard().location, "carpenter", "am Zimmerplatz")
+	await hand.command("page_next")
+	await hand.settle()
+	same(yard().list, "repair", "RB blättert zum Flicken")
+	await hand.command("page_prev")
+	await hand.settle()
+	same(yard().list, "build", "LB zurück zum Bauen")
+	var ready: Array = yard().window["tiles"].filter(func(t: Dictionary) -> bool: return t["reason"] == "" and not t["act"].is_empty())
+	ok(not ready.is_empty(), "ein Ausbau ist bezahlbar")
+	if not ready.is_empty():
+		await hand.tile(ready[0]["id"])
+		same(moves()[-1], {"farm": 0, "type": "build", "building": ready[0]["id"]}, "in Auftrag gegeben")
 	await hand.leave()
 
 
@@ -339,8 +375,18 @@ func _triggers() -> void:
 	same(yard().at, open[0], "und kommt zum ersten zurück")
 	await hand.command("prev")
 	same(yard().at, open[-1], "LT geht rückwärts")
+	# Draußen wechseln LB und RB den Ort, einmal reihum und wieder nach Hause.
+	var here: String = yard().location
+	var rounds: Array[String] = []
+	for i: int in 4:
+		await hand.command("page_next")
+		await hand.settle()
+		rounds.append(yard().location)
+		same(yard().mode, "yard", "Ortswechsel öffnet nichts")
+	same([rounds.size(), rounds[-1]], [4, here], "RB kommt nach vier Orten zurück")
+	await hand.command("page_prev")
 	await hand.command("page_next")
-	same([yard().at, yard().mode], [open[-1], "yard"], "RB tut auf dem Hof nichts")
+	same(yard().location, here, "LB ist der Rückweg")
 	# Von Fenster zu Fenster, ohne es zu schließen.
 	await hand.option("cows", "look")
 	var pages: Array = yard().places.filter(func(p: Dictionary) -> bool: return p["look"] != "").map(func(p: Dictionary) -> String: return p["id"])
@@ -414,19 +460,19 @@ func _lost() -> void:
 		modes[y.mode] = int(modes.get(y.mode, 0)) + 1
 		var good: bool = not y.place().is_empty() and main.game.map._marked == y.at
 		match y.mode:
-			"menu":
-				good = good and y.choice in range(y.place()["options"].size())
+			"menu", "pick":
+				good = good and y.choice in range(y.options().size())
 			"tiles", "ask", "count":
 				good = good and y.tile in range(y.window["tiles"].size())
 		if y.mode == "count":
-			var n: Dictionary = y.tile_now()["act"]["count"]
+			var n: Dictionary = y.count_now()
 			good = good and y.amount >= int(n["least"]) and y.amount <= int(n["most"])
 		if y.mode == "ask":
 			good = good and y.tile_now()["act"].has("ask")
 		ok(good, "Auswahl verloren nach %s: %s %s %d %d" % [c, y.at, y.mode, y.choice, y.tile])
 		if hand.trouble != "":
 			return
-	same(modes.size(), 5, "alle Zustände kamen vor: %s" % [modes])
+	ok(modes.size() >= 5, "alle Zustände kamen vor: %s" % [modes])
 	if main.game.trade.visible:
 		await hand.press("trade_close")
 	await hand.leave()

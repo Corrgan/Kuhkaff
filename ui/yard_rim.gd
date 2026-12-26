@@ -10,10 +10,12 @@ const Texts := preload("res://io/texts.gd")
 const TOP: int = 19
 const FOOT: int = 16
 ## So lange muss Feierabend gehalten werden. Wer kürzer als TAP_MSEC drückt, will ins Menü.
+## Schmaler als das lohnt sich eine Meldung neben den Hinweisen nicht.
+const NOTE_NARROW: float = 90.0
 const HOLD_MSEC: int = 1000
 ## Tasten je Befehl: [Bild am Controller, Aufschrift auf der Tastatur]
 const CAPS: Dictionary = {"a": ["ui_taste_a", "UI_KEY_ENTER"], "b": ["ui_taste_b", "UI_KEY_ESCAPE"], "x": ["ui_taste_x", "X"], "info": ["ui_taste_y", "I"], "ways": ["ui_taste_kreuz", "UI_KEY_ARROWS"],
-	"prev": ["ui_taste_lt", "UI_KEY_TAB_BACK"], "next": ["ui_taste_rt", "UI_KEY_TAB"], "esc": ["ui_taste_menue", "UI_KEY_ESCAPE"], "hold": ["ui_taste_menue", "F"]}
+	"page_prev": ["ui_taste_lb", "Q"], "page_next": ["ui_taste_rb", "E"], "prev": ["ui_taste_lt", "UI_KEY_TAB_BACK"], "next": ["ui_taste_rt", "UI_KEY_TAB"], "esc": ["ui_taste_menue", "UI_KEY_ESCAPE"], "hold": ["ui_taste_menue", "F"]}
 
 var yard: Control
 
@@ -84,7 +86,7 @@ func draw_pennants(lower: int) -> void:
 	var lit: Array = yard._flash[0] if Time.get_ticks_msec() < int(yard._flash[1]) else []
 	for kind: String in Places.PENNANTS:
 		var n: int = 0
-		for p: Dictionary in yard.places:
+		for p: Dictionary in yard.everywhere:
 			n = p["pennants"].get(kind, n)
 		if n == 0:
 			continue
@@ -167,6 +169,8 @@ func draw_hints() -> float:
 			x += 15 + ceilf(yard._pen.text(x + 7, y + 5, str(h[2]), Pen.WHITE))
 		if (h[0] as Array).size() == 1 and h[0][0] != "ways":
 			yard.zones["do:" + h[0][0]] = Rect2(from - 3, y, x - from - 3, 15)
+	if yard.mode == "yard" and not yard.info:
+		left = _draw_place_switch(left, y)
 	return left
 
 
@@ -175,6 +179,24 @@ func _foot_box(x: float, y: float, wide: float) -> void:
 	yard._pen.fill(x + 1, y + 1, wide - 2, 13, Pen.DARK)
 	yard._pen.fill(x + 1, y + 1, wide - 2, 1, Pen.BROWN)
 	yard._solid.append(Rect2(x, y, wide, 15))
+
+
+## Links neben der Hinweiszeile: wo man ist und mit welchen Tasten man weiterkommt.
+func _draw_place_switch(right: float, y: float) -> float:
+	var name: String = Texts.say("UI_LOC_" + yard.location.to_upper())
+	var key: float = cap_wide("page_prev")
+	var text: float = 0
+	for id: String in Places.ORDER:
+		text = maxf(text, ceilf(Pen.width(Texts.say("UI_LOC_" + id.to_upper()))))
+	var wide: float = 2 * key + text + 16
+	var x: float = right - 3 - wide
+	_foot_box(x, y, wide)
+	cap(yard._pen, x + 3, y + 1, "page_prev")
+	yard._pen.text(x + wide / 2, y + 5, name, Pen.WHITE, 0)
+	cap(yard._pen, x + wide - 3 - key, y + 1, "page_next")
+	yard.zones["do:page_prev"] = Rect2(x, y, wide / 2, 15)
+	yard.zones["do:page_next"] = Rect2(x + wide / 2, y, wide / 2, 15)
+	return x
 
 
 ## Unten links: warum etwas nicht geht, sonst die letzte Meldung, sonst das Wetter.
@@ -186,7 +208,7 @@ func draw_note(limit: float) -> void:
 	elif not yard.game.awake:
 		line = Texts.say("UI_BUSY")
 		icon = "ui_k_tag"
-	elif yard.mode == "menu":
+	elif yard.mode in ["menu", "pick"]:
 		line = yard.option()["reason"]
 	elif yard.mode == "tiles":
 		line = yard.tile_now()["reason"]
@@ -198,13 +220,22 @@ func draw_note(limit: float) -> void:
 		line = last[1]
 		icon = last[0]
 	line = yard._name(line)
+	# Keine Meldung wird abgeschnitten: neben den Hinweisen höchstens zwei Zeilen, sonst darüber in ganzer Breite.
 	var y: float = yard.room().y - FOOT
 	var free: float = limit - 4 - 21 - 2
-	if Pen.width(line) > free and (pressing or yard.info or free < 60):
-		# Ein Grund muss ganz zu lesen sein, dann eben eine Zeile höher.
+	var rows: Array[String] = Pen.wrap(line, free) if free >= NOTE_NARROW else ([] as Array[String])
+	if rows.is_empty() or rows.size() > 2:
 		y -= 17
-		free = yard.room().x - 27
-	line = Pen.fit(line, free)
-	_foot_box(2, y, 21 + ceilf(Pen.width(line)))
+		rows = Pen.wrap(line, yard.room().x - 27)
+	var wide: float = 0
+	for row: String in rows:
+		wide = maxf(wide, ceilf(Pen.width(row)))
+	var high: float = 15 + 9 * (rows.size() - 1)
+	y -= high - 15
+	yard._pen.fill(2, y, 21 + wide, high, Pen.INK)
+	yard._pen.fill(3, y + 1, 19 + wide, high - 2, Pen.DARK)
+	yard._pen.fill(3, y + 1, 19 + wide, 1, Pen.BROWN)
+	yard._solid.append(Rect2(2, y, 21 + wide, high))
 	yard._pen.centered(icon, 10, y + 7)
-	yard._pen.text(19, y + 5, line, Pen.LINEN)
+	for i: int in rows.size():
+		yard._pen.text(19, y + 5 + 9 * i, rows[i], Pen.LINEN)

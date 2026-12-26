@@ -176,6 +176,14 @@ func show_view(v: Dictionary) -> void:
 	_dress(v["season"])
 	_set_weather(v["weather"])
 	var me: Dictionary = v["me"]
+	# Die Kühe vom Viehmarkt stehen da, wo der Ort Platz für sie nennt.
+	var herd: Array = plan.get("herd", [])
+	var here: Array = (v["offers"] as Array).filter(func(o: Dictionary) -> bool: return int(o["owner"]) < 0)
+	for i: int in mini(here.size(), herd.size()):
+		_own.append_array(_place(Art.cow(here[i], plan["herd_poses"][i]), Art.vec(herd[i]), "market"))
+	if not plan.has("cows"):
+		mark(_marked)
+		return
 	for i: int in mini(me["fields"].size(), plan["fields"].size()):
 		_ground(field_art(me["fields"][i], v["season"]), Art.vec(plan["fields"][i]), "fields")
 	for i: int in mini(me["meadows"].size(), plan["meadows"].size()):
