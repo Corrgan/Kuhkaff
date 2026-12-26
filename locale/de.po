@@ -468,6 +468,168 @@ msgstr "Das kannst du noch nicht."
 msgid "REASON_USED_THIS_YEAR"
 msgstr "Dieses Jahr schon benutzt."
 
+msgid "SUITOR_DILIGENT"
+msgstr "Bringt nichts mit, packt aber an."
+
+msgid "SUITOR_MONEY"
+msgstr "Bringt 15 Groschen mit."
+
+msgid "SUITOR_CALF"
+msgstr "Bringt ein Kalb mit."
+
+msgid "SUITOR_COW"
+msgstr "Bringt eine Kuh und 20 Groschen mit."
+
+msgid "SUITOR_ACRE"
+msgstr "Bringt einen Acker, eine Kuh und 30 Groschen mit."
+
+msgid "TRADE_SMITH"
+msgstr "Schmied"
+
+msgid "TRADE_CARPENTER"
+msgstr "Zimmerei"
+
+msgid "TRADE_OFFICE"
+msgstr "Kontor"
+
+msgid "TRADE_OFFICIAL"
+msgstr "Amt"
+
+msgid "INFLUENCE_SITUATION_HOUSE"
+msgstr "Das neue Haus"
+
+msgid "INFLUENCE_SITUATION_PRESENT"
+msgstr "Ein Geschenk"
+
+msgid "INFLUENCE_SITUATION_DANCE"
+msgstr "Getanzt"
+
+msgid "INFLUENCE_SITUATION_BRAG"
+msgstr "Den Hof schöngeredet"
+
+msgid "INFLUENCE_SITUATION_GIFT"
+msgstr "Begabt dafür"
+
+msgid "INFLUENCE_SITUATION_BRIBE"
+msgstr "Ein Briefumschlag"
+
+msgid "INFLUENCE_SITUATION_APPRENTICED"
+msgstr "Hat auf dem Amt gelernt"
+
+msgid "PROPOSE_YES"
+msgstr "{name} sagt Ja. Mudder zieht aufs Altenteil und hat Ratschläge."
+
+msgid "PROPOSE_NO"
+msgstr "{name} sagt Nee."
+
+msgid "NEWS_WEDDING"
+msgstr "Hochzeit auf {farm}: {name} zieht ein."
+
+msgid "NEWS_REJECTED"
+msgstr "{name} hat {farm} einen Korb gegeben."
+
+msgid "BRAG_FOUND"
+msgstr "Die schönen Worte sind aufgeflogen."
+
+msgid "NEWS_BRAG"
+msgstr "{farm} hat im Krug dick aufgetragen. Jetzt weiß es jeder."
+
+msgid "APPRENTICE_YES"
+msgstr "{name} geht in die Lehre: {trade}."
+
+msgid "APPRENTICE_NO"
+msgstr "{name} wird nicht genommen: {trade}."
+
+msgid "BRIBE_FOUND"
+msgstr "Der Umschlag ist aufgeflogen. {trade} ist ein Jahr lang zu."
+
+msgid "NEWS_BRIBE"
+msgstr "Auf {farm} wollte man beim Meister nachhelfen."
+
+msgid "CHILD_LEARNED"
+msgstr "{name} hat ausgelernt: {trade}."
+
+msgid "CHILD_GROWN"
+msgstr "{name} ist groß und packt mit an."
+
+msgid "NEWS_CHILD"
+msgstr "Nachwuchs auf {farm}: {name}."
+
+msgid "HEAD_COUGH"
+msgstr "{name} hustet."
+
+msgid "HEAD_BED"
+msgstr "{name} von {farm} liegt im Bett."
+
+msgid "HEAD_UP"
+msgstr "{name} ist wieder auf den Beinen."
+
+msgid "HEAD_DIED"
+msgstr "{name} von {farm} ist gestorben."
+
+msgid "HEAD_DUE_COW"
+msgstr "Der Lehnsherr nimmt die beste Kuh: {cow}."
+
+msgid "CLOSE_NO_HEIR"
+msgstr "{farm} hat keinen Erben. Der Hof fällt an den Lehnsherrn."
+
+msgid "HEIR_CHOSEN"
+msgstr "{name} führt jetzt den Hof."
+
+msgid "NEWS_HEIR"
+msgstr "Auf {farm} hat jetzt {name} das Sagen."
+
+msgid "CHORE_CARED"
+msgstr "Die Kinder haben das Vieh versorgt: {n}."
+
+msgid "CHORE_FIELDS"
+msgstr "Die Kinder waren auf dem Feld: {n}."
+
+msgid "CHORE_REPAIRED"
+msgstr "Nebenbei geflickt: {n}."
+
+msgid "CHORE_CORVEE"
+msgstr "Den Frondienst haben die Kinder geregelt."
+
+msgid "CHORE_SOLD"
+msgstr "Aus dem Kontor verkauft: {n} {unit} {good}."
+
+msgid "REASON_HEIR_FIRST"
+msgstr "Erst den Erben bestimmen."
+
+msgid "REASON_NO_HEIR_DUE"
+msgstr "Hier wird noch nichts vererbt."
+
+msgid "REASON_NO_SUCH_CHILD"
+msgstr "Dieses Kind gibt es nicht."
+
+msgid "REASON_ALREADY_MARRIED"
+msgstr "Du bist schon versorgt."
+
+msgid "REASON_ALREADY_ASKED"
+msgstr "Einmal je Jahreszeit reicht."
+
+msgid "REASON_NO_SUCH_SUITOR"
+msgstr "Die Anzeige hängt nicht mehr."
+
+msgid "REASON_NO_SUCH_TRADE"
+msgstr "Diese Lehre gibt es nicht."
+
+msgid "REASON_IS_APPRENTICE"
+msgstr "Ist schon in der Lehre."
+
+msgid "REASON_ALREADY_LEARNED"
+msgstr "Hat schon ausgelernt."
+
+msgid "REASON_TOO_YOUNG"
+msgstr "Noch zu klein."
+
+msgid "REASON_MASTER_BUSY"
+msgstr "Der Meister hat schon eins von deinen."
+
+msgid "REASON_MASTER_CLOSED"
+msgstr "Da braucht sich vorerst keiner von euch blicken lassen."
+
 msgid "GOOD_SOLD"
 msgstr "Verkauft: {n} {unit} {good} für {money}."
 

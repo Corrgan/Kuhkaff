@@ -73,7 +73,11 @@ func test_goals_and_race() -> void:
 
 func test_start_order_is_fair() -> void:
 	for count: int in range(4, 9):
-		var game: Game = new_game(1, count)
+		# Ohne Krankheit: Hier geht es um die Reihenfolge, kein Hof soll an fehlenden Erben fallen.
+		var data: Dictionary = epoch()
+		data["rules"]["family"]["cough_percent"] = 0
+		data["rules"]["family"]["cough_old_percent"] = 0
+		var game: Game = new_game(1, count, "human", data)
 		var firsts: Dictionary = {}
 		var before: int = -1
 		for i: int in 32:

@@ -6,6 +6,7 @@ extends RefCounted
 const Rng := preload("res://core/rng.gd")
 const Chance := preload("res://core/chance.gd")
 const Talents := preload("res://core/talents.gd")
+const Family := preload("res://core/family.gd")
 
 const AUTUMN: int = 2
 const HONEST: String = "honest"
@@ -30,7 +31,7 @@ static func chance(data: Dictionary, state: Dictionary, farm: Dictionary, id: St
 		return {"percent": 100, "parts": []}
 	var rules: Dictionary = data["rules"]["bailiff"]
 	var measured: Dictionary = {"reputation": int(farm["reputation"]) - 50, "distrust": farm["distrust"], "repeat": farm["tricks"][id], "situation:harvest_%d" % int(state["harvest_grade"]): 1}
-	return Chance.total(a["base"], Chance.parts(rules["influences"], measured, id) + Chance.trait_parts(data, farm, "bailiff", id), rules["min"], rules["max"])
+	return Chance.total(a["base"], Chance.parts(rules["influences"], measured, id) + Chance.trait_parts(data, farm, "bailiff", id) + Family.bailiff_parts(data, farm), rules["min"], rules["max"])
 
 
 ## Was beim Abschluss fällig wird: {total, rent, cut, fine, cost}. total = rent + fine + cost, cut ist der Nachlass.

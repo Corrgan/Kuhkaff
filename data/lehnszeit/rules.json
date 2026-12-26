@@ -55,5 +55,12 @@
   "score": {"stock_percent": 80, "plot_value": 240, "reputation_value": 12, "breeder_cows": 6},
   "talents": {"first_level_xp": 15, "level_step": 3, "talent_max": 2, "row_points": [0, 3, 6], "goods_per_xp": 24, "cattle_per_xp": 12,
     "contract_xp": 10, "bailiff_xp": 10, "minigame_xp": [5, 15], "relearn_price": 120},
+  "family": {"head_age": [36, 44], "old_years": 46, "cough_percent": 1, "cough_old_percent": 5, "bed_percent": 50, "death_percent": 40,
+    "children_max": 4, "birth_percent": 35, "adult_rounds": 16, "child_food_percent": 50,
+    "suitors": 3, "chance_min": 5, "chance_max": 95, "reputation_step": 10, "reputation_value": 3, "house_value": 5,
+    "present_price": 48, "present_value": 10, "dance_days": 2, "dance_value": 10, "brag_value": 20, "brag_found_percent": 30, "brag_reputation": 6, "rejected_reputation": 1,
+    "apprentice_from": 8, "apprentice_rounds": 8, "apprentice_price": 72, "apprentice_base": 50, "gift_bonus": 15,
+    "bribe_price": 96, "bribe_value": 25, "bribe_found_percent": 30, "bribe_reputation": 8, "closed_rounds": 4,
+    "lead_days": 3, "lead_discount": 25, "lead_sell": 5, "lead_bailiff": 10, "lead_favor": 5},
   "shirt": {"per_plot": 1, "per_cow": 1, "steps": [9, 12, 15, 18, 22, 27, 33]}
 }

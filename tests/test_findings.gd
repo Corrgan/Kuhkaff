@@ -195,8 +195,12 @@ func test_storing_grain_pays() -> void:
 	var autumn_sum: int = 0
 	var spring_sum: int = 0
 	var level: Array = [0, 0, 0, 0]
+	# Ohne Krankheit: Sonst fällt ein Hof mittendrin an fehlenden Erben und kommt nicht mehr dran.
+	var healthy: Dictionary = epoch()
+	healthy["rules"]["family"]["cough_percent"] = 0
+	healthy["rules"]["family"]["cough_old_percent"] = 0
 	for start: int in range(1, 31):
-		var game: Game = new_game(start)
+		var game: Game = new_game(start, 4, "human", healthy)
 		for year: int in 3:
 			_stocked_to(game, Closing.AUTUMN)
 			var held: Game = copy_of(game)

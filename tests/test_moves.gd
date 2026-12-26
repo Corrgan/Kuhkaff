@@ -107,6 +107,13 @@ func test_every_legal_move_works() -> void:
 		seen[m["type"]] = true
 		for move: Dictionary in _spelled_out(m):
 			ok(copy_of(other).apply(move)["ok"], "angeboten, aber abgelehnt: %s" % [move])
+	# Einen Erben wählt man nur nach einem Todesfall.
+	var mourning: Game = new_game()
+	mourning.state["farms"][0]["kids"].append({"id": 999999, "name": "Wiard", "female": false, "born": 0, "gift": "smith", "learned": "", "trade": "", "until": 0, "asked": -1})
+	mourning.state["farms"][0]["heir_due"] = true
+	for m: Dictionary in mourning.legal_moves(0):
+		seen[m["type"]] = true
+		ok(copy_of(mourning).apply(m)["ok"], "angeboten, aber abgelehnt: %s" % [m])
 	for type: String in Game.MOVES:
 		ok(seen.has(type), "nie als erlaubt angeboten: " + type)
 

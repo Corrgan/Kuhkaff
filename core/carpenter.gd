@@ -4,6 +4,7 @@ extends RefCounted
 ## wear = Runden bis zur nächsten Stufe abwärts. wear bleibt geheim, der Zustand ist öffentlich.
 
 const Rng := preload("res://core/rng.gd")
+const Family := preload("res://core/family.gd")
 
 const AUTUMN: int = 2
 
@@ -78,6 +79,10 @@ static func next_level(data: Dictionary, farm: Dictionary, id: String) -> Dictio
 	return levels[at] if at < levels.size() else {}
 
 
+static func price(data: Dictionary, farm: Dictionary, id: String) -> int:
+	return Family.price(data, farm, "carpenter", next_level(data, farm, id)["price"])
+
+
 static func check_build(data: Dictionary, farm: Dictionary, id: String) -> String:
 	if not data["buildings"].has(id):
 		return "no_such_building"
@@ -86,17 +91,18 @@ static func check_build(data: Dictionary, farm: Dictionary, id: String) -> Strin
 	var next: Dictionary = next_level(data, farm, id)
 	if next.is_empty():
 		return "top_level"
-	if int(farm["money"]) < int(next["price"]):
+	if int(farm["money"]) < price(data, farm, id):
 		return "no_money"
 	return "" if int(farm["days"]) >= int(next["days"]) else "no_days"
 
 
 static func build(data: Dictionary, farm: Dictionary, id: String) -> Array:
 	var next: Dictionary = next_level(data, farm, id)
-	farm["money"] -= int(next["price"])
+	var cost: int = price(data, farm, id)
+	farm["money"] -= cost
 	farm["days"] -= int(next["days"])
 	farm["site"] = id
-	return [{"key": "BUILD_STARTED", "args": {"building": "BUILDING_" + id.to_upper(), "n": int(farm["buildings"][id]["level"]) + 1, "money": next["price"]}}]
+	return [{"key": "BUILD_STARTED", "args": {"building": "BUILDING_" + id.to_upper(), "n": int(farm["buildings"][id]["level"]) + 1, "money": cost}}]
 
 
 static func _repair_sum(data: Dictionary, farm: Dictionary, ids: Array) -> Dictionary:
@@ -224,7 +230,7 @@ static func view(data: Dictionary, farm: Dictionary) -> Dictionary:
 			for e: Dictionary in next["effects"]:
 				if e["on"] == "reputation":
 					effects.append(_effect("EFFECT_REPUTATION", farm["reputation"], clampi(int(farm["reputation"]) + int(e["value"]), 0, 100)))
-			entry["build"] = {"level": int(b["level"]) + 1, "price": next["price"], "days": next["days"], "reason": check_build(data, farm, id), "effects": effects}
+			entry["build"] = {"level": int(b["level"]) + 1, "price": price(data, farm, id), "days": next["days"], "reason": check_build(data, farm, id), "effects": effects}
 		if int(b["condition"]) > 0:
 			entry["repair"] = {"price": c["price"], "days": c["days"], "reason": check_repair(data, farm, [id]), "effects": _compare(data, farm, id, {"condition": 0})}
 			if farm["site"] != id:

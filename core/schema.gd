@@ -51,6 +51,7 @@ const RULES: Dictionary = {
 	"score": {"stock_percent": "int:0:100", "plot_value": "int:0:100000", "reputation_value": "int:0:10000", "breeder_cows": "int:1:100"},
 	"talents": {"first_level_xp": "int:1:10000", "level_step": "int:0:1000", "talent_max": "int:1:10", "row_points": "ints:0:100", "goods_per_xp": "int:1:100000",
 		"cattle_per_xp": "int:1:100000", "contract_xp": "int:0:1000", "bailiff_xp": "int:0:1000", "minigame_xp": "pair:0:1000", "relearn_price": "int:0:100000"},
+	"family": {"head_age": "pair:16:90", "old_years": "int:1:120", "cough_percent": "int:0:100", "cough_old_percent": "int:0:100", "bed_percent": "int:0:100", "death_percent": "int:0:100", "birth_percent": "int:0:100", "child_food_percent": "int:0:100", "chance_min": "int:0:100", "chance_max": "int:0:100", "brag_found_percent": "int:0:100", "bribe_found_percent": "int:0:100", "lead_discount": "int:0:100", "apprentice_base": "int:0:100", "children_max": "int:0:100", "suitors": "int:0:100", "house_value": "int:0:100", "reputation_value": "int:0:100", "present_value": "int:0:100", "dance_days": "int:0:100", "dance_value": "int:0:100", "brag_value": "int:0:100", "brag_reputation": "int:0:100", "rejected_reputation": "int:0:100", "gift_bonus": "int:0:100", "bribe_value": "int:0:100", "bribe_reputation": "int:0:100", "closed_rounds": "int:0:100", "lead_days": "int:0:100", "lead_sell": "int:0:100", "lead_bailiff": "int:0:100", "lead_favor": "int:0:100", "adult_rounds": "int:1:400", "apprentice_from": "int:1:400", "apprentice_rounds": "int:1:400", "reputation_step": "int:1:100", "present_price": "int:0:100000", "apprentice_price": "int:0:100000", "bribe_price": "int:0:100000"},
 	"shirt": {"per_plot": "int:0:100", "per_cow": "int:0:100", "steps": "ints:0:10000"},
 }
 
@@ -74,6 +75,7 @@ const LISTS: Dictionary = {
 	"conditions": {"id": "id", "days": "int:0:90", "price": "int:0:100000", "milk_percent": "int:0:100", "spoil_permille": "int:0:1000", "reputation": "int:-100:0"},
 	"contracts": {"id": "id", "good": "id", "weight": "seasons:0:1000", "qty": "pair:1:10000", "due": "pair:0:40", "max_years": "pair:0:30"},
 	"talents": {"id": "id", "tree": "id", "row": "int:1:4", "col": "int:0:1", "effects": [{"on": "id", "value": "int:-100:100"}]},
+	"suitors": {"id": "id", "tier": "int:0:9", "weight": "int:1:1000", "chance": "int:0:100", "money": "int:0:100000", "cows": "int:0:10", "calves": "int:0:10", "fields": "int:0:10", "days": "int:0:30"},
 	"traits": {"id": "id", "kind": "id", "effects": [{"on": "id", "answers": "list", "value": "int:-100:100"}]},
 }
 ## Diese Listen dürfen leer sein.
@@ -82,7 +84,7 @@ const OPTIONAL: Array[String] = ["talents", "traits", "tools", "buildings", "con
 const SOURCES: Array[String] = ["reputation", "distrust", "repeat", "situation"]
 const SITUATIONS: Array[String] = ["harvest_0", "harvest_1", "harvest_2"]
 
-const NAMES: Dictionary = {"cows": "texts", "farms": "texts"}
+const NAMES: Dictionary = {"cows": "texts", "farms": "texts", "people_f": "texts", "people_m": "texts"}
 const FIXED_GOODS: Array[String] = ["rye", "oats", "hay", "milk", "cattle"]
 const ASPECTS: Array[String] = ["age", "milk", "health", "temper"]
 
@@ -311,7 +313,7 @@ static func assemble(raw: Dictionary) -> Dictionary:
 	var out: Dictionary = {"rules": raw["rules"].duplicate(true), "names": raw["names"].duplicate(true), "weather": raw["weather"].duplicate(true), "weather_by_id": {}}
 	for w: Dictionary in out["weather"]:
 		out["weather_by_id"][w["id"]] = w
-	for part: String in ["goods", "crops", "breeds", "quirks", "traders", "characters", "answers", "traits", "tools", "buildings", "conditions", "contracts"]:
+	for part: String in ["goods", "crops", "breeds", "quirks", "traders", "characters", "answers", "suitors", "traits", "tools", "buildings", "conditions", "contracts"]:
 		out[part] = {}
 		for item: Dictionary in raw[part]:
 			out[part][item["id"]] = item.duplicate(true)

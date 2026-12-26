@@ -2,9 +2,14 @@ extends RefCounted
 ## Prüft beim Laden, ob ein Spielstand die erwartete Form hat. Schützt vor Abstürzen, nicht vor Schummeln.
 
 ## Felder mit wechselndem Inhalt: Hier zählt nur der Typ.
-const FREE: Array[String] = ["report", "ranking", "rumour", "quirks", "sale", "info", "bids", "blocked", "lies", "bust_rounds", "order", "sales", "offers", "farms", "cows", "fields", "meadows", "traits", "tools", "contracts", "used"]
+const FREE: Array[String] = ["report", "ranking", "rumour", "quirks", "sale", "info", "bids", "blocked", "lies", "bust_rounds", "order", "sales", "offers", "farms", "cows", "fields", "meadows", "traits", "tools", "contracts", "used", "partner", "kids", "suitors"]
 const OFFER: Array[String] = ["trader", "cow", "spans", "told", "ask", "floor", "seen"]
 const SALE: Array[String] = ["price", "floor", "told", "seen"]
+const Family := preload("res://core/family.gd")
+
+const KID: Dictionary = {"id": 0, "name": "", "female": true, "born": 0, "gift": "", "learned": "", "trade": "", "until": 0, "asked": 0}
+const SUITOR: Dictionary = {"id": 0, "name": "", "female": true, "kind": "", "look": 0}
+const PARTNER: Dictionary = {"name": "", "female": true, "kind": "", "look": 0}
 const PHASES: Array[String] = ["play", "over"]
 ## Daran hängt die Rechnung bei jeder Kuh, auch bei denen im Angebot.
 const COW: Array[String] = ["id", "name", "color", "breed", "age", "weight", "milk", "health", "temper", "quirks"]
@@ -30,13 +35,13 @@ static func fits(data: Dictionary, fresh: Dictionary, loaded: Dictionary) -> boo
 		for own: Variant in farm["traits"]:
 			if typeof(own) != TYPE_DICTIONARY or typeof(own.get("id")) != TYPE_STRING or typeof(own.get("level")) != TYPE_INT:
 				return false
-		if not _town_fits(data, farm):
+		if not _family_fits(data, farm) or not _town_fits(data, farm):
 			return false
 		for part: String in ["fields", "meadows", "cows"]:
 			for item: Variant in farm[part]:
 				if not _same(model[part][0], item):
 					return false
-				if part == "fields" and item["crop"] != "" and not data["crops"].has(item["crop"]):
+				if part == "fields" and (item["crop"] != "" and not data["crops"].has(item["crop"]) or not (item["plan"] in ["", "rest"] or data["crops"].has(item["plan"]))):
 					return false
 				if part == "cows" and not _cow_fits(data, model["cows"][0], item):
 					return false
@@ -61,6 +66,20 @@ static func fits(data: Dictionary, fresh: Dictionary, loaded: Dictionary) -> boo
 		if not _same(CONTRACT, c) or not data["goods"].has(c["good"]) or c["owner"] < -1 or c["owner"] >= farms.size() or c["taker"] < -1 or c["taker"] >= farms.size() or c["delivered"] < 0 or c["delivered"] > c["qty"]:
 			return false
 	return true
+
+
+static func _family_fits(data: Dictionary, farm: Dictionary) -> bool:
+	if not farm["lead"] in ["", Family.HOME] + Family.TRADES or farm["head"]["health"] < 0 or farm["head"]["health"] > 2:
+		return false
+	for kid: Variant in farm["kids"]:
+		if not _same(KID, kid) or not Family.TRADES.has(kid["gift"]) or not kid["learned"] in [""] + Family.TRADES or not kid["trade"] in [""] + Family.TRADES:
+			return false
+	for s: Variant in farm["suitors"]:
+		if not _same(SUITOR, s) or not data["suitors"].has(s["kind"]):
+			return false
+	if not farm["partner"].is_empty() and (not _same(PARTNER, farm["partner"]) or not data["suitors"].has(farm["partner"]["kind"])):
+		return false
+	return not farm["heir_due"] or not (farm["kids"] as Array).is_empty()
 
 
 ## Was für alle gilt. Unbekannte Namen würden beim Rechnen abstürzen, zu viele Runden nie enden.

@@ -111,6 +111,11 @@ Jeder Zug trägt `farm` und `type`. Fehlende oder zusätzliche Felder führen zu
 | `learn` | `talent` | immer, wenn ein Punkt frei ist |
 | `relearn` | – | alle Punkte zurück, gegen Geld |
 | `use_master` | `talent`, `cow` | aktives Meisterstück, einmal je Jahr; `cow` 0, wenn keine Kuh gemeint ist |
+| `propose` | `suitor`, `present`, `dance`, `brag` | ledig, ein Versuch je Jahreszeit |
+| `apprentice` | `child`, `trade` („smith“, „carpenter“, „office“, „official“), `bribe` | Kind ab 8 Runden |
+| `choose_heir` | `child` | nach einem Todesfall; bis dahin geht nichts anderes |
+| `plan_field` | `field`, `crop` („oats“, „rye“, „rest“, "") | was die Kinder auf dem Feld säen sollen |
+| `set_wish` | `good`, `price` | ab diesem Preis verkauft ein Kontorlehrling; 0 = nie |
 | `end_turn` | – | nächster Hof; nach dem letzten kommt der Abschluss |
 
 Auf ein Gegengebot folgt `BID_YES` (gekauft), `BID_NO` (genannter Preis gilt weiter) oder `BID_INSULT` (diese Kuh ist für diesen Hof
@@ -208,6 +213,22 @@ Die Angebote stehen in `tools.json`, `buildings.json`, `conditions.json` und `co
 fürs Lernen, `effect`, `value`, `hint` als Satz) und `masters[]` (dazu `active`, bei aktiven `ready` = Grund oder ""). Namen: `TRAIT_…`.
 `farms[].level` sehen alle. `me.seed` = Saatbedarf je Frucht für diesen Hof, `me.hay_percent` = Heubedarf in Prozent, `offers[].floor` nur, wenn
 der Hof ihn mit Talent sieht. Ereignisse: `TALENT_LEARNED`, `TALENTS_RESET`, `MASTER_USED`.
+
+## Familie
+
+`me.family`: `head` {`name`, `female`, `years`, `health` 0 gesund, 1 Husten, 2 Bett}, `partner` ({} = ledig; `name`, `female`, `kind`, `look`),
+`elder` (Elternteil als zweite Kraft nach einem Erbe, sonst ""), `retired` (Mudder auf dem Altenteil), `lead` (was der Kopf gelernt hat),
+`heir_due`, `asked`, `children_max`, die Preise `present_price`, `apprentice_price`, `bribe_price`, `dance_days`.
+
+`suitors[]`: `id`, `name`, `female`, `kind` (Text `SUITOR_…`), `tier`, `look`, `dowry` {`money`, `cows`, `calves`, `fields`, `days`},
+`choices[]` = alle acht Zusammenstellungen aus `present`/`dance`/`brag` mit `percent`, `parts`, `reason`.
+
+`children[]`: `id`, `name`, `female`, `years`, `rounds`, `adult`, `gift`, `learned`, `trade` (gerade in der Lehre), `rounds_left`, `helps`
+("" = hilft nicht), `apply[]` je Lehre `trade` (Text `TRADE_…`), `percent`, `parts`, `reason` und `bribe` {`percent`, `parts`, `reason`}.
+
+Außerdem `me.food_need` (Korn je Jahreszeit), `me.wish`, `farms[].married` und `farms[].children`. Gründe in `parts`: `source` „situation“ mit
+`id` house, present, dance, brag, gift, bribe, apprenticed (Text `INFLUENCE_SITUATION_…`) und `source` „reputation“. Was die Helfer getan haben,
+steht als `CHORE_…` im Bericht, mit `n`, `money` und `d_<ware>` (Änderung mit Vorzeichen).
 
 ## Chancen und Fähigkeiten
 

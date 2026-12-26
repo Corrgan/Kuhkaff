@@ -15,8 +15,9 @@ const Smith := preload("res://core/smith.gd")
 const Carpenter := preload("res://core/carpenter.gd")
 const Office := preload("res://core/office.gd")
 const Talents := preload("res://core/talents.gd")
+const Family := preload("res://core/family.gd")
 
-const FORMAT: int = 8
+const FORMAT: int = 9
 const GOALS: Array[String] = ["estate", "richest", "breeder", "race"]
 ## Größere Zahlen überstehen den Weg durch JSON nicht sicher, und die Bedienung bietet nicht mehr an.
 const SEED_MAX: int = 999999
@@ -51,8 +52,14 @@ const MOVES: Dictionary = {
 	"learn": {"talent": TYPE_STRING},
 	"relearn": {},
 	"use_master": {"talent": TYPE_STRING, "cow": TYPE_INT},
+	"propose": {"suitor": TYPE_INT, "present": TYPE_BOOL, "dance": TYPE_BOOL, "brag": TYPE_BOOL},
+	"apprentice": {"child": TYPE_INT, "trade": TYPE_STRING, "bribe": TYPE_BOOL},
+	"choose_heir": {"child": TYPE_INT},
+	"plan_field": {"field": TYPE_INT, "crop": TYPE_STRING},
+	"set_wish": {"good": TYPE_STRING, "price": TYPE_INT},
 	"end_turn": {},
 }
+const WISH_MAX: int = 100000
 const COW_TRADE: Array[String] = ["buy_cows", "bid_cow", "look", "sell_cows", "list_cow", "unlist_cow"]
 const CONTRACTS: Array[String] = ["take_contract", "deliver", "post_contract", "withdraw_contract"]
 
@@ -138,9 +145,12 @@ func _new_farm(f: Dictionary, count: int) -> Dictionary:
 		"stats": {"bought": 0, "spent": 0, "sold": 0, "earned": 0, "looks": 0, "near_bought": 0, "near_spent": 0, "near_sold": 0, "near_earned": 0, "tricks": 0, "caught": 0,
 			"contracts_taken": 0, "contracts_done": 0, "contracts_near": 0, "contracts_failed": 0},
 	}
+	farm.merge(Family.start(data, state))
+	farm["wish"] = {}
 	for good: String in data["goods_list"]:
 		if start["stock"].has(good):
 			farm["owed"][good] = 0
+			farm["wish"][good] = 0
 	for id: String in data["answers"]:
 		farm["tricks"][id] = 0
 	farm["memory"].resize(count)
@@ -225,6 +235,9 @@ func legal_moves(farm_id: int) -> Array:
 	if farm_id != current_farm():
 		return out
 	var farm: Dictionary = state["farms"][farm_id]
+	# Solange ein Erbe offen ist, gibt es nur die Wahl.
+	if farm["heir_due"]:
+		return farm["kids"].map(func(k: Dictionary) -> Dictionary: return {"type": "choose_heir", "child": k["id"], "farm": farm_id})
 	var tries: Array = _farm_candidates(farm, farm_id, out)
 	for t: Dictionary in tries:
 		t["farm"] = farm_id
@@ -242,12 +255,26 @@ func _farm_candidates(farm: Dictionary, farm_id: int, out: Array) -> Array:
 		if Talents.active_of(data, id) != "":
 			for cow_id: int in cows:
 				out.append_array([use.merged({"farm": farm_id, "cow": cow_id}, true)].filter(func(m: Dictionary) -> bool: return check(m) == ""))
+	for s: Dictionary in farm["suitors"]:
+		for mask: int in 8:
+			out.append_array([{"farm": farm_id, "type": "propose", "suitor": s["id"], "present": mask & 1 != 0, "dance": mask & 2 != 0, "brag": mask & 4 != 0}].filter(func(m: Dictionary) -> bool: return check(m) == ""))
+	for good: String in farm["wish"]:
+		if check({"farm": farm_id, "type": "set_wish", "good": good, "price": 0}) == "":
+			out.append({"farm": farm_id, "type": "set_wish", "good": good, "price_min": 0, "price_max": WISH_MAX})
 	var tries: Array = [{"type": "relearn"}, {"type": "end_turn"}, {"type": "hire_hand"}, {"type": "hire_laborer"},
 		{"type": "corvee", "mode": "work"}, {"type": "corvee", "mode": "pay"}, {"type": "ask_land", "kind": "field"}, {"type": "ask_land", "kind": "meadow"}]
 	for id: String in data["answers"]:
 		tries.append({"type": "bailiff", "answer": id})
 	for id: String in data["talents"]:
 		tries.append({"type": "learn", "talent": id})
+	for k: Dictionary in farm["kids"]:
+		tries.append({"type": "choose_heir", "child": k["id"]})
+		for trade: String in Family.TRADES:
+			for bribe: bool in [false, true]:
+				tries.append({"type": "apprentice", "child": k["id"], "trade": trade, "bribe": bribe})
+	for i: int in (farm["fields"] as Array).size():
+		for crop: String in ["", "rest"] + data["crops"].keys():
+			tries.append({"type": "plan_field", "field": i, "crop": crop})
 	for i: int in (farm["fields"] as Array).size():
 		for crop: String in data["crops"]:
 			tries.append({"type": "sow", "field": i, "crop": crop})
@@ -353,6 +380,9 @@ func check(move: Variant) -> String:
 		return "not_your_turn"
 	var type: String = move["type"]
 	var farm: Dictionary = state["farms"][move["farm"]]
+	# Nach einem Todesfall geht nichts, bevor der Erbe feststeht.
+	if farm["heir_due"] and type != "choose_heir":
+		return "heir_first"
 	if COW_TRADE.has(type):
 		return Trade.check(data, state, move)
 	if CONTRACTS.has(type):
@@ -378,6 +408,20 @@ func check(move: Variant) -> String:
 			return Smith.check(data, farm, move["tool"])
 		"learn":
 			return Talents.check_learn(data, farm, move["talent"])
+		"propose":
+			return Family.check_propose(data, farm, move["suitor"], move["present"], move["dance"])
+		"apprentice":
+			return Family.check_apprentice(data, state, farm, move["child"], move["trade"], move["bribe"])
+		"choose_heir":
+			return Family.check_heir(farm, move["child"])
+		"plan_field":
+			if int(move["field"]) < 0 or int(move["field"]) >= (farm["fields"] as Array).size():
+				return "no_such_field"
+			return "" if move["crop"] in ["", "rest"] or data["crops"].has(move["crop"]) else "no_such_crop"
+		"set_wish":
+			if not farm["wish"].has(move["good"]):
+				return "no_such_good"
+			return "" if int(move["price"]) >= 0 and int(move["price"]) <= WISH_MAX else "bad_quantity"
 		"relearn":
 			return Talents.check_relearn(data, farm)
 		"use_master":
@@ -570,6 +614,20 @@ func _execute(move: Dictionary) -> Array:
 			return Talents.relearn(data, farm)
 		"use_master":
 			return _use_master(move, farm)
+		"propose":
+			return Family.propose(data, state, move["farm"], move["suitor"], move["present"], move["dance"], move["brag"])
+		"apprentice":
+			return Family.apprentice(data, state, move["farm"], move["child"], move["trade"], move["bribe"])
+		"choose_heir":
+			var points: int = Talents.effect(data, farm, "heir_points")
+			var chosen: Array = Family.inherit(data, state, move["farm"], move["child"], points)
+			# Vor der Wahl ging kein Zug, die Tage lassen sich also neu zählen.
+			farm["days"] = Closing.days_of(data, state, farm)
+			return chosen
+		"plan_field":
+			farm["fields"][move["field"]]["plan"] = move["crop"]
+		"set_wish":
+			farm["wish"][move["good"]] = move["price"]
 		"build":
 			return Carpenter.build(data, farm, move["building"])
 		"repair":
@@ -597,7 +655,8 @@ static func _event(key: String, args: Dictionary = {}) -> Dictionary:
 
 func _trade(move: Dictionary, farm: Dictionary) -> Array:
 	var buying: bool = move["type"] == "buy_good"
-	var q: Dictionary = Market.quote(data, state, move["good"], move["qty"], buying, Market.percent(data, buying))
+	var percent: int = Market.percent(data, buying) + (0 if buying else Family.sell_bonus(data, farm))
+	var q: Dictionary = Market.quote(data, state, move["good"], move["qty"], buying, percent)
 	state["market"][move["good"]]["level"] = q["level"]
 	farm["stock"][move["good"]] += int(move["qty"]) if buying else -int(move["qty"])
 	farm["money"] += -int(q["total"]) if buying else int(q["total"])
@@ -608,7 +667,103 @@ func _trade(move: Dictionary, farm: Dictionary) -> Array:
 	return [_event("GOOD_BOUGHT" if buying else "GOOD_SOLD", {"good": "GOOD_" + str(move["good"]).to_upper(), "unit": "UNIT_" + str(move["good"]).to_upper(), "n": move["qty"], "money": q["total"]})]
 
 
+## Was die erwachsenen Kinder zu Hause tun, nachdem der Hof selbst fertig ist. Sie nehmen dessen Arbeitstage und
+## dieselben Züge wie ein Mensch; was nicht geht, bleibt liegen. Zu lesen ist es im nächsten Bericht.
+func _help(farm_id: int) -> void:
+	var farm: Dictionary = state["farms"][farm_id]
+	if not farm["alive"] or farm["heir_due"]:
+		return
+	var jobs: Array = Family.helpers(data, state, farm)
+	var done: Array = []
+	var was: Dictionary = {}
+	var cared: int = 0
+	var sown: int = 0
+	var reaped: int = 0
+	if jobs.has("official") and farm["corvee"] == "open":
+		was = _purse(farm)
+		for mode: String in ["work", "pay"]:
+			if _try({"farm": farm_id, "type": "corvee", "mode": mode}, done) == 1:
+				_chore(farm_id, "CHORE_CORVEE", 1, was)
+	was = _purse(farm)
+	if jobs.has(Family.HOME):
+		for cow: Dictionary in farm["cows"]:
+			cared += _try({"farm": farm_id, "type": "care", "cow": cow["id"]}, done)
+	_chore(farm_id, "CHORE_CARED", cared, was)
+	was = _purse(farm)
+	if jobs.has("smith"):
+		for i: int in (farm["fields"] as Array).size():
+			reaped += _try({"farm": farm_id, "type": "harvest", "field": i}, done)
+			var crop: String = planned(farm, i)
+			if crop != "":
+				sown += _try({"farm": farm_id, "type": "sow", "field": i, "crop": crop}, done)
+	_chore(farm_id, "CHORE_FIELDS", sown + reaped, was)
+	was = _purse(farm)
+	var mended: int = 0
+	if jobs.has("carpenter"):
+		for id: String in data["buildings"]:
+			# Der Grundzins bleibt liegen.
+			var price: int = data["condition_list"][farm["buildings"][id]["condition"]]["price"]
+			if int(farm["money"]) - price >= Bailiff.rent(data, farm):
+				mended += _try({"farm": farm_id, "type": "repair", "buildings": [id]}, done)
+	_chore(farm_id, "CHORE_REPAIRED", mended, was)
+	if jobs.has("office"):
+		for good: String in farm["wish"]:
+			var spare: int = _spare_stock(farm, good)
+			if int(farm["wish"][good]) > 0 and spare > 0 and int(data["goods"][good]["base"]) * int(state["market"][good]["level"]) / Market.FULL >= int(farm["wish"][good]):
+				was = _purse(farm)
+				if _try({"farm": farm_id, "type": "sell_good", "good": good, "qty": spare}, done) == 1:
+					_chore(farm_id, "CHORE_SOLD", spare, was, {"good": "GOOD_" + good.to_upper(), "unit": "UNIT_" + good.to_upper()})
+
+
+func _purse(farm: Dictionary) -> Dictionary:
+	return {"money": farm["money"], "stock": farm["stock"].duplicate()}
+
+
+## Eine Meldung im Bericht. Sie führt mit, was sich an Geld und Vorräten geändert hat, mit Vorzeichen.
+func _chore(farm_id: int, key: String, n: int, was: Dictionary, extra: Dictionary = {}) -> void:
+	if n <= 0:
+		return
+	var farm: Dictionary = state["farms"][farm_id]
+	var args: Dictionary = {"n": n, "money": int(farm["money"]) - int(was["money"])}
+	for good: String in farm["stock"]:
+		args["d_" + good] = int(farm["stock"][good]) - int(was["stock"].get(good, 0))
+	args.merge(extra)
+	state["sales"].append({"to": farm_id, "key": key, "args": args})
+
+
+func _try(move: Dictionary, events: Array) -> int:
+	if check(move) != "":
+		return 0
+	events.append_array(_execute(move))
+	return 1
+
+
+## Was der Kontorist verkaufen darf: nicht, was bis zur Ernte gegessen, gesät oder im Winter verfüttert wird.
+func _spare_stock(farm: Dictionary, good: String) -> int:
+	var keep: int = 0
+	if good == "rye":
+		keep = Family.food_need(data, state, farm) * 4
+	elif good == "oats":
+		for field: Dictionary in farm["fields"]:
+			keep += Talents.seed_need(data, farm, data["crops"]["oats"]) if field["crop"] == "" else 0
+	elif good == "hay":
+		keep = (farm["cows"] as Array).size() * int(data["rules"]["cow"]["hay_adult"])
+	return maxi(0, int(farm["stock"][good]) - keep)
+
+
+## Was auf dem Feld nach Plan jetzt zu säen ist, "" = nichts. Ohne eigenen Plan dreht sich die Dreifelderwirtschaft:
+## je Erntejahr ein Drittel Roggen (im Herbst davor), ein Drittel Hafer (im Frühling) und ein Drittel Brache.
+func planned(farm: Dictionary, i: int) -> String:
+	var plan: String = farm["fields"][i]["plan"]
+	var harvest_year: int = int(state["round"]) / 4 + (1 if _season() == Closing.AUTUMN else 0)
+	var crop: String = plan if plan != "" else ["rye", "oats", "rest"][(harvest_year + i) % 3]
+	if not data["crops"].has(crop) or int(data["crops"][crop]["sow_season"]) != _season():
+		return ""
+	return crop
+
+
 func _end_turn() -> void:
+	_help(current_farm())
 	state["turn"] += 1
 	if int(state["turn"]) < (state["order"] as Array).size():
 		return

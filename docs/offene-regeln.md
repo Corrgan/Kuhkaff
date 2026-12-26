@@ -42,6 +42,18 @@ Diese Punkte lassen die Regeln offen. Entschieden ist die einfachste Lösung in 
 - **Abgesprochene Aufträge** zwischen befreundeten Höfen können weiter etwa 10 Erfahrung je Runde bringen.
 - **Kühe geben weniger:** Vernachlässigte oder hungrige Kühe geben ein Drittel der Milch.
 
+- **Familie, Ansehen:** Je volle 10 Punkte über oder unter 50, zur 50 hin gerundet (59 und 41 ändern nichts). Lehre und Krug rechnen gleich.
+- **Anzeigen:** Aus jeder Mitgift-Stufe höchstens eine, Reihenfolge gewürfelt. „15 Gr“ sind 180 Pfennig. Ein Kalb ist unter dem Erwachsenenalter.
+- **Flunkern im Krug:** Der Bonus gilt auch, wenn es auffliegt; nur das Ansehen sinkt. Ein Korb kostet 1 Ansehen.
+- **Kinder:** Der Wurf kommt jeden Frühling, solange verheiratet. Kleine essen halb, Erwachsene voll, Lehrlinge außer Haus gar nicht.
+- **Lehre:** Ein Versuch je Kind und Runde, ein Kind je Meister. Lehrgeld zahlt nur, wer genommen wird, den Umschlag auch ohne Zusage.
+  „Amt“ ist die vierte Lehrstelle.
+- **Helfer** arbeiten, wenn ihr Hof den Zug beendet, mit denselben Zügen und Arbeitstagen wie ein Mensch. Ohne eigenen Plan drehen sie
+  Roggen, Hafer, Brache. Die Zimmerlehre lässt den Grundzins in der Kasse, die Kontorlehre Essen, Saat und Winterheu im Speicher.
+- **Tod** trifft nur, wer den Hof führt: Husten, dann Bett, dann erst der Tod. Partner und Mudder sterben nicht. Alter beim Start 36 bis 44.
+- **Erbe:** Jedes Kind kann es werden, auch ein kleines. Bis zur Wahl geht kein anderer Zug. Wer mitten aus der Lehre kommt, hat nichts gelernt.
+  Der verwitwete Partner arbeitet als zweite Kraft weiter. Ohne Kinder fällt der Hof an den Lehnsherrn.
+
 ## Gesetzte Abläufe
 
 - **Winterkorn am Anfang:** Zwei der sechs Felder tragen beim Start schon Roggen, sonst gäbe es im ersten Sommer keinen.

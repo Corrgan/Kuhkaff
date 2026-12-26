@@ -1,6 +1,8 @@
 extends RefCounted
 ## Der Schmied (Regel 13): Ausrüstung. Ein Stück kauft man einmal, es gilt für den ganzen Hof und hält die ganze Epoche.
 
+const Family := preload("res://core/family.gd")
+
 ## Arbeiten, bei denen Ausrüstung hilft. Ohne sie gelten die Tage aus rules.work.
 const WORKS: Array[String] = ["sow", "harvest", "mow", "manure"]
 
@@ -12,8 +14,8 @@ static func no_work_left() -> Dictionary:
 	return out
 
 
-static func price(data: Dictionary, _farm: Dictionary, id: String) -> int:
-	return data["tools"][id]["price"]
+static func price(data: Dictionary, farm: Dictionary, id: String) -> int:
+	return Family.price(data, farm, "smith", data["tools"][id]["price"])
 
 
 ## {days, batch}: Ein Arbeitsgang kostet days und reicht für batch Felder oder Wiesen.

@@ -216,7 +216,7 @@ func test_prices_recover_and_stay_in_bounds() -> void:
 ## Die Bedienung erklärt den Abschluss aus den Meldungen. Also muss jede Änderung bei Geld und Vorräten darin stehen.
 func test_report_explains_every_change() -> void:
 	var minus: Array = ["CLOSE_CORVEE_SKIPPED", "CLOSE_FOOD_BOUGHT", "CLOSE_WAGES", "CLOSE_RENT", "CLOSE_RENT_UNPAID", "CLOSE_RENT_LESS", "CLOSE_RENT_CAUGHT", "CLOSE_LAND"]
-	var plus: Array = ["CLOSE_BULL_CALF", "CLOSE_EMERGENCY_SALE", "CLOSE_FORCED_SALE"]
+	var plus: Array = ["CLOSE_BULL_CALF", "CLOSE_EMERGENCY_SALE", "CLOSE_FORCED_SALE", "CLOSE_NOTICE_BACK"]
 	var closings: int = 0
 	for start: int in [61, 62]:
 		var session: Session = Session.for_game(new_game(start, 4, "rule"))
@@ -224,13 +224,14 @@ func test_report_explains_every_change() -> void:
 		while not game.is_over():
 			var before: Array = game.state["farms"].duplicate(true)
 			var round_: int = game.state["round"]
+			var who: int = game.current_farm()
 			session.step()
 			if int(game.state["round"]) == round_:
 				continue
 			closings += 1
 			for i: int in before.size():
 				var farm: Dictionary = game.state["farms"][i]
-				if int(farm["bust"]) != int(before[i]["bust"]):
+				if int(farm["bust"]) != int(before[i]["bust"]) or farm["alive"] != before[i]["alive"]:
 					continue
 				var money: int = before[i]["money"]
 				var stock: Dictionary = before[i]["stock"].duplicate()
@@ -243,6 +244,11 @@ func test_report_explains_every_change() -> void:
 					elif plus.has(e["key"]):
 						money += int(args["money"])
 					var good: String = str(args.get("good", "")).trim_prefix("GOOD_").to_lower()
+					# Was die Kinder getan haben, steht mit Vorzeichen dabei. Es zählt nur der Hof, dessen Zug die Runde beendet hat.
+					if str(e["key"]).begins_with("CHORE_") and i == who:
+						money += int(args["money"])
+						for item: String in stock:
+							stock[item] += int(args.get("d_" + item, 0))
 					match e["key"]:
 						"CLOSE_SPOIL", "CLOSE_EATEN", "CLOSE_EMERGENCY_SALE":
 							stock[good] -= int(args["n"])
