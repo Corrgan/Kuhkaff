@@ -48,7 +48,7 @@ static func tiles(ui: Object, v: Dictionary, _list: String) -> Dictionary:
 		rent["act"] = Places.option("bailiff", "", Texts.say("UI_BAILIFF_GO"), {"bailiff": true})
 
 	var fron: Dictionary = Places.tile("corvee", Texts.say("UI_TILE_CORVEE"), "lord", {"picture": "ui_bild_fron", "badge": me["corvee"] == "open",
-		"rows": [["ui_k_tag", Texts.say("UI_DAYS", {"n": days})], ["ui_k_muenze", Texts.money(me["corvee_fee"], "SHORT")]] if days > 0 else [["", Texts.say("UI_NOTHING_DUE")]],
+		"rows": [["ui_k_tag", Texts.say("UI_TILE_DAY" if days == 1 else "UI_TILE_DAYS", {"n": days})], ["ui_k_muenze", Texts.money(me["corvee_fee"], "SHORT")]] if days > 0 else [["", Texts.say("UI_NOTHING_DUE")]],
 		"details": [corvee] + ([Texts.say("UI_CORVEE_GO_HINT", {"days": days, "favor": lord["favor_corvee"]}), Texts.say("UI_CORVEE_BUY_HINT", {"money": me["corvee_fee"]})] if days > 0 else [])})
 	fron["reason"] = ui.reason_for(work)
 	if days > 0:
@@ -58,7 +58,7 @@ static func tiles(ui: Object, v: Dictionary, _list: String) -> Dictionary:
 	var field: Dictionary = {"type": "ask_land", "kind": "field"}
 	var meadow: Dictionary = {"type": "ask_land", "kind": "meadow"}
 	var land: Dictionary = Places.tile("land", Texts.say("UI_LAND"), "lord", {"picture": "ui_bild_land",
-		"rows": [["ui_k_muenze", Texts.money(lord["land_price"], "SHORT")], ["ui_gunst", str(lord["favor_land"])], ["", Texts.say("UI_IN_WINTER")]],
+		"rows": [["ui_k_muenze", Texts.money(lord["land_price"], "SHORT")], ["ui_siegel", str(lord["favor_land"])], ["", Texts.say("UI_IN_WINTER")]],
 		"details": [Texts.say("UI_LAND_HINT", {"money": lord["land_price"], "favor": lord["favor_land"]}), Texts.say("UI_LORD_LAND" if me["land_bid"] == "" else "UI_LORD_ASKED")],
 		"reason": ui.reason_for(field)})
 	land["act"] = Places.option("field", "", Texts.say("UI_ASK_FIELD"), {"moves": [field]})

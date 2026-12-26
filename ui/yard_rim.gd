@@ -208,6 +208,9 @@ func draw_note(limit: float) -> void:
 	elif not yard.game.awake:
 		line = Texts.say("UI_BUSY")
 		icon = "ui_k_tag"
+	elif yard._answer != "":
+		line = yard._answer
+		icon = "ui_k_krug"
 	elif yard.mode in ["menu", "pick"]:
 		line = yard.option()["reason"]
 	elif yard.mode == "tiles":

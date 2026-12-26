@@ -47,8 +47,8 @@ static func _offer(o: Dictionary, ui: Object, v: Dictionary) -> Dictionary:
 	var bid_why: String = Texts.reason("bid_done") if o["bid_done"] else Texts.reason("cow_blocked") if o["blocked"] else Texts.reason("no_money") if money < 12 else ""
 	var bid: Dictionary = Places.option("bid", "ui_gebot", Texts.say("UI_BID"), {"bid": true}, {"reason": bid_why})
 	var ask: int = o["ask"]
-	# Gezählt wird in Pfennig: links und rechts ein Groschen, hoch und runter ein Pfennig.
-	var most: int = maxi(12, mini(money, ask))
+	# Gezählt wird in Pfennig, geboten nur in ganzen Groschen.
+	var most: int = maxi(12, mini(money, ask) / 12 * 12)
 	bid["count"] = {"least": 12, "most": most, "start": clampi(ask * 4 / 5 / 12 * 12, 12, most), "step": 12, "unit": "", "in_tile": true,
 		"move": func(n: int) -> Dictionary: return {"type": "bid_cow", "cow": id, "amount": n},
 		"preview": func(n: int) -> Array: return [Texts.money(n, "SHORT"), Texts.say("UI_WANTS", {"money_text": Texts.money(ask, "SHORT")})]}

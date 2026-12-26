@@ -212,7 +212,7 @@ def cowshed():
             left = 0 if breed == "moor" else 6
             save("stallkuh_%s_%s" % (breed, color), a[1:35, left:])
     # Wiese hinter der Kuh auf der Kachel, in den drei Höhen der Kacheln
-    for name, w, h in (("kachel_wiese", 54, 37), ("kachel_wiese_flach", 54, 32), ("kachel_wiese_gross", 68, 38)):
+    for name, w, h in (("kachel_wiese", 54, 37), ("kachel_wiese_flach", 54, 32), ("kachel_wiese_markt", 54, 34), ("kachel_wiese_gross", 68, 38)):
         s = sheet(w, h)
         z.beschnitten, kept = lambda a: np.full((1, 1), -1, np.int16), z.beschnitten
         z.kuhbild_auf_stroh(s, 0, 0, w, h, z.ICH["cows"][0], 1)

@@ -23,6 +23,9 @@ const LARGE: String = "ui_schrift_gross"
 const LINE: int = 9
 
 static var _fonts: Dictionary = {}
+## Nur für die Messung in den Tests: Ist watch an, steht hier [Art, Name, Fläche] für jedes Bild und jede Zeile.
+static var watch: bool = false
+static var seen: Array = []
 
 var on: CanvasItem
 
@@ -46,7 +49,17 @@ func edge(x: float, y: float, w: float, h: float, color: Color, gap: int = 0) ->
 
 
 func art(name: String, x: float, y: float, tint: Color = Color.WHITE) -> void:
+	if watch:
+		_note(name, Vector2(x, y))
 	on.draw_texture(Art.frame(name), Vector2(x, y), tint)
+
+
+## Seitenverkehrt, etwa der Pfeil nach links.
+func mirrored(name: String, x: float, y: float) -> void:
+	var texture: Texture2D = Art.frame(name)
+	if watch:
+		_note(name, Vector2(x, y))
+	on.draw_texture_rect(texture, Rect2(x, y, -texture.get_width(), texture.get_height()), false)
 
 
 ## Bild mittig auf einen Punkt.
@@ -57,6 +70,19 @@ func centered(name: String, x: float, y: float, tint: Color = Color.WHITE) -> vo
 
 ## Ausschnitt eines Bilds. from ist die obere linke Ecke im Bild.
 func cut(texture: Texture2D, from: Rect2, x: float, y: float) -> void:
+	if watch:
+		seen.append(["picture", "cut", Rect2(Vector2(x, y), from.size)])
+	_blit(texture, from, x, y)
+
+
+## Merkt sich die sichtbare Fläche eines Bilds, ohne den durchsichtigen Rand.
+func _note(name: String, at: Vector2) -> void:
+	var used: Rect2i = Art.frame(name).get_image().get_used_rect()
+	var big: bool = ["ui_bild_", "ui_haus_", "ui_schaden_", "ui_kachel_"].any(func(start: String) -> bool: return name.begins_with(start))
+	seen.append(["picture" if big else "symbol", name, Rect2(at + Vector2(used.position), Vector2(used.size))])
+
+
+func _blit(texture: Texture2D, from: Rect2, x: float, y: float) -> void:
 	on.draw_texture_rect_region(texture, Rect2(Vector2(x, y), from.size), from)
 
 
@@ -74,7 +100,7 @@ func patch(name: String, x: float, y: float, w: float, h: float) -> void:
 				var dx: float = 0
 				while dx < column[1]:
 					var wide: float = minf(tile.x, column[1] - dx)
-					cut(texture, Rect2(column[2], row[2], wide, high), x + column[0] + dx, y + row[0] + dy)
+					_blit(texture, Rect2(column[2], row[2], wide, high), x + column[0] + dx, y + row[0] + dy)
 					dx += wide
 				dy += high
 
@@ -82,6 +108,8 @@ func patch(name: String, x: float, y: float, w: float, h: float) -> void:
 ## Hemdstoff eines Hofs. n = Größe der Karos.
 func cloth(x: float, y: float, size: int, shirt: int, check: int) -> void:
 	var color := Color(Art.entry(Art.farmer(shirt, check))["shirt"])
+	if watch:
+		seen.append(["symbol", "cloth", Rect2(x - 1, y - 1, size + 2, size + 2)])
 	var n: int = 4 if check <= 2 else 3 if check <= 4 else 2
 	for row: int in ceili(float(size) / n):
 		for column: int in ceili(float(size) / n):
@@ -143,6 +171,8 @@ static func title_width(line: String) -> float:
 func text(x: float, y: float, line: String, color: Color = LINEN, align: int = -1, shadow: Color = Color.TRANSPARENT, around: Color = Color.TRANSPARENT) -> float:
 	var wide: float = width(line)
 	var at := Vector2(roundf((x - wide * (align + 1) / 2) * 2) / 2, roundf(y * 2) / 2 - 1.5)
+	if watch:
+		seen.append(["text", line, Rect2(at.x, at.y + 1.5, wide, 5)])
 	if around.a > 0:
 		for dx: float in [-0.5, 0.0, 0.5]:
 			for dy: float in [-0.5, 0.0, 0.5]:
@@ -157,6 +187,8 @@ func text(x: float, y: float, line: String, color: Color = LINEN, align: int = -
 func title(x: float, y: float, line: String, color: Color = LINEN, align: int = -1, shadow: Color = Color.TRANSPARENT) -> float:
 	var wide: float = title_width(line)
 	var at := Vector2(floorf(x - wide * (align + 1) / 2), floorf(y) - 2)
+	if watch:
+		seen.append(["text", line, Rect2(at.x, at.y + 2, wide, 8)])
 	if shadow.a > 0:
 		_print(LARGE, at + Vector2(0, 1), line, shadow, 1)
 	_print(LARGE, at, line, color, 1)

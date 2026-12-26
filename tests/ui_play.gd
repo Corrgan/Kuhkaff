@@ -17,6 +17,17 @@ const Run := preload("res://tests/run.gd")
 
 
 
+## Die Oberfläche handelt nur in ganzen Groschen; der Vergleichsspieler muss das auch.
+class Whole extends RuleAi:
+	func next_moves(view: Dictionary) -> Array:
+		return super(view).map(func(move: Dictionary) -> Dictionary:
+			var out: Dictionary = move.duplicate(true)
+			for key: String in ["amount", "price", "floor"]:
+				if out.has(key):
+					out[key] = maxi(12, int(out[key]) / 12 * 12)
+			return out)
+
+
 func _initialize() -> void:
 	_go()
 
@@ -89,7 +100,7 @@ func _go() -> void:
 ## Dieselbe Partie ohne Oberfläche: Hof 0 gilt als Mensch, entschieden wird von einer Regel-KI.
 func _reference(data: Dictionary, config: Dictionary, character: String, rounds: int) -> Session:
 	var session: Session = Session.for_game(Core.create(data, config)["game"])
-	session.controllers[0] = RuleAi.new(data, data["characters"][character])
+	session.controllers[0] = Whole.new(data, data["characters"][character])
 	# Eigene Zettel aushängen kann die Bedienung noch nicht.
 	session.controllers[0].closed = ["post"]
 	while (rounds == 0 or int(session.game.state["round"]) < rounds) and session.step():

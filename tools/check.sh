@@ -64,6 +64,7 @@ jobs_of() {
 	echo "bedienung --script res://tests/ui_play.gd -- --device keys --seed 11 --farms 4 --rounds 3"
 	for d in pad keys; do echo "runde-$d --script res://tests/ui_round.gd -- --device $d"; done
 	echo "bericht --script res://tests/ui_report.gd"
+	echo "kacheln --script res://tests/ui_tiles.gd"
 }
 export godot logs
 export -f run
@@ -85,6 +86,8 @@ for d in pad keys; do
 done
 grep -q "^BESTANDEN" "$logs/bericht" && clean bericht
 say $? "Fehlerbericht an jeder Stelle: keine Namen, nachgespielt mit gleichem Prüfwert"
+grep -q "^BESTANDEN" "$logs/kacheln" && clean kacheln
+say $? "Jede Kachel mit den längsten Werten: nichts ragt hinaus oder deckt sich: $(grep -oE '[0-9]+ Kacheln' "$logs/kacheln")"
 
 # Shader übersetzt Godot nur, wenn es ein Bild gibt.
 if command -v xvfb-run > /dev/null; then

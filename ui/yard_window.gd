@@ -120,6 +120,10 @@ func draw_window() -> void:
 		var r := Rect2(row().position + Vector2(i * step() - yard._roll, 0), tile_size()).intersection(row())
 		if r.size.x > 0 and yard.mode in ["tiles", "pick"]:
 			yard.zones["tile:%d" % i] = r
+	if _bidding():
+		var at: Vector2 = row().position + Vector2(yard.tile * step() - yard._roll, tile_size().y - 4)
+		yard.zones["do:left"] = Rect2(at + Vector2(3, 0), Vector2(14, 12))
+		yard.zones["do:right"] = Rect2(at + Vector2(tile_size().x - 17, 0), Vector2(14, 12))
 	if yard.window.has("slots"):
 		_held(x, row().end.y + 4, box.size.x)
 	if yard.window.has("note"):
@@ -184,11 +188,7 @@ func draw_strip() -> void:
 		Tiles.draw(pen, from.x + i * step(), from.y, t, i == yard.tile, yard._short(yard._name(t["name"])), yard._view["season"], size, bid)
 	if _bidding():
 		var left: float = from.x + yard.tile * step()
-		yard.zones["do:left"] = Rect2(row().position + Vector2(yard.tile * step() - yard._roll + 3, size.y - 4), Vector2(12, 12))
-		yard.zones["do:right"] = Rect2(row().position + Vector2(yard.tile * step() - yard._roll + size.x - 15, size.y - 4), Vector2(12, 12))
 		pen.patch("ui_wahl", left - 3, from.y - 3, size.x + 6, size.y + 16)
-		# Für die Maus: ein Klick auf den Betrag legt einen Pfennig drauf.
-		yard.zones["do:up"] = Rect2(row().position + Vector2(yard.tile * step() - yard._roll + 16, size.y - 4), Vector2(size.x - 32, 12))
 	# Sonst liegt die große Kachel darüber, und vom Rahmen guckte nur ein Strich heraus.
 	elif yard.mode in ["tiles", "pick"] and yard.tile < slots():
 		pen.patch("ui_wahl", from.x + yard.tile * step() - 3, from.y - 3, size.x + 6, size.y + 6)

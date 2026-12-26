@@ -7,7 +7,6 @@
 - Reihenfolge der Orte mit RB: Hof, Stadt, Gutshof, Zimmerei, dann die Schmiede.
 - Lehnsherr und Viehmarkt sind vom Hof weggezogen. Im Haupthaus bleibt das Anheuern.
 - Mehrere Kühe auf einmal verkaufen, anbieten und zurückziehen geht weiter im alten Handelsfenster, von der Kuh im Stall aus mit X.
-- Beim Bieten zählen links und rechts einen Groschen, hoch und runter einen Pfennig. Mit der Maus zählt ein Klick auf den Betrag einen Pfennig drauf.
 - Auf den Kacheln beim Lehnsherrn steht „Zins“ und „Fron“, die langen Wörter passen nicht.
 - Meldungen unten links werden nie abgeschnitten: höchstens zwei Zeilen, wenn nötig über der Hinweiszeile. Ein Test prüft alle Meldungen aus de.po auf Überlänge.
 
@@ -15,3 +14,9 @@
 - Eigene Aufträge aushängen gibt es in der Oberfläche noch nicht, auch nicht mit mehreren Menschen.
 - Beim Werkzeug steht „vorher → nachher“ in Arbeitstagen, bei der Mistforke „2 je Tag“.
 - Wagen und Kuhaufträge: Passen mehrere Kühe, fragt die Kachel, welche (höchstens vier zur Wahl).
+
+### Befunde zu den Orten
+- Gebote, Preis und Mindestpreis gibt es nur in ganzen Groschen.
+- Heile Häuser beim Flicken zeigen das Dach, nicht wie im Entwurf den unteren Giebel.
+- Das Flickfenster ist 12 Punkte breiter als im Entwurf, damit das fünfte Gebäude hervorguckt.
+- Zu Fron, Land und Gesinde sagt der Regelkern nichts; die Antwortsätze stehen in der Oberfläche.

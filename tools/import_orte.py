@@ -68,6 +68,21 @@ def entry(name, img, anchor=(0, 0)):
     table[name] = {"files": [store(name, img)], "size": list(img.size), "anchor": list(anchor), "scale": 1}
 
 
+PFEIL_BAU = ("00.........\n0e00.......\n0eee00.....\n0eeeee00...\n0eeeeeee00.\n0eeddddddd0\n0dddddddcc0\n0ddddcccc0.\n0dddccc00..\n"
+             "0dccc00....\n0dcc0......\n0c00.......\n00.........")
+
+
+def roof(a, w, h):
+    """Die Giebelseite vom Dachrand abwärts: Dach über dem Giebel, wie man das Haus auf der Karte kennt."""
+    ys, xs = np.nonzero(a >= 0)
+    left = max(0, xs.max() + 2 - w)
+    top = max(0, ys[xs >= left + w // 4].min() - 1)
+    out = np.full((h, w), -1, np.int16)
+    part = a[top:top + h, left:left + w]
+    out[:part.shape[0], :part.shape[1]] = part
+    return out
+
+
 def paste(onto, a, x, y):
     """Wie Blatt.bild, auch über den Rand hinaus."""
     h, w = a.shape
@@ -241,7 +256,11 @@ def windows():
         for level in range(1, 4 if building == "house" else 3):
             entry("ui_haus_%s_%d" % (building, level), rgba(meadow(75, 72, level, lambda: O.ausschnitt(O.spielbild(german + str(level)), 73, 70))))
         for z in range(4):
-            entry("ui_schaden_%s_%d" % (building, z), rgba(meadow(54, 38, z, lambda: O.schadstelle(german, z, 52, 36))))
+            # Heile Häuser zeigt der Entwurf von unten her; dabei bleibt vom Dach kaum etwas. Hier sitzt das Dach oben an.
+            shot = (lambda: roof(O.haus_im_zustand(german, 0), 52, 36)) if z == 0 else (lambda: O.schadstelle(german, z, 52, 36))
+            entry("ui_schaden_%s_%d" % (building, z), rgba(meadow(54, 38, z, shot)))
+    entry("ui_siegel", rgba(O.SIEGEL))
+    entry("ui_pfeil_bau", rgba(Z.karte(PFEIL_BAU)))
     for kind in ["zins", "fron", "land", "gunst"]:
         entry("ui_bild_" + kind, rgba(O.kleinbild(52, 29, kind)))
     for kind, name in zip(["forke", "sense", "pflug", "wagen"], ["dung_fork", "scythe", "plough", "wagon"]):

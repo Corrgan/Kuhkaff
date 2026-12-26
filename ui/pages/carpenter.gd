@@ -34,7 +34,7 @@ static func tiles(ui: Object, v: Dictionary, list: String) -> Dictionary:
 	var c: Dictionary = v["carpenter"]
 	var building: bool = list == "build"
 	var out: Dictionary = {"title": Texts.say("UI_PLACE_CARPENTER"), "shed": [], "noun": Texts.say("UI_BUILDING"), "all": {}, "start": 0, "tiles": [],
-		"size": BUILD_TILE if building else REPAIR_TILE, "wide": 222.0 if building else 268.0, "banner": "ui_titel_zimmerei",
+		"size": BUILD_TILE if building else REPAIR_TILE, "wide": 222.0 if building else 280.0, "banner": "ui_titel_zimmerei",
 		"pages": [Texts.say("UI_BUILD"), Texts.say("UI_REPAIR")], "lists": ["build", "repair"], "page": 0 if building else 1}
 	if not building and not (c["repair_all"]["buildings"] as Array).is_empty():
 		out["all"] = _repair_all(ui, c).merged({"label": Texts.say("UI_REPAIR_ALL_SHORT", {"money_text": Texts.money(c["repair_all"]["price"], "SHORT")})}, true)

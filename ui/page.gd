@@ -104,7 +104,10 @@ func button(into: Container, id: String, label: String, hint: String, reason: St
 
 ## Geldbetrag mit Schrittknöpfen. Bedienbar mit jedem Eingabegerät, ohne Tippen.
 func stepper(key: String, lo: int, hi: int, start: int) -> int:
-	var value: int = clampi(amounts.get(key, start), lo, maxi(lo, hi))
+	# Gehandelt wird in ganzen Groschen.
+	lo = maxi(12, (lo + 11) / 12 * 12)
+	hi = maxi(lo, hi / 12 * 12)
+	var value: int = clampi(int(amounts.get(key, start)) / 12 * 12, lo, hi)
 	amounts[key] = value
 	limits[key] = [lo, maxi(lo, hi)]
 	var number: Label = Look.label(Texts.money(value), Look.HEAD, Look.INK, "bold")
@@ -114,7 +117,7 @@ func stepper(key: String, lo: int, hi: int, start: int) -> int:
 	row.alignment = FlowContainer.ALIGNMENT_CENTER
 	_list.add_child(row)
 	for by: int in MONEY_STEPS:
-		if (hi - lo) < absi(by) and absi(by) > 1:
+		if absi(by) < 12 or (hi - lo) < absi(by) and absi(by) > 12:
 			continue
 		var next: int = clampi(value + by, lo, hi)
 		button(row, "%s:%+d" % [key, by], Texts.say("UI_STEP_GROSCHEN" if absi(by) >= 12 else "UI_STEP_PFENNIG", {"n": "%+d" % (by / 12 if absi(by) >= 12 else by)}),

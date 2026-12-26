@@ -64,6 +64,8 @@ var _view: Dictionary = {}
 var _direct: bool = false
 var _roll: int = 0
 var _note: Array = ["", 0]
+## Was auf den letzten Handel geantwortet wurde. Steht bis zur nächsten Eingabe, auch über offenen Fenstern.
+var _answer: String = ""
 var _flash: Array = [[], 0]
 var _bubble: Array = ["", "", 0]
 var _mouse_hold: bool = false
@@ -205,6 +207,7 @@ func pause() -> void:
 func fresh() -> void:
 	pause()
 	_note = ["", 0]
+	_answer = ""
 	if not everywhere.is_empty():
 		visit("yard")
 	else:
@@ -260,6 +263,11 @@ func say(line: String) -> void:
 	touch()
 
 
+func answer(line: String) -> void:
+	_answer = line
+	touch()
+
+
 ## Sprechblase über dem Kopf eines Hofs. slot: „home“ oder „farm:n“.
 func chat(slot: String, line: String) -> void:
 	_bubble = [slot, line, Time.get_ticks_msec() + BUBBLE_MSEC]
@@ -304,6 +312,8 @@ func neighbor(from: String, way: String) -> String:
 # --- Befehle ----------------------------------------------------------------------------------------
 
 func command(c: String) -> void:
+	if not c.ends_with("_off"):
+		_answer = ""
 	hush()
 	touch()
 	if held_since >= 0 and c != "hold_off":
@@ -372,8 +382,6 @@ func _move(way: String) -> void:
 			var step: int = count_now().get("step", 0)
 			if way in ["left", "right"]:
 				_add((SMALL_STEP if step == 0 else step) * (1 if way == "right" else -1))
-			elif step > 0:
-				_add(1 if way == "up" else -1)
 
 
 func _add(by: int) -> void:
@@ -645,6 +653,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _press(button: int, id: String) -> void:
+	_answer = ""
 	match button:
 		MOUSE_BUTTON_RIGHT:
 			command("b")

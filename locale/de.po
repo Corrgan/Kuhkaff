@@ -2313,9 +2313,6 @@ msgstr "Eisenpflug"
 msgid "TOOL_WAGON_SHORT"
 msgstr "Wagen"
 
-msgid "UI_DAYS"
-msgstr "Tage: {n}"
-
 msgid "UI_SELLER"
 msgstr "Verkäufer: {name}"
 
@@ -2324,3 +2321,27 @@ msgstr "Zins"
 
 msgid "UI_TILE_CORVEE"
 msgstr "Fron"
+
+msgid "UI_DONE_CORVEE_WORK"
+msgstr "Fron geleistet. Der Vogt hat es notiert."
+
+msgid "UI_DONE_CORVEE_PAY"
+msgstr "Freigekauft. Der Vogt steckt das Geld ein."
+
+msgid "UI_DONE_LAND_FIELD"
+msgstr "Um ein Feld gebeten. Antwort im Winter."
+
+msgid "UI_DONE_LAND_MEADOW"
+msgstr "Um eine Wiese gebeten. Antwort im Winter."
+
+msgid "UI_DONE_HAND"
+msgstr "Knecht gedungen. Handschlag drauf."
+
+msgid "UI_DONE_LABORER"
+msgstr "Tagelöhner da. Er gähnt noch."
+
+msgid "UI_TILE_DAYS"
+msgstr "{n} Tage"
+
+msgid "UI_TILE_DAY"
+msgstr "{n} Tag"

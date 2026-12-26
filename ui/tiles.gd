@@ -81,7 +81,7 @@ static func _pair(pen: Pen, x: float, y: float, parts: Array, title: bool = fals
 
 static func _offer(pen: Pen, x: float, y: float, t: Dictionary, season: int, bid: Array) -> void:
 	var o: Dictionary = t["offer"]
-	animal(pen, x + 3, y + 11, "ui_kachel_wiese", Art.cow(o), season)
+	animal(pen, x + 3, y + 11, "ui_kachel_wiese_markt", Art.cow(o), season)
 	if not (t["shirt"] as Dictionary).is_empty():
 		pen.cloth(x + 47, y + 35, 8, t["shirt"]["shirt"], t["shirt"]["shirt_check"])
 	var i: int = 0
@@ -96,9 +96,13 @@ static func _offer(pen: Pen, x: float, y: float, t: Dictionary, season: int, bid
 	pen.text(x + 30, y + 73, bid[1], Pen.BROWN, 0)
 	pen.fill(x + 3, y + 81, 54, 12, Pen.INK)
 	pen.fill(x + 4, y + 82, 52, 10, Pen.WHITE)
-	pen.title(x + 30, y + 83, bid[0], Pen.INK, 0)
-	pen.art("ui_minus", x + 5, y + 82)
-	pen.art("ui_plus", x + 47, y + 82)
+	# Zwischen den Pfeilen bleiben 38 Punkte. Was breiter ist, steht klein.
+	if Pen.title_width(bid[0]) <= 36:
+		pen.title(x + 30, y + 83, bid[0], Pen.INK, 0)
+	else:
+		pen.text(x + 30, y + 83.5, bid[0], Pen.INK, 0)
+	pen.mirrored("ui_pfeil", x + 5, y + 82)
+	pen.art("ui_pfeil", x + 49, y + 82)
 
 
 static func _lord(pen: Pen, x: float, y: float, t: Dictionary) -> void:
@@ -167,14 +171,14 @@ static func _build(pen: Pen, x: float, y: float, t: Dictionary, size: Vector2) -
 		pen.art("ui_haus_%s_%d" % [id, level], x + floorf((size.x - 75) / 2), y + 17)
 		pen.centered("ui_haken", x + size.x / 2, y + size.y - 18)
 		return
-	pen.art("ui_haus_%s_%d" % [id, level], x + 4, y + 17)
-	pen.art("ui_haus_%s_%d" % [id, level + 1], x + size.x - 79, y + 17)
-	pen.art("ui_pfeil", x + floorf(size.x / 2) - 3, y + 49)
+	pen.art("ui_haus_%s_%d" % [id, level], x + 4, y + 16)
+	pen.art("ui_haus_%s_%d" % [id, level + 1], x + size.x - 79, y + 16)
+	pen.art("ui_pfeil_bau", x + floorf(size.x / 2) - 5, y + 46)
 	var parts: Array = t["icons"].duplicate()
 	for p: Array in parts:
 		if p[1] == "":
 			p[1] = Texts.say("UI_KEEPS")
-	_pair(pen, x + size.x / 2, y + 93, parts)
+	_pair(pen, x + size.x / 2, y + 94, parts)
 	pen.fill(x + 6, y + 104, size.x - 12, 1, Pen.SAND)
 	_pair(pen, x + size.x / 2, y + 110, [["ui_k_muenze", Texts.money(t["next"]["price"], "SHORT")], ["ui_k_tag", str(t["next"]["days"])]], true)
 	if t["site"]:

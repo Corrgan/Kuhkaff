@@ -467,8 +467,6 @@ func set_amount(want: int) -> void:
 		if step > 0:
 			if absi(by) >= step * 5:
 				await command("next" if by > 0 else "prev")
-			elif by > 0 and by < step:
-				await command("up")
 			else:
 				await command("right" if by > 0 else "left")
 		elif absi(by) > 5:

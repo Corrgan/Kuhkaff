@@ -235,11 +235,28 @@ func act(move: Dictionary) -> bool:
 	if not got["ok"]:
 		yard.say(Texts.reason(got["reason"]))
 		return false
+	var said: Array = []
 	for e: Dictionary in got["events"]:
 		if FELT.has(e["key"]):
 			Rumble.play(FELT[e["key"]])
+		said.append(Words.event(e))
+	yard.answer(" ".join(said) if not said.is_empty() else _done(move))
 	refresh()
 	return true
+
+
+## Antwort für die Züge beim Lehnsherrn und Gesinde, zu denen der Regelkern nichts sagt.
+func _done(move: Dictionary) -> String:
+	match move["type"]:
+		"corvee":
+			return Texts.say("UI_DONE_CORVEE_" + str(move["mode"]).to_upper())
+		"ask_land":
+			return Texts.say("UI_DONE_LAND_" + str(move["kind"]).to_upper())
+		"hire_hand":
+			return Texts.say("UI_DONE_HAND")
+		"hire_laborer":
+			return Texts.say("UI_DONE_LABORER")
+	return ""
 
 
 ## Viele gleiche Handgriffe: der Reihe nach so viele, wie gehen.
