@@ -59,7 +59,7 @@ static func _merged(base: Variant, extra: Variant) -> Variant:
 		for item: Variant in extra:
 			var at: int = -1
 			for i: int in out.size():
-				if typeof(item) == TYPE_DICTIONARY and typeof(out[i]) == TYPE_DICTIONARY and item.get("id") == out[i].get("id"):
+				if typeof(item) == TYPE_DICTIONARY and typeof(out[i]) == TYPE_DICTIONARY and typeof(item.get("id")) == typeof(out[i].get("id")) and item.get("id") == out[i].get("id"):
 					at = i
 			if at < 0:
 				out.append(item)

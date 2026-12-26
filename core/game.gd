@@ -17,6 +17,8 @@ const Office := preload("res://core/office.gd")
 
 const FORMAT: int = 7
 const GOALS: Array[String] = ["estate", "richest", "breeder", "race"]
+## Größere Zahlen überstehen den Weg durch JSON nicht sicher, und die Bedienung bietet nicht mehr an.
+const SEED_MAX: int = 999999
 
 ## Form jedes Zugs. „farm“ und „type“ kommen immer dazu, unbekannte Felder werden abgelehnt.
 const MOVES: Dictionary = {
@@ -70,7 +72,7 @@ static func create(epoch: Dictionary, config: Dictionary) -> Dictionary:
 
 static func check_config(epoch: Dictionary, config: Dictionary) -> String:
 	var limits: Dictionary = epoch["rules"]["game"]
-	if typeof(config.get("seed")) != TYPE_INT:
+	if typeof(config.get("seed")) != TYPE_INT or config["seed"] > SEED_MAX or config["seed"] < -SEED_MAX:
 		return "config_seed"
 	if typeof(config.get("debug", false)) != TYPE_BOOL:
 		return "config_debug"
@@ -167,7 +169,9 @@ static func from_json(epoch: Dictionary, text: String) -> Dictionary:
 	var loaded: Dictionary = parsed["value"]
 	if not is_same(typeof(loaded.get("format")), TYPE_INT) or loaded["format"] != FORMAT:
 		return {"ok": false, "reason": "save_format", "game": null}
-	if loaded.get("data_hash") != Canon.hash_of(epoch):
+	if typeof(loaded.get("data_hash")) != TYPE_STRING:
+		return {"ok": false, "reason": "save_broken", "game": null}
+	if loaded["data_hash"] != Canon.hash_of(epoch):
 		return {"ok": false, "reason": "save_other_data", "game": null}
 	var game := new()
 	game.data = epoch
@@ -178,7 +182,7 @@ static func from_json(epoch: Dictionary, text: String) -> Dictionary:
 	for i: int in (count as Array).size():
 		farms.append({"name": "", "control": ""})
 	game._setup({"seed": 0, "farms": farms})
-	if not StateCheck.fits(epoch, game.state, loaded):
+	if not StateCheck.fits(epoch, game.state, loaded) or not GOALS.has(loaded["goal"]["type"]):
 		return {"ok": false, "reason": "save_broken", "game": null}
 	game.state = loaded
 	return {"ok": true, "reason": "", "game": game}

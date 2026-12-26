@@ -5,17 +5,23 @@ extends RefCounted
 const FREE: Array[String] = ["report", "ranking", "rumour", "quirks", "sale", "info", "bids", "blocked", "lies", "bust_rounds", "order", "sales", "offers", "farms", "cows", "fields", "meadows", "traits", "tools", "contracts"]
 const OFFER: Array[String] = ["trader", "cow", "spans", "told", "ask", "floor", "seen"]
 const SALE: Array[String] = ["price", "floor", "told", "seen"]
+const PHASES: Array[String] = ["play", "over"]
+## Daran hängt die Rechnung bei jeder Kuh, auch bei denen im Angebot.
+const COW: Array[String] = ["id", "name", "color", "breed", "age", "weight", "milk", "health", "temper", "quirks"]
 const CONTRACT: Dictionary = {"id": 0, "owner": 0, "taker": 0, "good": "", "qty": 0, "delivered": 0, "price": 0, "due": 0, "color": "", "max_years": 0, "counts": true}
 
 
 ## fresh ist ein frisch angelegter Spielstand mit denselben Daten.
 static func fits(data: Dictionary, fresh: Dictionary, loaded: Dictionary) -> bool:
-	if not _same(fresh, loaded):
+	if not _same(fresh, loaded) or not _world_fits(data, loaded):
 		return false
 	var farms: Array = loaded["farms"]
 	var model: Dictionary = fresh["farms"][0]
 	for farm: Variant in farms:
 		if not _same(model, farm) or farm["days"] < 0 or (farm["memory"] as Array).size() != farms.size():
+			return false
+		# Zwischen zwei Zügen ist nie ein Konto im Minus: Züge prüfen das Geld, die Pleite räumt beim Abschluss auf.
+		if farm["money"] < 0 or farm["manure"] < 0 or (farm["stock"] as Dictionary).values().any(func(n: int) -> bool: return n < 0):
 			return false
 		for own: Variant in farm["traits"]:
 			if typeof(own) != TYPE_DICTIONARY or typeof(own.get("id")) != TYPE_STRING or typeof(own.get("level")) != TYPE_INT:
@@ -25,6 +31,10 @@ static func fits(data: Dictionary, fresh: Dictionary, loaded: Dictionary) -> boo
 		for part: String in ["fields", "meadows", "cows"]:
 			for item: Variant in farm[part]:
 				if not _same(model[part][0], item):
+					return false
+				if part == "fields" and item["crop"] != "" and not data["crops"].has(item["crop"]):
+					return false
+				if part == "cows" and not _cow_fits(data, model["cows"][0], item):
 					return false
 				if part == "cows" and not item["sale"].is_empty() and not (item["sale"].has_all(SALE) and (item["sale"]["seen"] as Array).size() == farms.size()):
 					return false
@@ -36,15 +46,39 @@ static func fits(data: Dictionary, fresh: Dictionary, loaded: Dictionary) -> boo
 	if (loaded["rng"] as Array).size() != 4 or loaded["round"] < 0:
 		return false
 	for trader: Variant in loaded["traders"]:
-		if not _same(fresh["traders"][0], trader) or (trader["memory"] as Array).size() != farms.size():
+		if not _same(fresh["traders"][0], trader) or (trader["memory"] as Array).size() != farms.size() or not data["traders"].has(trader["type"]):
 			return false
 	for offer: Variant in loaded["offers"]:
 		if typeof(offer) != TYPE_DICTIONARY or not (offer as Dictionary).has_all(OFFER) or (offer["seen"] as Array).size() != farms.size():
+			return false
+		if typeof(offer["trader"]) != TYPE_INT or offer["trader"] < 0 or offer["trader"] >= (loaded["traders"] as Array).size() or not _cow_fits(data, model["cows"][0], offer["cow"]):
 			return false
 	for c: Variant in loaded["contracts"]:
 		if not _same(CONTRACT, c) or not data["goods"].has(c["good"]) or c["owner"] < -1 or c["owner"] >= farms.size() or c["taker"] < -1 or c["taker"] >= farms.size() or c["delivered"] < 0 or c["delivered"] > c["qty"]:
 			return false
 	return true
+
+
+## Was für alle gilt. Unbekannte Namen würden beim Rechnen abstürzen, zu viele Runden nie enden.
+static func _world_fits(data: Dictionary, loaded: Dictionary) -> bool:
+	var limits: Dictionary = data["rules"]["game"]
+	if not PHASES.has(loaded["phase"]) or not data["weather_by_id"].has(loaded["weather"]) or loaded["harvest_grade"] < 0 or loaded["harvest_grade"] > 2:
+		return false
+	if loaded["rounds"] < int(limits["rounds_min"]) or loaded["rounds"] > int(limits["rounds_max"]) or loaded["round"] >= loaded["rounds"]:
+		return false
+	if not (loaded["rng"] as Array).all(func(x: Variant) -> bool: return typeof(x) == TYPE_INT):
+		return false
+	var rumour: Dictionary = loaded["rumour"]
+	return rumour.is_empty() or (typeof(rumour.get("good")) == TYPE_STRING and data["goods"].has(rumour["good"]) and typeof(rumour.get("up")) == TYPE_BOOL)
+
+
+static func _cow_fits(data: Dictionary, model: Dictionary, cow: Variant) -> bool:
+	if typeof(cow) != TYPE_DICTIONARY:
+		return false
+	for key: String in COW:
+		if not cow.has(key) or typeof(cow[key]) != typeof(model[key]):
+			return false
+	return data["breeds"].has(cow["breed"]) and (cow["quirks"] as Array).all(func(id: Variant) -> bool: return typeof(id) == TYPE_STRING and data["quirks"].has(id))
 
 
 ## Ausrüstung und Gebäude eines Hofs: nur Bekanntes, und Stufen und Zustände, die es gibt.

@@ -53,8 +53,15 @@ Diese Punkte lassen die Regeln offen. Entschieden ist die einfachste Lösung in 
 - **Neues Land:** Im Winter vergibt der Lehnsherr je 4 Höfe ein Stück für 30 Groschen. Gunst entscheidet, dazu etwas Zufall. Danach sinkt die Gunst um 15.
 - **Pleite:** Wer am Abschluss im Minus ist, verkauft erst seine Vorräte zu 70 Prozent. Reicht das nicht, kommt die nächste Stufe:
   40 Groschen von der Verwandtschaft, dann Pfändung zu 60 Prozent des Werts, dann ist der Hof weg. Die Stufen gelten für die ganze Partie.
-- **Reihenfolge:** Der Anfang rückt jede Runde einen Hof weiter, bei gerader Hofzahl zum Jahreswechsel zwei. Sonst hätte bei vier Höfen
-  jeden Herbst derselbe die erste Wahl auf dem Viehmarkt.
+- **Reihenfolge:** Der Anfang rückt jede Runde einen lebenden Hof weiter, bei gerader Zahl (ab vier) zum Jahreswechsel zwei. Sonst hätte bei
+  vier Höfen jeden Herbst derselbe die erste Wahl auf dem Viehmarkt. Leben nur noch zwei, wechseln sie sich streng ab. Dann beginnt im Herbst
+  immer derselbe: Beides zugleich (nie zweimal hintereinander, Herbst wechselnd) geht zu zweit nicht.
+- **Sieger:** Lebende Höfe stehen immer vor gefallenen. Unter Gefallenen gewinnt, wer später fiel. Fallen alle, gibt es keinen Sieger
+  (`GAME_OVER_NOBODY`). Gleichstand: erst Ansehen, dann Hofnummer.
+- **Gerüchte:** Der Ruck eines Gerüchts wirkt beim nächsten Abschluss, also nachdem man es gelesen hat.
+- **Entdeckte Macken** bleiben gemerkt, solange dieselbe Kuh angeboten wird, die engeren Spannen verfallen je Runde. Wird das Angebot
+  zurückgezogen und neu eingestellt, ist auch die Macke vergessen.
+- **Startwert** höchstens 999999 (auch im Minus), wie in der Bedienung.
 - **Hofwertung:** Vermögen in Pfennig (Geld, Vorräte zu 80 Prozent, Vieh, 20 Groschen je Stück Land) plus 1 Groschen je Punkt Ansehen.
 - **Der Vogt** kommt im Herbst, bevor man die Runde beendet. Gezahlt wird wie bisher beim Abschluss, dann ist auch der Erlös des Herbstes da.
 - **Nachlass und Strafe:** schlechtes Jahr 40, versteckte Kuh 55, Schinken 35 Prozent weniger Zins. Der Schinken kostet immer 4 Groschen.

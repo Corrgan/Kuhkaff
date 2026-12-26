@@ -28,7 +28,7 @@ const RULES: Dictionary = {
 	"cow": {"adult_age": "int:1:40", "calf_weight": "int:1:200", "adult_weight": "int:50:900", "calf_quirk_percent": "int:0:100", "useful_years": "int:1:30",
 		"horizon_max": "int:1:30", "meat_per_10kg": "int:0:1000", "milk_value_permille": "int:0:100000", "calf_value_percent": "int:0:100",
 		"milk_peak_years": "int:1:30", "milk_drop_per_year": "int:0:100", "milk_season": "seasons:0:100", "old_years": "int:1:40", "old_health_drop": "int:0:100",
-		"hay_adult": "int:0:100", "hay_calf": "int:0:100", "calving_percent": "seasons:0:100", "calving_max_years": "int:1:40", "calving_min_health": "int:0:100",
+		"hay_adult": "int:1:100", "hay_calf": "int:0:100", "calving_percent": "seasons:0:100", "calving_max_years": "int:1:40", "calving_min_health": "int:0:100",
 		"bull_calf_price": "int:0:10000",
 		"health": {"cared": "int:0:100", "neglected": "int:0:100", "hungry": "int:0:100", "ill_percent": "int:0:100", "ill": "int:0:100", "weak_below": "int:0:100",
 			"weak_death_percent": "int:0:100", "ancient_years": "int:1:60", "ancient_death_percent": "int:0:100"}},
@@ -265,6 +265,8 @@ static func _check_town(raw: Dictionary, goods: Array, errors: Array) -> void:
 			_err(errors, "DATA_ERR_DUE", "contracts[%d].due" % i)
 	var sold: Array = (raw["tools"] + raw["buildings"]).map(func(x: Dictionary) -> String: return x["id"])
 	for i: int in (raw["characters"] as Array).size():
+		if not raw["characters"][i]["land"] in ["field", "meadow"]:
+			_err(errors, "DATA_ERR_LINK", "characters[%d].land" % i, {"id": raw["characters"][i]["land"]})
 		for id: String in raw["characters"][i]["wish"]:
 			if not sold.has(id):
 				_err(errors, "DATA_ERR_LINK", "characters[%d].wish" % i, {"id": id})

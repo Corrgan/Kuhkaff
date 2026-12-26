@@ -273,6 +273,9 @@ msgstr "Im Krug heißt es: {good} wird billiger."
 msgid "GAME_OVER"
 msgstr "Schluss für diese Generation. Vorn liegt: {farm}."
 
+msgid "GAME_OVER_NOBODY"
+msgstr "Schluss. Der Lehnsherr hat jetzt alle Höfe."
+
 msgid "GOOD_SOLD"
 msgstr "Verkauft: {n} {unit} {good} für {money}."
 

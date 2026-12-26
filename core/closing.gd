@@ -127,24 +127,27 @@ static func start_round(data: Dictionary, state: Dictionary) -> void:
 		farm["corvee"] = "open" if int(data["rules"]["lord"]["corvee_days"][s]) > 0 else "none"
 		for cow: Dictionary in farm["cows"]:
 			cow["cared"] = false
-			# Blicke von voriger Runde stimmen nicht mehr, das Tier ist eine Jahreszeit älter.
+			# Spannen von voriger Runde stimmen nicht mehr, das Tier ist eine Jahreszeit älter. Eine entdeckte Macke bleibt.
 			if not (cow["sale"] as Dictionary).is_empty():
-				cow["sale"]["seen"] = Trade.empty_seen(state)
+				cow["sale"]["seen"] = (cow["sale"]["seen"] as Array).map(func(seen: Dictionary) -> Dictionary:
+					return {"quirks": seen["quirks"]} if seen.has("quirks") else {})
 	_set_order(state)
 	_set_traders(data, state)
 	Office.hang_out(data, state, s)
 
 
+## Der Anfang geht reihum unter den lebenden Höfen. Bei gerader Zahl (ab vier) rückt er zum Jahreswechsel einen weiter,
+## sonst träfe es jeden Herbst denselben, und der hätte auf dem Viehmarkt immer die erste Wahl.
+## Zu zweit wechseln sie sich streng ab: öfter als jede zweite Runde soll keiner anfangen.
 static func _set_order(state: Dictionary) -> void:
-	var n: int = (state["farms"] as Array).size()
-	# Bei gerader Hofzahl rückt der Anfang jedes Jahr zusätzlich eins weiter. Sonst träfe es bei vier Höfen
-	# und vier Jahreszeiten jeden Herbst denselben, und der hätte auf dem Viehmarkt immer die erste Wahl.
-	var first: int = int(state["round"]) + (int(state["round"]) / 4 if n % 2 == 0 else 0)
-	state["order"] = []
-	for k: int in n:
-		var i: int = (first + k) % n
-		if state["farms"][i]["alive"]:
-			state["order"].append(i)
+	var alive: Array = range((state["farms"] as Array).size()).filter(func(i: int) -> bool: return state["farms"][i]["alive"])
+	var m: int = alive.size()
+	var at: int = 0
+	if not (state["order"] as Array).is_empty():
+		var before: int = state["order"][0]
+		var step: int = 2 if season(state) == SPRING and m % 2 == 0 and m > 2 else 1
+		at = (alive.filter(func(i: int) -> bool: return i <= before).size() + step - 1) % m
+	state["order"] = alive.slice(at) + alive.slice(0, at)
 	state["turn"] = 0
 
 
@@ -200,8 +203,9 @@ static func close_round(data: Dictionary, state: Dictionary) -> void:
 				tell(state, i, e["key"], e["args"])
 	if s == WINTER:
 		_give_land(data, state)
-	_rumour(data, state)
+	# Erst die Preise mit dem alten Gerücht, dann das neue: Wer es liest, hat noch eine Runde zum Handeln.
 	Market.recover(data, state, (s + 1) % 4)
+	_rumour(data, state)
 	_check_end(data, state)
 
 
@@ -516,6 +520,28 @@ static func _check_end(data: Dictionary, state: Dictionary) -> void:
 	var ranking: Array = []
 	for i: int in (state["farms"] as Array).size():
 		ranking.append([score(data, state, state["farms"][i]), i])
-	ranking.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] if a[0] != b[0] else a[1] < b[1])
+	ranking.sort_custom(func(a: Array, b: Array) -> bool: return _ahead(state, a, b))
 	state["ranking"] = ranking
-	tell(state, -1, "GAME_OVER", {"farm": state["farms"][ranking[0][1]]["name"]})
+	if alive_count(state) == 0:
+		tell(state, -1, "GAME_OVER_NOBODY")
+	else:
+		tell(state, -1, "GAME_OVER", {"farm": state["farms"][ranking[0][1]]["name"]})
+
+
+## a und b sind [Punkte, Hof]. Lebende stehen vor Gefallenen, unter diesen gewinnt, wer später fiel.
+## Bei Gleichstand entscheidet das Ansehen, dann die Hofnummer.
+static func _ahead(state: Dictionary, a: Array, b: Array) -> bool:
+	var x: Dictionary = state["farms"][a[1]]
+	var y: Dictionary = state["farms"][b[1]]
+	if x["alive"] != y["alive"]:
+		return x["alive"]
+	var first: int = a[0]
+	var second: int = b[0]
+	if not x["alive"]:
+		first = -1 if (x["bust_rounds"] as Array).is_empty() else int(x["bust_rounds"][-1])
+		second = -1 if (y["bust_rounds"] as Array).is_empty() else int(y["bust_rounds"][-1])
+	if first != second:
+		return first > second
+	if x["reputation"] != y["reputation"]:
+		return x["reputation"] > y["reputation"]
+	return a[1] < b[1]
