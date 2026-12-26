@@ -120,7 +120,8 @@ func _wait_turn(main: Control, hand: Driver) -> void:
 	for i: int in 3000:
 		if main.sheet_name == "report":
 			await hand.press("next")
-		elif main.sheet_name == "" and main.game.play.actor() == 0 and main.game.awake and not main.game._dirty and main.game.viewer == 0:
+		# Ist ein Erbe fällig, liegt statt des Hofs das Erbenblatt oben.
+		elif main.sheet_name in ["", "heir"] and main.game.play.actor() == 0 and main.game.awake and not main.game._dirty and main.game.viewer == 0:
 			return
 		if hand.trouble != "":
 			return
