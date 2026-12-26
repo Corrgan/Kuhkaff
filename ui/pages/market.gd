@@ -10,12 +10,16 @@ const Cows := preload("res://ui/pages/cows.gd")
 const OFFER_TILE := Vector2(60, 86)
 
 
-static func places(_ui: Object, v: Dictionary) -> Array:
+static func places(ui: Object, v: Dictionary) -> Array:
 	var none: String = "" if not (v["offers"] as Array).is_empty() else Texts.say("UI_MARKET_EMPTY")
 	var own: String = "" if (v["me"]["cows"] as Array).any(func(c: Dictionary) -> bool: return c["revealed"]) else Texts.reason("cow_too_new")
-	return [{"id": "market", "name": Texts.say("UI_PLACE_MARKET"), "line": Texts.say("UI_LINE_MARKET", {"n": v["offers"].size()}), "quick": 0, "options": [
+	var place: Dictionary = {"id": "market", "name": Texts.say("UI_PLACE_MARKET"), "line": Texts.say("UI_LINE_MARKET", {"n": v["offers"].size()}), "quick": 0, "options": [
 		Places.option("buy", "ui_stall", Texts.say("UI_BUY_COW"), {"list": "offers"}, {"reason": none, "hint": Texts.say("UI_TRADE_HEAD", {"percent": int(v["market"]["cattle"]["level"]) / 100})}),
-		Places.option("sell", "ui_zins", Texts.say("UI_SELL_COW"), {"list": "sell"}, {"reason": own, "hint": Texts.say("UI_SELL_COW_HINT")})]}]
+		Places.option("sell", "ui_zins", Texts.say("UI_SELL_COW"), {"list": "sell"}, {"reason": own, "hint": Texts.say("UI_SELL_COW_HINT")})]}
+	var sure: Dictionary = Places.master(ui, v, "handshake", {})
+	if not sure.is_empty():
+		place["options"].append(sure)
+	return [place]
 
 
 static func tiles(ui: Object, v: Dictionary, list: String) -> Dictionary:
@@ -56,6 +60,9 @@ static func _offer(o: Dictionary, ui: Object, v: Dictionary) -> Dictionary:
 		Places.option("buy", "ui_zins", Texts.say("UI_BUY"), {"moves": [buy]}, {"reason": why, "price": Texts.money(ask, "SHORT"), "hint": Texts.say("UI_TRADE_HEAD", {"percent": int(v["market"]["cattle"]["level"]) / 100})}),
 		bid,
 		Places.option("look", "ui_auge", Texts.say("UI_LOOK_CLOSE"), {"moves": [look]}, {"reason": ui.reason_for(look), "days": ui.data["rules"]["work"]["look"], "hint": Texts.say("UI_LOOK_HINT")})]
+	var through: Dictionary = Places.master(ui, v, "cow_whisperer", {"cow": id}, Texts.say("UI_WHISPER"))
+	if not through.is_empty():
+		pick.append(through)
 	var details: Array = [Words.cow_title(o) + ". " + Texts.say("UI_WEIGHT", {"n": o["weight"]}), Texts.say("UI_SELLER", {"name": Words.seller(v, o)}), Words.spans(o["spans"])]
 	if not (o["told"] as Array).is_empty():
 		details.append(Texts.say("UI_COW_QUIRKS", {"list": Words.quirks(o["told"])}))

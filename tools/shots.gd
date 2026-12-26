@@ -7,6 +7,7 @@ const Driver := preload("res://tests/ui_driver.gd")
 const Saves := preload("res://io/saves.gd")
 const Journal := preload("res://io/journal.gd")
 const Report := preload("res://io/report.gd")
+const TalentRules := preload("res://core/talents.gd")
 const Settings := preload("res://io/settings.gd")
 const Main := preload("res://ui/main.tscn")
 
@@ -50,6 +51,8 @@ func _go() -> void:
 				await _reports()
 			"area":
 				await _area()
+			"talents":
+				await _talents()
 	print("%d Bilder in %s %s" % [taken, folder, hand.trouble])
 	quit(0 if hand.trouble == "" else 1)
 
@@ -89,6 +92,10 @@ func _sheets() -> void:
 	main.game.refresh()
 	await hand.frames(4)
 	await shot("erbe")
+	await hand.press("heir:%d" % state["farms"][0]["kids"][0]["id"])
+	await hand.frames(3)
+	await shot("erbe-rueckfrage")
+	await hand.press("heir_no")
 	await hand.begin(19, 39, 8)
 	await shot("winter-letzte-runde")
 	await hand.hold_end()
@@ -96,6 +103,75 @@ func _sheets() -> void:
 	await shot("abschluss-ende")
 	await hand.press("next")
 	await shot("endstand")
+
+
+## Das Talentfenster wie in den Vorlagen 8: angefangener Baum, die anderen beiden, voller Baum und Meisterstücke.
+func _talents() -> void:
+	await hand.begin(7, 1, 8)
+	for down: bool in [true, false]:
+		hand.pad(JOY_BUTTON_LEFT_STICK, down)
+	var farm: Dictionary = main.game.play.session.game.state["farms"][0]
+	# Stufe 5, ein Punkt frei, wie in der Vorlage: Lernen geht.
+	farm["xp"] = TalentRules.xp_for(main.data, 5)
+	farm["traits"] = [{"id": "cow_eye", "level": 2}, {"id": "calm_hand", "level": 1}, {"id": "full_pails", "level": 1}]
+	main.game.refresh()
+	await hand.frames(4)
+	await shot("talente-hof")
+	await hand.option("people", "talents")
+	await hand.command("right")
+	await hand.command("down")
+	await shot("talente-kuh-lernen")
+	await hand.command("page_next")
+	await shot("talente-schnack")
+	await hand.command("page_next")
+	await shot("talente-feld")
+	await hand.command("page_next")
+	# Ein Baum voll, Stufe 15, drei Punkte frei.
+	farm["xp"] = TalentRules.xp_for(main.data, 15)
+	_full_tree(farm, "cow")
+	main.game.refresh()
+	await hand.frames(4)
+	for i: int in 3:
+		await hand.command("down")
+	await shot("talente-kuh-voll")
+	await hand.command("a")
+	await shot("talente-meister-kuh")
+	await hand.command("b")
+	_full_tree(farm, "talk")
+	await hand.command("page_next")
+	await hand.command("a")
+	await shot("talente-meister-schnack")
+	await hand.command("b")
+	_full_tree(farm, "field")
+	await hand.command("page_next")
+	await hand.command("a")
+	await hand.command("right")
+	await shot("talente-meister-feld")
+	await hand.leave()
+	# Die aktiven Meisterstücke am passenden Ort.
+	for id: String in ["all_hands", "handshake", "cow_whisperer"]:
+		farm["traits"].append({"id": id, "level": 1})
+	main.game.refresh()
+	await hand.frames(4)
+	for place: String in ["fields", "market", "people"]:
+		await hand.go_to(place)
+		await hand.command("a")
+		await hand.settle()
+		await shot("meister-ort-" + place)
+		await hand.leave()
+	await hand.option("market", "buy")
+	await hand.command("a")
+	await hand.settle()
+	await shot("meister-ort-angebot")
+	await hand.leave()
+
+
+func _full_tree(farm: Dictionary, tree: String) -> void:
+	farm["traits"] = []
+	for id: String in main.data["talents"]:
+		if main.data["talents"][id]["tree"] == tree and int(main.data["talents"][id]["row"]) < 4:
+			farm["traits"].append({"id": id, "level": 2})
+	main.game.refresh()
 
 
 ## Alle Zustände der Hofansicht.
@@ -231,6 +307,15 @@ func _trade() -> void:
 	await hand.command("x")
 	await hand.frames(3)
 	await shot("verkaufen-liste")
+	await hand.leave()
+	await hand.go_to("cows")
+	main.game.open_trade(int(herd[-1]["id"]))
+	await hand.frames(8)
+	await shot("verkaufen-liste-unten")
+	await hand.leave()
+	await hand.option("cows", "sell")
+	await hand.command("x")
+	await hand.frames(3)
 	var known: Array = _view()["me"]["cows"].filter(func(c: Dictionary) -> bool: return c["revealed"])
 	await hand.press("own:%d" % int(known[0]["id"]))
 	await hand.press("list")

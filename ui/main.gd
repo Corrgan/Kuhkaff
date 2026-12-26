@@ -231,7 +231,7 @@ func _on_wants(what: String) -> void:
 			show_report()
 		"heir":
 			_heir = 0
-			_open("heir", Texts.say("UI_HEIR_HEAD"), Vector2(360, 262))
+			_open_heir()
 		"handover":
 			_open("handover", Texts.say("UI_HANDOVER_HEAD"), Vector2(300, 110), false, 1.0)
 
@@ -714,7 +714,7 @@ func _fill_heir() -> void:
 		var id: int = kid["id"]
 		var b: Button = sheet.page.button(row, "heir:%d" % id, "", Texts.say("UI_HEIR_HINT", {"name": kid["name"]}), "", func() -> void:
 			_heir = id
-			_dirty = true, "Chosen")
+			_open_heir(), "Chosen")
 		b.custom_minimum_size = Vector2(82, 112)
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 1)
@@ -725,7 +725,7 @@ func _fill_heir() -> void:
 		box.offset_bottom = -4
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(box)
-		var face: TextureRect = Pixel.picture(("ui_kopf_tochter" if kid["female"] else "ui_kopf_sohn") if kid["adult"] else ("ui_kopf_maedchen" if kid["female"] else "ui_kopf_junge"))
+		var face: TextureRect = Pixel.picture(_face(kid))
 		box.add_child(face)
 		var perk: Dictionary = {"percent": rules["lead_sell" if lead == "office" else "lead_discount"], "n": rules["lead_days"]}
 		for line: Array in [[kid["name"], Pen.INK, true], [Texts.say("UI_HEIR_BABY" if int(kid["years"]) == 0 else "UI_HEIR_YEAR" if int(kid["years"]) == 1 else "UI_HEIR_YEARS", {"n": kid["years"]}), Pen.BROWN, false],
@@ -747,12 +747,26 @@ func _heirs(children: Array) -> Array:
 	return out
 
 
+static func _face(kid: Dictionary) -> String:
+	if kid["adult"]:
+		return "ui_kopf_tochter" if kid["female"] else "ui_kopf_sohn"
+	return "ui_kopf_maedchen" if kid["female"] else "ui_kopf_junge"
+
+
+## Die Wahl ist ein großes Blatt, die Rückfrage dazu ein kleines.
+func _open_heir() -> void:
+	_open("heir", Texts.say("UI_HEIR_HEAD"), Vector2(360, 262) if _heir == 0 else Vector2(200, 150))
+
+
 ## Die Übergabe lässt sich nicht zurücknehmen, deshalb erst die Rückfrage. Vorgewählt ist der Rückweg.
 func _ask_heir(kid: Dictionary) -> void:
-	sheet.page.text(Texts.say("UI_HEIR_SURE", {"name": kid["name"]}))
+	sheet.page.add(Pixel.picture(_face(kid)))
+	var ask: Label = Pixel.label(Texts.say("UI_HEIR_SURE", {"name": kid["name"]}), Pen.LINEN)
+	ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sheet.page.add(ask)
 	var row: Container = sheet.page.flow()
-	# Erst nach dem Neuaufbau: Sonst erbt „Übergeben“ den Platz der zweiten Karte und damit den Fokus.
-	_button("heir_no", Texts.say("UI_BACK"), _drop_heir, "", "", "Main", row).grab_focus.call_deferred()
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
+	_button("heir_no", Texts.say("UI_BACK"), _drop_heir, "", "", "Main", row)
 	_button("heir_yes", Texts.say("UI_HEIR_GIVE"), func() -> void:
 		var id: int = _heir
 		_heir = 0
@@ -762,7 +776,7 @@ func _ask_heir(kid: Dictionary) -> void:
 
 func _drop_heir() -> void:
 	_heir = 0
-	_dirty = true
+	_open_heir()
 
 
 func _fill_handover() -> void:

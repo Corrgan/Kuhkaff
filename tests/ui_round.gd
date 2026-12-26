@@ -3,6 +3,8 @@ extends SceneTree
 ## Dazu: Jedes Gebäude ist erreichbar, die Auswahl geht nie verloren, Trigger flattern nicht, Vibration kommt nur, wo sie hingehört.
 ## Aufruf: godot --headless --path . --script res://tests/ui_round.gd -- --device pad
 
+const TalentRules := preload("res://core/talents.gd")
+const Pen := preload("res://ui/pen.gd")
 const Args := preload("res://tools/args.gd")
 const Driver := preload("res://tests/ui_driver.gd")
 const Motor := preload("res://tests/test_input.gd").Motor
@@ -58,7 +60,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _people, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration]:
+	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _people, _talents, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration]:
 		if str(args["only"]) != "" and part.get_method() != args["only"]:
 			continue
 		motor.hits.clear()
@@ -508,6 +510,82 @@ func _report_order() -> void:
 
 
 ## Viele Kühe im Verkaufsfenster: Die Liste nimmt den freien Platz und zeigt nur ganze Zeilen, die Köpfe stehen über den Spalten.
+## Stufe und Talentbäume: öffnen, lernen, blättern, Truhe, Meisterstück, benutzen. Immer mit Weg zurück.
+func _talents() -> void:
+	await _start(7, 1, 4)
+	var state: Dictionary = main.game.play.session.game.state
+	var farm: Dictionary = state["farms"][0]
+	farm["xp"] = 100000
+	farm["traits"] = []
+	main.game.refresh()
+	await hand.frames(3)
+	await hand.learn("cow_eye")
+	same([yard().mode, _level("cow_eye")], ["talents", 1], "einmal gelernt, das Fenster bleibt offen")
+	await hand.learn("full_pails")
+	same(_level("full_pails"), 0, "Reihe 2 ist mit einem Punkt noch zu")
+	for id: String in ["cow_eye", "calm_hand", "calm_hand", "full_pails", "full_pails", "quirk_nose", "quirk_nose", "calf_luck", "calf_luck", "hay_saver", "hay_saver", "cow_whisperer"]:
+		await hand.learn(id)
+	same([_level("hay_saver"), _level("cow_whisperer")], [2, 1], "Baum voll, Meisterstück genommen")
+	await hand.learn("breeding_bull")
+	same(_level("breeding_bull"), 0, "nur eins von beiden")
+	await hand.leave()
+	await _talent_layout()
+	same(yard().mode, "yard", "zurück auf den Hof")
+	for id: String in ["crop_rotation", "crop_rotation", "sparing_hand", "sparing_hand", "full_sheaves", "full_sheaves", "dung_expert", "dung_expert", "deep_furrows", "deep_furrows", "early_riser", "early_riser", "all_hands"]:
+		await hand.learn(id)
+	for id: String in ["haggling", "haggling", "good_name", "good_name", "stone_face", "stone_face", "charmer", "charmer", "farmer_cunning", "farmer_cunning", "good_nursery", "good_nursery", "handshake"]:
+		await hand.learn(id)
+	same([_level("all_hands"), _level("handshake")], [1, 1], "Meisterstücke in Feld und Schnack")
+	await hand.leave()
+	await hand.use_master("handshake", 0)
+	same(farm["armed"], true, "Handschlag liegt bereit")
+	var offer: int = int(main.game._view["offers"][0]["id"])
+	await hand.leave()
+	await hand.use_master("cow_whisperer", offer)
+	same((farm["used"] as Array).has("cow_whisperer"), true, "Kuhflüsterer benutzt")
+	await hand.leave()
+	same(main.game.play.session.game.state["farms"][0]["used"].has("all_hands"), false, "im Frühling keine Ernte zu verschenken")
+
+
+## Freie Punkte liegen neben allen Feldern, und die beiden Spalten stehen spiegelgleich zur Truhe.
+func _talent_layout() -> void:
+	# Mit so vielen Punkten, wie im Spiel vorkommen: Stufe 16, nach dem vollen Baum ein paar frei.
+	var farm: Dictionary = main.game.play.session.game.state["farms"][0]
+	var before: int = farm["xp"]
+	farm["xp"] = TalentRules.xp_for(main.data, 16)
+	main.game.refresh()
+	await hand.frames(3)
+	await hand.option("people", "talents")
+	await hand.frames(4)
+	Pen.seen = []
+	Pen.watch = true
+	yard().touch()
+	await hand.frames(3)
+	Pen.watch = false
+	var fields: Array = Pen.seen.filter(func(s: Array) -> bool: return str(s[1]).begins_with("ui_talentfeld_"))
+	var free: Array = Pen.seen.filter(func(s: Array) -> bool: return str(s[1]) == "ui_freipunkt" or str(s[1]) == Texts.say("UI_FREE_POINTS") or str(s[1]) == str(yard()._view["me"]["talents"]["points"]))
+	var chest: Array = Pen.seen.filter(func(s: Array) -> bool: return str(s[1]).begins_with("ui_meistertruhe_"))
+	ok(fields.size() >= 6 and free.size() >= 3 and not chest.is_empty(), "gemessen: %d Felder, %d Teile der Punktanzeige, %d Truhe" % [fields.size(), free.size(), chest.size()])
+	for f: Array in fields:
+		for p: Array in free:
+			ok(not (f[2] as Rect2).intersects(p[2]), "Punktanzeige %s liegt auf dem Feld %s" % [p[2], f[2]])
+	var middles: Array = fields.map(func(f: Array) -> float: return (f[2] as Rect2).get_center().x)
+	if not chest.is_empty() and not middles.is_empty():
+		var mirrored: float = (float(middles.min()) + float(middles.max())) / 2.0
+		ok(absf(mirrored - (chest[0][2] as Rect2).get_center().x) <= 1.0, "Spalten um %s, Truhe um %s" % [mirrored, (chest[0][2] as Rect2).get_center().x])
+	await hand.leave()
+	farm["xp"] = before
+	main.game.refresh()
+	await hand.frames(3)
+
+
+func _level(id: String) -> int:
+	for t: Dictionary in main.game.play.session.game.state["farms"][0]["traits"]:
+		if t["id"] == id:
+			return int(t["level"])
+	return 0
+
+
 func _sell_list() -> void:
 	await _start(7, 1, 4)
 	_more_cows(9)

@@ -14,6 +14,7 @@ const Privacy := preload("res://io/privacy.gd")
 const Truhe := preload("res://ui/yard_window.gd")
 const Rim := preload("res://ui/yard_rim.gd")
 const AtPlace := preload("res://ui/yard_place.gd")
+const Talents := preload("res://ui/yard_talents.gd")
 
 const NATIVE := Vector2(480, 270)
 const SCALES: Array[int] = [8, 4, 2]
@@ -36,13 +37,14 @@ var hands := Hands.new()
 var _tiles := Truhe.new(self)
 var _rim := Rim.new(self)
 var _house := AtPlace.new(self)
+var talents := Talents.new(self)
 var location: String = "yard"
 var places: Array[Dictionary] = []
 ## Plätze aller Orte, für Wimpel und LT und RT.
 var everywhere: Array[Dictionary] = []
 ## Wird gerade ein Gebot eingestellt? Dann gehört die Menge zum Bieten, nicht zum Hauptpunkt der Kachel.
 var bidding: bool = false
-## Gewählter Platz und worin man gerade steckt: „yard“, „menu“, „tiles“, „ask“, „count“.
+## Gewählter Platz und worin man gerade steckt: „yard“, „menu“, „tiles“, „ask“, „pick“, „count“, „talents“, „master“.
 var at: String = ""
 var mode: String = "yard"
 var choice: int = 0
@@ -363,6 +365,8 @@ func let_go() -> void:
 
 func _move(way: String) -> void:
 	match mode:
+		"talents", "master":
+			talents.move(way)
 		"yard":
 			var next: String = neighbor(at, way)
 			if next != "":
@@ -391,6 +395,8 @@ func _add(by: int) -> void:
 
 func _confirm() -> void:
 	match mode:
+		"talents", "master":
+			talents.confirm()
 		"yard":
 			if place()["options"].is_empty():
 				say(place()["line"])
@@ -448,6 +454,11 @@ func _start_count(for_bid: bool) -> void:
 
 func _step_back() -> void:
 	match mode:
+		"talents":
+			mode = "menu"
+			map.glide(_aim())
+		"master":
+			mode = "talents"
 		"menu":
 			mode = "yard"
 		"tiles":
@@ -512,6 +523,9 @@ func _do(o: Dictionary) -> void:
 	elif action.has("bailiff"):
 		mode = "yard"
 		game.visit_bailiff()
+	elif action.has("talents"):
+		talents.open()
+		map.glide(_aim())
 	elif action.has("bid"):
 		_start_count(true)
 	elif action.has("list"):
@@ -566,6 +580,9 @@ func _jump(by: int) -> void:
 
 ## Im Fenster mit Seiten die nächste Seite, sonst zum nächsten Gebäude, das auch so ein Fenster hat. Draußen zum nächsten Ort.
 func _turn_page(by: int) -> void:
+	if mode == "talents":
+		talents.turn(by)
+		return
 	if mode in ["yard", "menu"]:
 		visit(Places.ORDER[posmod(Places.ORDER.find(location) + by, Places.ORDER.size())])
 		return
@@ -639,7 +656,13 @@ func _gui_input(event: InputEvent) -> void:
 	_note_device(event)
 	if event is InputEventMouseMotion:
 		var over: String = _zone(event.position / unit())
-		if over.begins_with("option:") and mode in ["menu", "pick"]:
+		if over.begins_with("talent:") and mode == "talents":
+			talents.pick = int(over.get_slice(":", 1))
+			touch()
+		elif over.begins_with("master:") and mode == "master":
+			talents.master = int(over.get_slice(":", 1))
+			touch()
+		elif over.begins_with("option:") and mode in ["menu", "pick"]:
 			choice = int(over.get_slice(":", 1))
 			touch()
 		elif over.begins_with("tile:") and mode == "tiles" and _tiles.whole(int(over.get_slice(":", 1))):
@@ -665,6 +688,12 @@ func _press(button: int, id: String) -> void:
 			if id == "end":
 				_mouse_hold = true
 				command("hold")
+			elif id.begins_with("talent:"):
+				talents.pick = int(id.get_slice(":", 1))
+				command("a")
+			elif id.begins_with("master:"):
+				talents.master = int(id.get_slice(":", 1))
+				command("a")
 			elif id.begins_with("option:"):
 				choice = int(id.get_slice(":", 1))
 				command("a")
@@ -686,6 +715,8 @@ func _on_picked(role: String) -> void:
 		return
 	pad = false
 	if mode in ["ask", "count", "pick"]:
+		return
+	if mode in ["talents", "master"]:
 		return
 	if role == "" or role == at and mode != "yard":
 		command("b")
@@ -761,7 +792,11 @@ func _aim() -> Vector2:
 	if not Rect2(from + Vector2(0, TOP * q), seen - Vector2(0, (TOP + Rim.FOOT) * q)).encloses(r):
 		from = r.get_center() - seen / 2
 	from = from.clamp(Vector2.ZERO, (Art.vec(map.plan["size"]) - seen).max(Vector2.ZERO))
-	if mode in ["tiles", "ask", "count", "pick"]:
+	if mode in ["talents", "master"]:
+		# Neben Fenster und Schild bleibt das Haupthaus zu sehen.
+		var taken: float = 300 * q
+		from.x = minf(from.x, r.position.x - taken)
+	elif mode in ["tiles", "ask", "count", "pick"]:
 		var wide: float = (_tiles.width() + 2) * q
 		var free: float = seen.x - wide
 		if r.size.x > free:
@@ -814,6 +849,8 @@ func _draw() -> void:
 		_house.draw_menu()
 	elif mode in ["tiles", "ask", "count", "pick"]:
 		_tiles.draw_window()
+	elif mode in ["talents", "master"]:
+		talents.draw()
 	_rim.draw_note(_rim.draw_hints())
 
 
@@ -823,6 +860,8 @@ func hints() -> Array:
 		return [[["info"], Texts.say("UI_DO_RELEASE"), 0]]
 	var out: Array = []
 	match mode:
+		"talents", "master":
+			out = talents.hints()
 		"yard":
 			if not place()["options"].is_empty():
 				out.append([["a"], Texts.say("UI_DO_OPEN"), 0])

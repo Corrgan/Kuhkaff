@@ -29,6 +29,7 @@ import orte as O
 import schmiede as S
 import stadtorte as T
 import familie as F
+import talente as TA
 import szenen
 from bauteile import IDX, RGB, Blatt, tausch
 
@@ -295,6 +296,49 @@ def windows():
         entry("ui_bild_" + name, rgba(a.n if isinstance(a, Blatt) else a))
 
 
+def sheet(w, h):
+    return Blatt(np.full((h, w), -1, np.int16), b=w, h=h)
+
+
+def talents():
+    """Talentfenster: die Symbole offen und gesperrt, die drei Felder, Schloss, Haken, Truhe und die Bilder der Meisterstücke."""
+    with open(os.path.join(ROOT, "data/lehnszeit/talents.json"), encoding="utf-8") as f:
+        ids = json.load(f)
+    blank = np.full((24, 24), -1, np.int16)
+    for tree, name in (("field", "feld"), ("cow", "kuh"), ("talk", "schnack")):
+        own = sorted((t for t in ids if t["tree"] == tree), key=lambda t: (t["row"], t["col"]))
+        for t, design in zip(own, TA.BAEUME[name][1]):
+            picture = design[1]()
+            entry("ui_talent_" + t["id"], rgba(picture))
+            entry("ui_talentzu_" + t["id"], rgba(TA.geritzt(picture)))
+        masters = TA.BAEUME[name][2]
+        low = 11 * any(isinstance(m[0], tuple) for m in masters)
+        for i, t in enumerate(own[len(TA.BAEUME[name][1]):]):
+            s = sheet(92, 128)
+            TA.meisterkarte(s, 0, 0, i, False, baum=name)
+            entry("ui_meister_" + t["id"], rgba(s.n[4:52 - low, 4:88]))
+    for kind, size in (("voll", 36), ("offen", 32), ("zu", 32)):
+        s = sheet(40, 40)
+        # Bei „zu“ käme das Schloss mit, es hat sein eigenes Bild.
+        was = TA.karte
+        TA.karte = lambda text: was(text) if text is not TA.SCHLOSS else np.full((1, 1), -1, np.int16)
+        TA.feld_talent(s, 4, 4, blank, kind, "")
+        TA.karte = was
+        off = 2 if kind == "voll" else 4
+        part = s.n[off:off + size, off:off + size].copy()
+        if kind == "voll":
+            part[part < 0] = -1
+        entry("ui_talentfeld_" + kind, rgba(part))
+    entry("ui_schloss", rgba(TA.karte(TA.SCHLOSS)))
+    entry("ui_freipunkt", rgba(TA.karte(TA.PUNKT)))
+    entry("ui_schnack", rgba(TA.karte(TA.SCHNACK)))
+    for name, draw, size in (("zu", TA.meister_zu, 44), ("offen", TA.meister_offen, 48)):
+        s = sheet(56, 56)
+        draw(s, 4, 4)
+        off = 4 if name == "zu" else 2
+        entry("ui_meistertruhe_" + name, rgba(s.n[off:off + size, off:off + size]))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     herd = lambda: {"herd": list(spots), "herd_poses": ["steht-rechtsunten", "steht-rechtsunten", "steht-linksunten", "steht-linksunten"][:len(spots)]}
@@ -304,6 +348,7 @@ def main():
     place("smithy", lambda k: S.dorfschmiede(k, None), {"schmiede": "smith"}, [0, 1, 2, 3], dict)
     Z.KARTE.jz = 1
     windows()
+    talents()
     with open(os.path.join(ROOT, "assets/graphics_orte.json"), "w", encoding="utf-8") as f:
         f.write("{\n" + ",\n".join('%s: %s' % (json.dumps(k), json.dumps(v, ensure_ascii=False)) for k, v in sorted(table.items())) + "\n}\n")
     for old in os.listdir(OUT):

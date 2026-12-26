@@ -24,6 +24,8 @@
 - Erbenwahl: eigenes Blatt nach dem Entwurf 11. Die Kinder haben noch keine eigenen Gesichter; es stehen die vier Köpfe aus dem Entwurf (Mädchen, Junge, Frau, Mann). B öffnet das Menü, die Wahl kommt danach wieder.
 - Blätter und Verkaufsfenster liegen auf einem Brett ohne Maserung; die Fenster auf dem Hof behalten ihre.
 - Abschluss: Tod, Erbe, Notverkauf, Hunger, Krankheit, Geburt und Lehre des eigenen Hofs stehen vorn.
+- Talente: Haupthaus → Talente. Die aktiven Meisterstücke stehen erst nach dem Lernen am Ort: „Alle Mann“ beim Acker, „Handschlag“ beim Viehmarkt, „Kuhflüsterer“ bei der Kuh auf dem Markt. Umlernen kommt mit dem Krug.
+- Talentfenster: Tasten heißen wie überall LB und RB (Vorlage L und R). Langer Baumname ohne Zeichen.
 - Heubedarf: gerechnet wie im Kern, dazu das Heu, das vor dem Füttern verdirbt. Wer genau so viel lagert, bei dem hungert keine sichtbare Kuh.
 - Heile Häuser beim Flicken zeigen Dachrand und Giebel.
 - Das Flickfenster ist 12 Punkte breiter als im Entwurf, damit das fünfte Gebäude hervorguckt.

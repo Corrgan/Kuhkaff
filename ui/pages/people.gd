@@ -7,8 +7,10 @@ const Places := preload("res://ui/places.gd")
 
 static func places(_ui: Object, v: Dictionary) -> Array:
 	var me: Dictionary = v["me"]
-	return [{"id": "people", "name": Texts.say("UI_PLACE_PEOPLE"), "line": Texts.say("UI_LINE_PEOPLE", {"n": me["people"], "hands": me["hands"]}), "quick": 0, "look": "hire", "options": [
-		Places.option("hire", "ui_knecht", Texts.say("UI_HIRE"), {"list": "hire"}, {"hint": Texts.say("UI_HIRE_TEXT", {"n": me["laborers"], "next": me["hands_next"]})})]}]
+	var free: int = me["talents"]["points"]
+	return [{"id": "people", "name": Texts.say("UI_PLACE_PEOPLE"), "line": Texts.say("UI_LINE_PEOPLE", {"n": me["people"], "hands": me["hands"]}), "quick": 1 if free > 0 else 0, "look": "hire", "options": [
+		Places.option("hire", "ui_knecht", Texts.say("UI_HIRE"), {"list": "hire"}, {"hint": Texts.say("UI_HIRE_TEXT", {"n": me["laborers"], "next": me["hands_next"]})}),
+		Places.option("talents", "ui_freipunkt", Texts.say("UI_TALENTS"), {"talents": true}, {"price": Texts.say("UI_POINTS_FREE", {"n": free}) if free > 0 else "", "hint": Texts.say("UI_TALENTS_HINT", {"level": me["talents"]["level"], "into": me["talents"]["xp_into"], "next": me["talents"]["xp_next"]})})]}]
 
 
 static func tiles(ui: Object, v: Dictionary, _list: String) -> Dictionary:

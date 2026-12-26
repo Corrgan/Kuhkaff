@@ -2690,3 +2690,45 @@ msgstr "Hof an {name} übergeben?"
 
 msgid "UI_HEIR_GIVE"
 msgstr "Übergeben"
+
+msgid "UI_TALENTS"
+msgstr "Talente"
+
+msgid "UI_TALENTS_HINT"
+msgstr "Stufe {level}. Bis zur nächsten {into} von {next} Erfahrung."
+
+msgid "UI_POINTS_FREE"
+msgstr "{n} frei"
+
+msgid "UI_FREE_POINTS"
+msgstr "frei"
+
+msgid "UI_DO_LEARN"
+msgstr "Lernen"
+
+msgid "UI_DO_TAKE"
+msgstr "Nehmen"
+
+msgid "UI_DO_TREE"
+msgstr "Baum"
+
+msgid "UI_TALENT_LEVEL"
+msgstr "Stufe {n} von {max}"
+
+msgid "UI_MASTER"
+msgstr "Meisterstück"
+
+msgid "UI_MASTER_HINT"
+msgstr "Aktiv oder passiv, eins von beiden."
+
+msgid "UI_MASTER_ACTIVE"
+msgstr "aktiv"
+
+msgid "UI_MASTER_PASSIVE"
+msgstr "passiv"
+
+msgid "UI_ALL_HANDS"
+msgstr "Alle Mann"
+
+msgid "UI_WHISPER"
+msgstr "Kuhflüsterer"

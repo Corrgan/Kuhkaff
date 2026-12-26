@@ -34,9 +34,13 @@ static func _fields(ui: Object, v: Dictionary) -> Dictionary:
 	elif crop_of_season(ui.data, season) != "" and empty > 0:
 		line = Texts.say("UI_LINE_EMPTY", {"n": empty})
 	var first: Dictionary = _work_all(ui, v)
-	return {"id": "fields", "name": Texts.say("UI_PLACE_FIELDS"), "line": line, "look": "fields", "pennants": {"ripe": ripe} if ripe > 0 else {}, "quick": 0 if first["reason"] == "" else -1, "options": [first,
+	var out: Dictionary = {"id": "fields", "name": Texts.say("UI_PLACE_FIELDS"), "line": line, "look": "fields", "pennants": {"ripe": ripe} if ripe > 0 else {}, "quick": 0 if first["reason"] == "" else -1, "options": [first,
 		Places.option("look", "ui_acker", Texts.say("UI_LOOK_EACH"), {"list": "fields"}, {"hint": Texts.say("UI_FIELDS_SEASON_%d" % season)}),
 		Places.option("each", "ui_mist", Texts.say("UI_MANURE_EACH"), {"list": "manure"}, {"hint": Texts.say("UI_LINE_MANURE", {"n": v["me"]["manure"]})})]}
+	var all: Dictionary = Places.master(ui, v, "all_hands", {}, Texts.say("UI_ALL_HANDS"))
+	if not all.is_empty():
+		out["options"].append(all)
+	return out
 
 
 static func _meadows(ui: Object, v: Dictionary) -> Dictionary:

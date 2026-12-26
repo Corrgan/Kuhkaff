@@ -77,8 +77,25 @@ func draw_head(lower: int) -> void:
 	yard._pen.art("ui_portraet_rahmen", 1, 0)
 	yard._pen.fill(4, 3, 28, 31, Pen.INK)
 	yard._pen.art("ui_portraet_%d" % posmod(own["shirt"], 8), 5, 4)
-	yard._solid.append(Rect2(0, 0, 36, 38))
+	_level(yard._view["me"]["talents"])
+	yard._solid.append(Rect2(0, 0, 36, 42))
 	yard._solid.append(Rect2(33, y, 108, 15))
+
+
+## Am Porträt: Stufe unten rechts, darunter der schmale XP-Balken. Freier Punkt = goldener Rahmen.
+func _level(t: Dictionary) -> void:
+	var pen: Pen = yard._pen
+	if int(t["points"]) > 0:
+		pen.edge(3, 2, 30, 33, Pen.STRAW)
+		pen.edge(2, 1, 32, 35, Color("#fce596"))
+	pen.fill(1, 36, 34, 6, Pen.INK)
+	pen.fill(2, 37, 32, 4, Pen.DARK)
+	pen.fill(2, 37, roundf(32 * clampf(float(t["xp_into"]) / maxf(1, t["xp_next"]), 0, 1)), 4, Color("#cc9843"))
+	var n: int = t["level"]
+	var wide: int = maxi(11, int(Pen.title_width(str(n))) + 5)
+	pen.fill(35 - wide, 24, wide, 13, Pen.INK)
+	pen.fill(36 - wide, 25, wide - 2, 11, Pen.STRAW)
+	pen.title(35 - wide + wide / 2 + 1, 27, str(n), Pen.INK, 0)
 
 
 func draw_pennants(lower: int) -> void:

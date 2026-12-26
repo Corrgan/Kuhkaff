@@ -578,11 +578,60 @@ func offer(cow: int, what: String) -> void:
 	await pick_option(what)
 
 
+## Im Haupthaus: Baum wählen, Feld wählen, lernen. Ein Meisterstück liegt hinter der Truhe.
+func learn(id: String) -> void:
+	var talent: Dictionary = main.data["talents"][id]
+	var tree_: int = ["field", "cow", "talk"].find(talent["tree"])
+	var master: bool = int(talent["row"]) == 4
+	var at: int = 6 if master else (int(talent["row"]) - 1) * 2 + int(talent["col"])
+	if _yard().mode != "talents":
+		await option("people", "talents")
+	for i: int in 3:
+		if _yard().talents.tree == tree_ or trouble != "":
+			break
+		await command("page_next")
+	await settle()
+	if device == "mouse":
+		await _click_at(_spot(_yard().zones["talent:%d" % at]))
+		await settle()
+		if master:
+			await _click_at(_spot(_yard().zones["master:%d" % int(talent["col"])]))
+	else:
+		# Erst nach oben links, von dort sind alle Felder gleich zu erreichen.
+		for way: String in ["up", "up", "up", "left"]:
+			await command(way)
+		for i: int in (3 if master else int(talent["row"]) - 1):
+			await command("down")
+		if not master and int(talent["col"]) == 1:
+			await command("right")
+		if _yard().talents.pick != at:
+			fail("Feld %d im Baum nicht erreicht, bei %d" % [at, _yard().talents.pick])
+		await command("a")
+		if master:
+			await command("right" if int(talent["col"]) == 1 else "left")
+			await command("a")
+	await settle()
+
+
+func use_master(id: String, cow: int) -> void:
+	match id:
+		"all_hands":
+			await option("fields", id)
+		"handshake":
+			await option("market", id)
+		_:
+			await offer(cow, id)
+
+
 func perform(m: Dictionary) -> bool:
 	var type: String = m["type"]
 	if WHERE.has(type):
 		await _window(WHERE[type][0], WHERE[type][1], WHERE[type][2])
 	match type:
+		"learn":
+			await learn(m["talent"])
+		"use_master":
+			await use_master(m["talent"], int(m["cow"]))
 		"sow", "harvest", "manure":
 			await tile(str(m["field"]))
 		"mow":

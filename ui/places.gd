@@ -53,3 +53,14 @@ static func bulk(ui: Object, id: String, icon: String, label: String, moves: Arr
 
 static func tile(id: String, name: String, face: String, more: Dictionary) -> Dictionary:
 	return {"id": id, "name": name, "face": face, "badge": false, "reason": "", "details": [], "act": {}}.merged(more, true)
+
+
+## Das aktive Meisterstück als Punkt in der Auswahl am passenden Ort. {} = nicht gelernt.
+static func master(ui: Object, v: Dictionary, id: String, move: Dictionary, label: String = "") -> Dictionary:
+	for tree: Dictionary in v["me"]["talents"]["trees"]:
+		for m: Dictionary in tree["masters"]:
+			if m["id"] == id and int(m["level"]) > 0:
+				var use: Dictionary = {"type": "use_master", "talent": id, "cow": 0}.merged(move, true)
+				return option(id, "ui_freipunkt", Texts.say("TRAIT_" + id.to_upper()) if label == "" else label, {"moves": [use]},
+					{"reason": ui.reason_for(use), "hint": Texts.say(m["hint"]["key"], m["hint"]["args"])})
+	return {}
