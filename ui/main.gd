@@ -708,14 +708,16 @@ func _fill_heir() -> void:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	sheet.page.add(row)
-	for kid: Dictionary in _heirs(family["children"]):
+	var kids: Array = _heirs(family["children"])
+	for kid: Dictionary in kids:
 		# Wer noch in der Lehre steckt, hat nichts gelernt. Wer keine hatte, kennt den Hof.
 		var lead: String = "none" if kid["trade"] != "" else "home" if kid["learned"] == "" else kid["learned"]
 		var id: int = kid["id"]
 		var b: Button = sheet.page.button(row, "heir:%d" % id, "", Texts.say("UI_HEIR_HINT", {"name": kid["name"]}), "", func() -> void:
 			_heir = id
-			_open_heir(), "Chosen")
-		b.custom_minimum_size = Vector2(82, 112)
+			_open_heir())
+		b.custom_minimum_size = Vector2(95 if kids.size() < 4 else 82, 130)
+		_card(b)
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 1)
 		box.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -725,15 +727,41 @@ func _fill_heir() -> void:
 		box.offset_bottom = -4
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(box)
-		var face: TextureRect = Pixel.picture(_face(kid))
-		box.add_child(face)
+		box.add_child(Pixel.picture(_face(kid)))
 		var perk: Dictionary = {"percent": rules["lead_sell" if lead == "office" else "lead_discount"], "n": rules["lead_days"]}
-		for line: Array in [[kid["name"], Pen.INK, true], [Texts.say("UI_HEIR_BABY" if int(kid["years"]) == 0 else "UI_HEIR_YEAR" if int(kid["years"]) == 1 else "UI_HEIR_YEARS", {"n": kid["years"]}), Pen.BROWN, false],
-				[Texts.say("UI_LEAD_" + lead.to_upper()), Pen.BROWN, false], [Texts.say("UI_PERK_" + lead.to_upper(), perk), Pen.INK, false]]:
-			var l: Label = Pixel.label(line[0], line[1], line[2])
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			box.add_child(l)
+		_card_line(box, kid["name"], Pen.INK, true)
+		_card_line(box, Texts.say("UI_HEIR_FROM_" + lead.to_upper()) if kid["adult"] else Texts.say("UI_HEIR_BABY"), Pen.BROWN)
+		var rule := ColorRect.new()
+		rule.color = Pen.BROWN
+		rule.custom_minimum_size.y = 1
+		rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(rule)
+		var sign: String = "ui_hof" if lead == "home" else "" if lead == "none" else "ui_stelle_" + lead
+		if sign != "":
+			var mark: TextureRect = Pixel.picture(sign)
+			mark.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			box.add_child(mark)
+		_card_line(box, Texts.say("UI_HEIR_PERK_" + lead.to_upper(), perk), Pen.INK)
 	_button("heir_menu", Texts.say("UI_MENU"), show_menu, "", "", "Button")
+
+
+## Eine Karte zum Wählen: matt, und hell, solange sie gewählt ist.
+func _card(b: Button) -> void:
+	var dull: StyleBox = Pixel.patch("ui_leinen_matt", 5, 3)
+	var bright: StyleBox = Pixel.patch("ui_leinen", 5, 3)
+	for state: String in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(state, dull)
+	var light := func(on: bool) -> void:
+		for state: String in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(state, bright if on else dull)
+	b.focus_entered.connect(light.bind(true))
+	b.focus_exited.connect(light.bind(false))
+
+
+func _card_line(into: Container, text: String, color: Color, large: bool = false) -> void:
+	var l: Label = Pixel.label(text, color, large)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	into.add_child(l)
 
 
 ## Erst die Erwachsenen mit Lehre, dann die ohne, dann die Kinder, jeweils die Älteren zuerst.
