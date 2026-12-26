@@ -58,7 +58,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _people, _carpenter, _workshops, _triggers, _all_open, _lost, _evening, _bailiff, _vibration]:
+	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _people, _carpenter, _workshops, _office, _triggers, _all_open, _lost, _evening, _bailiff, _vibration]:
 		motor.hits.clear()
 		var before: int = checks
 		await part.call()
@@ -380,6 +380,60 @@ func _workshops() -> void:
 		ok(yard().tile >= int(yard().window["slots"]), "runter geht zu den angenommenen")
 		await hand.command("up")
 		ok(yard().tile < maxi(1, int(yard().window["slots"])), "und wieder hoch")
+	await hand.leave()
+
+
+## Ein angenommener Auftrag, wie ihn der Kern führt.
+func _contract(good: String, qty: int, color: String = "") -> Dictionary:
+	var state: Dictionary = main.game.play.session.game.state
+	var c: Dictionary = {"id": state["next_id"], "owner": -1, "taker": 0, "good": good, "qty": qty, "delivered": 0, "price": 240, "due": int(state["round"]) + 1,
+		"color": color, "max_years": 30 if good == "cattle" else 0, "counts": true}
+	state["next_id"] += 1
+	state["contracts"].append(c)
+	return c
+
+
+## Kontor mit festem Stand: Teillieferung, Sammellieferung über zwei Aufträge derselben Ware, Kuh mit Auswahl.
+func _office() -> void:
+	await _start(7, 1, 4)
+	var state: Dictionary = main.game.play.session.game.state
+	var farm: Dictionary = state["farms"][0]
+	state["contracts"] = []
+	var first: Dictionary = _contract("rye", 10)
+	var second: Dictionary = _contract("rye", 10)
+	farm["stock"]["rye"] = 19
+	main.game.refresh()
+	await hand.frames(3)
+	await hand.option("office", "board")
+	await hand.tile("c%d" % first["id"])
+	await hand.set_amount(4)
+	await hand.command("a")
+	await hand.settle()
+	same([moves()[-1]["type"], moves()[-1]["qty"], farm["stock"]["rye"]], ["deliver", 4, 15], "Teillieferung")
+	await hand.command("x")
+	await hand.settle()
+	same(farm["stock"]["rye"], 0, "alles liefern leert den Vorrat")
+	var rest: Array = state["contracts"].filter(func(c: Dictionary) -> bool: return int(c["id"]) == int(second["id"]))
+	same([state["contracts"].size(), int(rest[0]["delivered"]) if not rest.is_empty() else -1], [1, 9], "der zweite Auftrag bekommt den Rest")
+	await hand.leave()
+
+	# Zwei passende Kühe: X gibt keine weg, die Kachel fragt, welche.
+	var cows: Array = farm["cows"]
+	for key: String in ["breed", "color"]:
+		cows[1][key] = cows[0][key]
+	var wanted: Dictionary = _contract("cattle", 1, cows[0]["color"])
+	var keep: int = cows[0]["id"]
+	var give: int = cows[1]["id"]
+	main.game.refresh()
+	await hand.frames(3)
+	var before: int = moves().size()
+	await hand.option("office", "board")
+	ok(yard().window["all"].is_empty(), "keine Sammellieferung für Kühe")
+	await hand.tile("c%d" % wanted["id"])
+	same([yard().mode, yard().options().size(), moves().size()], ["pick", 2, before], "Auswahl der Kuh")
+	await hand.pick_option("cow%d" % give)
+	await hand.settle()
+	same([moves()[-1]["type"], moves()[-1]["cow"], (farm["cows"] as Array).map(func(c: Dictionary) -> int: return int(c["id"]))], ["deliver", give, [keep]], "die gewählte Kuh ging, die andere blieb")
 	await hand.leave()
 
 

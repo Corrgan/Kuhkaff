@@ -17,6 +17,8 @@
 
 ### Befunde zu den Orten
 - Gebote, Preis und Mindestpreis gibt es nur in ganzen Groschen.
-- Heile Häuser beim Flicken zeigen das Dach, nicht wie im Entwurf den unteren Giebel.
+- Heile Häuser beim Flicken zeigen Dachrand und Giebel.
 - Das Flickfenster ist 12 Punkte breiter als im Entwurf, damit das fünfte Gebäude hervorguckt.
 - Zu Fron, Land und Gesinde sagt der Regelkern nichts; die Antwortsätze stehen in der Oberfläche.
+- „Alles liefern“ nimmt nur Waren; Kühe liefert man an ihrem Zettel.
+- Die Zettelbilder für Roggen und Heu sind nach dem Muster der Entwürfe neu zusammengesetzt, für Milch und Hafer stammen sie aus dem Entwurf.

@@ -13,9 +13,9 @@ const TILE := Vector2(62, 96)
 static func places(ui: Object, v: Dictionary) -> Array:
 	var o: Dictionary = v["office"]
 	var options: Array = [Places.option("board", "ui_kontor", Texts.say("UI_BOARD"), {"list": "board"}, {"hint": Texts.say("UI_BOARD_HINT", {"n": o["held_max"]})})]
-	var moves: Array = _deliveries(ui, o)
+	var moves: Array = _deliveries(ui, v)
 	var quick: int = 0
-	if not (o["held"] as Array).is_empty():
+	if (o["held"] as Array).any(func(c: Dictionary) -> bool: return c["good"] != "cattle"):
 		options.append(Places.bulk(ui, "deliver_all", "ui_sack", Texts.say("UI_DELIVER"), moves, 0, Texts.say("UI_DELIVER_HINT")))
 		if moves.is_empty():
 			options[1]["reason"] = Texts.reason("no_stock")
@@ -25,15 +25,21 @@ static func places(ui: Object, v: Dictionary) -> Array:
 	return [{"id": "office", "name": Texts.say("UI_PLACE_OFFICE"), "line": line, "quick": quick, "look": "", "options": options, "pennants": {}}]
 
 
-## Alles, was von den angenommenen Aufträgen jetzt gleich hin kann.
-static func _deliveries(ui: Object, o: Dictionary) -> Array:
+## Alle Waren, die jetzt gleich hin können. Jeder Auftrag bekommt, was die früheren übrig lassen. Kühe gehen nie mit:
+## Die liefert man an ihrem Zettel, mit Namen.
+static func _deliveries(ui: Object, v: Dictionary) -> Array:
 	var moves: Array = []
-	for c: Dictionary in o["held"]:
-		if int(c["qty_max"]) <= 0:
+	var left: Dictionary = (v["me"]["stock"] as Dictionary).duplicate()
+	for c: Dictionary in v["office"]["held"]:
+		if c["good"] == "cattle":
 			continue
-		var move: Dictionary = _deliver(c, c["qty_max"], (c["cows"] as Array)[0] if c["good"] == "cattle" else 0)
+		var qty: int = mini(int(c["qty_max"]), int(left[c["good"]]))
+		if qty <= 0:
+			continue
+		var move: Dictionary = _deliver(c, qty, 0)
 		if ui.key_for(move) == "":
 			moves.append(move)
+			left[c["good"]] -= qty
 	return moves
 
 
@@ -55,8 +61,8 @@ static func tiles(ui: Object, v: Dictionary, _list: String) -> Dictionary:
 			break
 	var out: Dictionary = {"title": Texts.say("UI_PLACE_OFFICE"), "shed": [], "noun": Texts.say("UI_CHOOSE"), "all": {}, "start": start, "tiles": notices + held, "slots": slots,
 		"size": TILE, "gap": 5, "wide": 212.0, "banner": "ui_titel_kontor"}
-	if not _deliveries(ui, o).is_empty():
-		out["all"] = Places.bulk(ui, "deliver_all", "ui_sack", Texts.say("UI_DELIVER_ALL"), _deliveries(ui, o), 0, "")
+	if not _deliveries(ui, v).is_empty():
+		out["all"] = Places.bulk(ui, "deliver_all", "ui_sack", Texts.say("UI_DELIVER_ALL"), _deliveries(ui, v), 0, "")
 	return out
 
 
@@ -71,8 +77,18 @@ static func _due(v: Dictionary, c: Dictionary) -> String:
 static func _notice(c: Dictionary, ui: Object, v: Dictionary) -> Dictionary:
 	var move: Dictionary = {"type": "take_contract", "contract": c["id"]}
 	var out: Dictionary = Places.tile("c%d" % int(c["id"]), _what(c), "note", {"contract": c, "due": _due(v, c), "reason": ui.reason_for(move), "details": _about(c, v)})
+	if c["good"] == "cattle":
+		out["cow"] = _sample(ui, c["color"])
 	out["act"] = Places.option("take", "", Texts.say("UI_TAKE"), {"moves": [move]})
 	return out
+
+
+## Eine Kuh in der gesuchten Farbe, von der ersten Rasse, die sie trägt.
+static func _sample(ui: Object, color: String) -> Dictionary:
+	for breed: Dictionary in ui.data["breeds"].values():
+		if (breed["colors"] as Array).has(color):
+			return {"breed": breed["id"], "color": color, "adult": true}
+	return {}
 
 
 static func _about(c: Dictionary, v: Dictionary) -> Array:
@@ -85,20 +101,20 @@ static func _about(c: Dictionary, v: Dictionary) -> Array:
 
 
 static func _held(c: Dictionary, ui: Object, v: Dictionary) -> Dictionary:
-	var out: Dictionary = Places.tile("c%d" % int(c["id"]), _what(c), "held", {"contract": c, "due": _due(v, c), "details": _about(c, v) + [Texts.say("UI_OPEN_REST", {"n": c["open"]})]})
+	var out: Dictionary = Places.tile("c%d" % int(c["id"]), _what(c), "held", {"contract": c, "due": Texts.say("SEASON_%d" % ((int(v["season"]) + int(c["due_in"])) % 4)), "details": _about(c, v) + [Texts.say("UI_OPEN_REST", {"n": c["open"]})]})
 	var cows: Array = c["cows"]
 	var most: int = c["qty_max"]
 	if most <= 0:
 		out["reason"] = Texts.reason("no_stock") if c["good"] != "cattle" else Texts.reason("no_such_cow")
 		return out
 	if c["good"] == "cattle":
+		var names: Dictionary = {}
+		for cow: Dictionary in v["me"]["cows"]:
+			names[int(cow["id"])] = cow["name"]
 		if cows.size() == 1:
-			out["act"] = Places.option("deliver", "", Texts.say("UI_DELIVER"), {"moves": [_deliver(c, 1, cows[0])]})
+			out["act"] = Places.option("deliver", "", Texts.say("UI_DELIVER_COW", {"name": names[int(cows[0])]}), {"moves": [_deliver(c, 1, cows[0])]})
 		else:
-			var names: Dictionary = {}
-			for cow: Dictionary in v["me"]["cows"]:
-				names[int(cow["id"])] = cow["name"]
-			out["act"] = {"label": Texts.say("UI_DELIVER"), "reason": "", "days": 0, "pick": cows.slice(0, 4).map(func(id: int) -> Dictionary:
+			out["act"] = {"label": Texts.say("UI_DELIVER"), "reason": "", "days": 0, "pick": cows.map(func(id: int) -> Dictionary:
 				return Places.option("cow%d" % id, "ui_stall", names[id], {"moves": [_deliver(c, 1, id)]}))}
 		return out
 	out["act"] = Places.option("deliver", "", Texts.say("UI_DELIVER"), {})

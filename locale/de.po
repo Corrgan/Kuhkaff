@@ -2142,9 +2142,6 @@ msgstr "Wer gut beim Lehnsherrn steht, dem glaubt der Vogt eher und der Herr gib
 msgid "UI_OF_100"
 msgstr "{n} von 100"
 
-msgid "UI_BATCH"
-msgstr "{n} je Tag"
-
 msgid "UI_KEEPS"
 msgstr "hält länger"
 
@@ -2200,7 +2197,7 @@ msgid "UI_TODAY_SHORT"
 msgstr "heute {money_text}"
 
 msgid "UI_UNTIL_YEARS"
-msgstr "bis {n} J."
+msgstr "bis {n} Jahre"
 
 msgid "UI_DUE_NOW_0"
 msgstr "im Frühling"
@@ -2345,3 +2342,6 @@ msgstr "{n} Tage"
 
 msgid "UI_TILE_DAY"
 msgstr "{n} Tag"
+
+msgid "UI_DELIVER_COW"
+msgstr "{name} liefern"

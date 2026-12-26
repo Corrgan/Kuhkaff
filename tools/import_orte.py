@@ -72,6 +72,21 @@ PFEIL_BAU = ("00.........\n0e00.......\n0eee00.....\n0eeeee00...\n0eeeeeee00.\n0
              "0dccc00....\n0dcc0......\n0c00.......\n00.........")
 
 
+def pile(symbol, corner):
+    """Titelbild eines Zettels wie im Entwurf, für die Waren, die er nicht zeigt."""
+    s = Blatt(np.full((28, 52), IDX["g"], np.int16))
+    s.feld(0, 19, 52, 9, "3")
+    s.feld(0, 19, 52, 1, "4")
+    for x in range(0, 52, 13):
+        s.feld(x, 0, 1, 19, "k")
+    for x, y in ((3, 2), (18, 2), (33, 2), (10, 10), (26, 10)):
+        s.symbol(symbol, x, y)
+    if corner:
+        for x in (1, 40):
+            s.symbol(corner, x, 15)
+    return s.n
+
+
 def roof(a, w, h):
     """Die Giebelseite vom Dachrand abwärts: Dach über dem Giebel, wie man das Haus auf der Karte kennt."""
     ys, xs = np.nonzero(a >= 0)
@@ -243,7 +258,7 @@ def meadow(w, h, seed, house):
 def windows():
     """Titelbilder der Fenster und gemalte Kacheln."""
     banner("amtsstube", O.amtsstube(260))
-    banner("zimmerei", O.zimmerei_bild(260))
+    banner("zimmerei", O.zimmerei_bild(272))  # so breit wie das Flickfenster
     banner("schmiede", S.schmiede_innen(260))
     banner("kontor", T.kontor_bild(204))
     with open(os.path.join(ROOT, "data/lehnszeit/breeds.json"), encoding="utf-8") as f:
@@ -260,6 +275,11 @@ def windows():
             shot = (lambda: roof(O.haus_im_zustand(german, 0), 52, 36)) if z == 0 else (lambda: O.schadstelle(german, z, 52, 36))
             entry("ui_schaden_%s_%d" % (building, z), rgba(meadow(54, 38, z, shot)))
     entry("ui_siegel", rgba(O.SIEGEL))
+    entry("ui_pfeil_dick", rgba(Z.karte("....0..\n....00.\n0000000\n....00.\n....0..")))
+    for good, design in (("milk", "milch"), ("oats", "hafer")):
+        entry("ui_ware_" + good, rgba(T.ware(design)))
+    for good, symbol, corner in (("rye", "sack", "k_roggen"), ("hay", "heu", None)):
+        entry("ui_ware_" + good, rgba(pile(symbol, corner)))
     entry("ui_pfeil_bau", rgba(Z.karte(PFEIL_BAU)))
     for kind in ["zins", "fron", "land", "gunst"]:
         entry("ui_bild_" + kind, rgba(O.kleinbild(52, 29, kind)))

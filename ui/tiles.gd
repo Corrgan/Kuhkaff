@@ -117,12 +117,19 @@ static func _lord(pen: Pen, x: float, y: float, t: Dictionary) -> void:
 static func _tool(pen: Pen, x: float, y: float, t: Dictionary) -> void:
 	pen.fill(x + 3, y + 11, 54, 34, Pen.INK)
 	pen.art(t["picture"], x + 4, y + 12)
+	# Die Zeile steht wie im Entwurf: entweder Tage vorher und nachher, oder wie viel ein Tag jetzt schafft.
 	var e: Array = t["effect"]
-	# Entweder spart es Tage (vorher, nachher), oder ein Tag reicht für mehr Land.
 	if int(e[1]) > 1:
-		_pair(pen, x + 32, y + 51, [[e[0], Texts.say("UI_BATCH", {"n": e[1]})]])
+		pen.title(x + 6, y + 51, str(e[1]), Pen.INK)
+		pen.art(e[0], x + 14, y + 50)
+		pen.art("ui_pfeil_dick", x + 27, y + 53)
+		pen.title(x + 37, y + 51, "1", Pen.INK)
 	else:
-		_pair(pen, x + 32, y + 51, [[e[0], "%d" % int(e[2])], ["", "→"], ["", str(int(e[3]))], ["ui_k_tag", ""]])
+		pen.art(e[0], x + 4, y + 50)
+		pen.title(x + 17, y + 51, str(int(e[2])), Pen.BROWN)
+		pen.art("ui_pfeil_dick", x + 25, y + 53)
+		pen.title(x + 35, y + 51, str(int(e[3])), Pen.INK)
+	pen.art("ui_k_tag", x + 45, y + 50)
 	if t["owned"]:
 		pen.centered("ui_haken", x + 30, y + 72)
 	else:
@@ -132,13 +139,12 @@ static func _tool(pen: Pen, x: float, y: float, t: Dictionary) -> void:
 static func _note(pen: Pen, x: float, y: float, t: Dictionary, season: int) -> void:
 	var c: Dictionary = t["contract"]
 	if c["good"] == "cattle":
-		pen.patch("ui_zeile", x + 4, y + 11, 54, 30)
-		pen.centered("ui_stall", x + 31, y + 26)
+		animal(pen, x + 4, y + 11, "ui_kachel_wiese_zettel", Art.cow(t["cow"]), season)
 		pen.text(x + 31, y + 44, Texts.say(c["color"]), Pen.INK, 0)
 		_pair(pen, x + 31, y + 53, [["ui_m_zahn", Texts.say("UI_UNTIL_YEARS", {"n": c["max_years"]})]])
 	else:
-		pen.patch("ui_zeile", x + 4, y + 11, 54, 30)
-		pen.centered({"rye": "ui_roggen", "oats": "ui_hafer", "hay": "ui_heu", "milk": "ui_milch"}[c["good"]], x + 31, y + 26)
+		pen.fill(x + 4, y + 11, 54, 30, Pen.INK)
+		pen.art("ui_ware_" + str(c["good"]), x + 5, y + 12)
 		pen.title(x + 31, y + 44, str(int(c["qty"])), Pen.INK, 0)
 		pen.text(x + 31, y + 53, Words.unit(c["good"]), Pen.INK, 0)
 	pen.text(x + 31, y + 62, t["due"], Pen.BROWN, 0)
@@ -152,7 +158,13 @@ static func held(pen: Pen, r: Rect2, t: Dictionary) -> void:
 	var x: float = r.position.x
 	var y: float = r.position.y
 	if not t.has("contract"):
-		pen.edge(x, y, r.size.x, r.size.y, Pen.BROWN, 1)
+		# Gestrichelt: hier ist noch Platz.
+		for i: int in range(0, int(r.size.x), 6):
+			pen.fill(x + i, y, mini(3, int(r.size.x) - i), 1, Pen.BROWN)
+			pen.fill(x + i, y + r.size.y - 1, mini(3, int(r.size.x) - i), 1, Pen.BROWN)
+		for i: int in range(0, int(r.size.y), 6):
+			pen.fill(x, y + i, 1, mini(3, int(r.size.y) - i), Pen.BROWN)
+			pen.fill(x + r.size.x - 1, y + i, 1, mini(3, int(r.size.y) - i), Pen.BROWN)
 		pen.text(x + r.size.x / 2, y + 9, t["name"], Pen.SAND, 0)
 		return
 	var c: Dictionary = t["contract"]

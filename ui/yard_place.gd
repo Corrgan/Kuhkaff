@@ -67,6 +67,9 @@ func draw_pick(pen: Pen) -> void:
 	_list(pen, x, clampf(yard._tiles.row().position.y - 20, 46, yard.room().y - FOOT - 2 - size.y))
 
 
+const LIST_ROWS: int = 8
+
+
 func _right(o: Dictionary) -> String:
 	return o["price"] if o.get("price", "") != "" else str(o["days"]) if o["days"] > 0 else ""
 
@@ -76,7 +79,7 @@ func _size(all: Array) -> Vector2:
 	for o: Dictionary in all:
 		var right: String = _right(o)
 		wide = maxf(wide, Pen.title_width(o["label"]) + 46 + (0.0 if right == "" else Pen.title_width(right) + (26 if o["days"] > 0 else 10)))
-	return Vector2(wide, 24 * all.size() + 5)
+	return Vector2(wide, 24 * mini(all.size(), LIST_ROWS) + 5 + (10 if all.size() > LIST_ROWS else 0))
 
 
 func _list(pen: Pen, x: float, y: float) -> void:
@@ -86,9 +89,12 @@ func _list(pen: Pen, x: float, y: float) -> void:
 	pen.patch("ui_brett_dunkel", x, y, wide, size.y)
 	yard._solid.append(Rect2(x, y, wide, size.y))
 	yard.zones.erase("do:a")
-	for i: int in all.size():
+	var first: int = clampi(yard.choice - LIST_ROWS / 2, 0, maxi(0, all.size() - LIST_ROWS))
+	if all.size() > LIST_ROWS:
+		pen.text(x + wide / 2, y + size.y - 9, "%d/%d" % [yard.choice + 1, all.size()], Pen.SAND, 0)
+	for i: int in range(first, mini(all.size(), first + LIST_ROWS)):
 		var o: Dictionary = all[i]
-		var yy: float = y + 3 + 24 * i
+		var yy: float = y + 3 + 24 * (i - first)
 		var on: bool = i == yard.choice
 		var off: bool = o["reason"] != ""
 		pen.patch("ui_knopf_an" if on else "ui_knopf_aus" if off else "ui_knopf", x + 3, yy, wide - 6, 22)

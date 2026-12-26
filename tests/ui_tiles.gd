@@ -11,6 +11,7 @@ const Main := preload("res://ui/main.tscn")
 const Places := preload("res://ui/places.gd")
 const Tiles := preload("res://ui/tiles.gd")
 const Pen := preload("res://ui/pen.gd")
+const Art := preload("res://ui/art.gd")
 const Run := preload("res://tests/run.gd")
 
 ## Größter Betrag, der in einer Partie vorkommen kann: 999 Gr 11.
@@ -62,8 +63,19 @@ func _go() -> void:
 	quit(0 if good else 1)
 
 
+## Drei Zettel und zwei angenommene Aufträge, damit das Kontor nie leer gemessen wird.
+func _fill_office(game: Object) -> void:
+	var state: Dictionary = game.play.session.game.state
+	state["contracts"] = []
+	for c: Array in [["milk", 30, -1], ["cattle", 1, -1], ["hay", 8, -1], ["oats", 20, 0], ["cattle", 1, 0]]:
+		state["contracts"].append({"id": state["next_id"], "owner": -1, "taker": c[2], "good": c[0], "qty": c[1], "delivered": 0, "price": MONEY, "due": int(state["round"]) + 1,
+			"color": "COLOR_BLACK_PIED" if c[0] == "cattle" else "", "max_years": 12 if c[0] == "cattle" else 0, "counts": true})
+		state["next_id"] += 1
+
+
 func _measure(main: Control) -> void:
 	var game: Object = main.game
+	_fill_office(game)
 	var names: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/lehnszeit/names.json"))["cows"]
 	Pen.watch = false
 	for name: String in names:
@@ -82,6 +94,10 @@ func _measure(main: Control) -> void:
 					lists[p["look"]] = p["page"]
 		for list: String in lists:
 			var window: Dictionary = lists[list].tiles(game, v, list)
+			# Das Titelbild füllt den Innenraum, sonst stehen daneben dunkle Balken.
+			var banner: String = window.get("banner", "")
+			if banner != "" and int(Art.entry(banner)["size"][0]) < int(window["wide"]) - 8:
+				problems.append("%s: Titelbild %s ist %d breit, das Fenster innen %d" % [list, banner, Art.entry(banner)["size"][0], int(window["wide"]) - 8])
 			var all: Array = window.get("tiles", [])
 			var slots: int = window.get("slots", all.size())
 			for i: int in all.size():
@@ -128,6 +144,8 @@ func _draw() -> void:
 	var pictures: Array = Pen.seen.filter(func(s: Array) -> bool: return s[0] == "picture")
 	for i: int in front.size():
 		var a: Array = front[i]
+		if str(a[1]).ends_with("…") and face != "offer" and str(a[1]).left(-1) != "" and not _name.begins_with(str(a[1]).left(-1)):
+			problems.append("%s: abgeschnitten „%s“" % [what, a[1]])
 		if not box.encloses(a[2]):
 			problems.append("%s: „%s“ ragt hinaus %s aus %s" % [what, a[1], a[2], box])
 		for b: Array in front.slice(i + 1):

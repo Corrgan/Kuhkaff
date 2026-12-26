@@ -183,6 +183,22 @@ func _trade() -> void:
 		await hand.settle()
 		await shot("ort-%s-%s-zweite" % pair)
 		await hand.leave()
+	# Kontor mit zwei angenommenen Aufträgen.
+	var state: Dictionary = main.game.play.session.game.state
+	state["contracts"] = []
+	for c: Array in [["rye", 12, 8, ""], ["cattle", 1, 0, "COLOR_BLACK_PIED"]]:
+		state["contracts"].append({"id": state["next_id"], "owner": -1, "taker": 0, "good": c[0], "qty": c[1], "delivered": c[2], "price": 540, "due": int(state["round"]) + 2,
+			"color": c[3], "max_years": 5, "counts": true})
+		state["next_id"] += 1
+	for c: Array in [["milk", 22, ""], ["cattle", 1, "COLOR_RED_PIED"], ["oats", 12, ""]]:
+		state["contracts"].append({"id": state["next_id"], "owner": -1, "taker": -1, "good": c[0], "qty": c[1], "delivered": 0, "price": 540, "due": int(state["round"]) + 2,
+			"color": c[2], "max_years": 5, "counts": true})
+		state["next_id"] += 1
+	main.game.refresh()
+	await hand.frames(3)
+	await hand.option("office", "board")
+	await shot("kontor-voll")
+	await hand.leave()
 	var offers: Array = _view()["offers"]
 	await hand.option("market", "buy")
 	await hand.tile(str(offers[0]["id"]))

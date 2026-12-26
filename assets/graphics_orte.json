@@ -90,6 +90,7 @@
 "ui_haus_stable_1": {"files": ["orte/ui-haus-stable-1.png"], "size": [75, 72], "anchor": [0, 0], "scale": 1},
 "ui_haus_stable_2": {"files": ["orte/ui-haus-stable-2.png"], "size": [75, 72], "anchor": [0, 0], "scale": 1},
 "ui_pfeil_bau": {"files": ["orte/ui-pfeil-bau.png"], "size": [11, 13], "anchor": [0, 0], "scale": 1},
+"ui_pfeil_dick": {"files": ["orte/ui-pfeil-dick.png"], "size": [7, 5], "anchor": [0, 0], "scale": 1},
 "ui_schaden_barn_0": {"files": ["orte/ui-schaden-barn-0.png"], "size": [54, 38], "anchor": [0, 0], "scale": 1},
 "ui_schaden_barn_1": {"files": ["orte/ui-schaden-barn-1.png"], "size": [54, 38], "anchor": [0, 0], "scale": 1},
 "ui_schaden_barn_2": {"files": ["orte/ui-schaden-barn-2.png"], "size": [54, 38], "anchor": [0, 0], "scale": 1},
@@ -123,5 +124,9 @@
 "ui_titel_markt_moor_brown": {"files": ["orte/ui-titel-markt-moor-brown.png"], "size": [208, 34], "anchor": [0, 0], "scale": 1},
 "ui_titel_markt_moor_grey": {"files": ["orte/ui-titel-markt-moor-grey.png"], "size": [208, 34], "anchor": [0, 0], "scale": 1},
 "ui_titel_schmiede": {"files": ["orte/ui-titel-schmiede.png"], "size": [260, 34], "anchor": [0, 0], "scale": 1},
-"ui_titel_zimmerei": {"files": ["orte/ui-titel-zimmerei.png"], "size": [260, 34], "anchor": [0, 0], "scale": 1}
+"ui_titel_zimmerei": {"files": ["orte/ui-titel-zimmerei.png"], "size": [272, 34], "anchor": [0, 0], "scale": 1},
+"ui_ware_hay": {"files": ["orte/ui-ware-hay.png"], "size": [52, 28], "anchor": [0, 0], "scale": 1},
+"ui_ware_milk": {"files": ["orte/ui-ware-milk.png"], "size": [52, 28], "anchor": [0, 0], "scale": 1},
+"ui_ware_oats": {"files": ["orte/ui-ware-oats.png"], "size": [52, 28], "anchor": [0, 0], "scale": 1},
+"ui_ware_rye": {"files": ["orte/ui-ware-rye.png"], "size": [52, 28], "anchor": [0, 0], "scale": 1}
 }

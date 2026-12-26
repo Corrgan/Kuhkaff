@@ -5,7 +5,7 @@ const Texts := preload("res://io/texts.gd")
 const Places := preload("res://ui/places.gd")
 
 const TILE := Vector2(60, 84)
-const WORK_ICONS: Dictionary = {"manure": "ui_mist", "mow": "ui_wiese", "sow": "ui_acker", "harvest": "ui_sichel"}
+const WORK_ICONS: Dictionary = {"manure": "ui_k_brache", "mow": "ui_k_wiese", "sow": "ui_k_brache", "harvest": "ui_k_roggen"}
 
 
 static func places(_ui: Object, v: Dictionary) -> Array:
