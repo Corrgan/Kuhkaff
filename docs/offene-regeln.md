@@ -75,7 +75,9 @@ Diese Punkte lassen die Regeln offen. Entschieden ist die einfachste Lösung in 
 - **Kontor zu stark (offen, Stand 26.12.):** Wer nie hingeht, hat im Mittel 197 ±62 Gr weniger (50 Partien, alle vier Höfe ohne Kontor;
   vor Stufen, Familie und Nebenbei 103 ±21). Ziel war, den Verlust etwa zu halbieren. Halbe Auftragsmengen probiert: 162 ±71 Gr, dabei Zocker
   mit 12 statt 6 % Pleiten. Kein klarer Gewinn, deshalb nichts geändert.
-- **Abergläubische (offen):** 42 % Siege bei 50 Partien, Ziel höchstens 40. Liegt im Rauschen, nichts geändert.
+- **Abergläubische zu stark (offen):** 48,7 ±5,7 % Siege bei 300 Partien, Ziel höchstens 40. Noch nichts geändert.
+- **Endstand 300 Partien (Stand 811cd5c):** Siege / Vermögen / Pleiten: Geizhals 23,3 % / 1290 Gr / 0,3 %, Zocker 2,0 % / 935 Gr / 5,0 %,
+  Kuhnärrin 26,0 % / 1201 Gr / 2,7 %, Abergläubische 48,7 % / 1353 Gr / 2,7 %. Zusammen 32 Pleiten bei 1200 Höfen.
 - **Noch nicht nachgemessen:** Sense für 14 statt 10 Gr, Mistgabel, Wohnhaus mit Partnersuche, Grundpreise von Roggen und Hafer (der
   Jahresdurchschnitt ist durch die Lagerpreise gestiegen).
 
