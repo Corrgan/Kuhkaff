@@ -186,7 +186,7 @@ static func _field_tiles(ui: Object, v: Dictionary, manure: bool) -> Dictionary:
 		var move: Dictionary = {"type": "manure", "field": i} if manure else _work(ui, v, i)
 		out["tiles"].append(Places.tile(str(i), Texts.say("UI_FIELD_NAME", {"n": i + 1}), "plain", {"art": Map.field_art(field, v["season"]), "reason": ui.reason_for(move),
 			"badge": not manure and int(v["season"]) == 1 and field["crop"] != "" and not field["harvested"],
-			"rows": [["", _state(field)], ["ui_haken" if field["manured"] else "", Texts.say("UI_SOIL", {"soil": field["soil"]})]],
+			"rows": [["", _tile_state(ui, v, i)], ["ui_haken" if field["manured"] else "", Texts.say("UI_SOIL", {"soil": field["soil"]})]],
 			"details": [Texts.say("UI_FIELD_TITLE", {"n": i + 1, "state": _state(field)}) + ". " + Texts.say("UI_FIELD_SOIL", {"soil": field["soil"]}) + (", " + Texts.say("UI_FIELD_MANURED") if field["manured"] else "") + ".",
 				Texts.say("UI_LATER_HINT" if waiting(v).has(i) else "UI_FALLOW_HINT") if move["type"] == "sow" and field["crop"] == "" and crop_of_season(ui.data, v["season"]) != "" and not (v["me"]["sow_now"] as Array).has(i) else _field_hint(ui.data, v, field, move)],
 			"act": Places.option("do", "", Texts.say("UI_MANURE") if manure else _work_label(ui, v, false), {"moves": [move]}, {"days": v["me"]["work"][move["type"]]["next"]})}))
@@ -221,6 +221,19 @@ static func _meadow_tiles(ui: Object, v: Dictionary) -> Dictionary:
 			"badge": int(v["season"]) == 1 and not mowed, "rows": [["", Texts.say("UI_MEADOW_DONE" if mowed else "UI_MEADOW_OPEN")]], "details": [Texts.say("UI_MOW_HINT", {"days": v["me"]["work"]["mow"]["days"], "n": hay})],
 			"act": Places.option("do", "", Texts.say("UI_MOW"), {"moves": [move]}, {"days": v["me"]["work"]["mow"]["next"]})}))
 	return out
+
+
+## Auf der Kachel: Beim leeren Feld in der Saatzeit, was die Drehung darauf vorsieht, dieselbe Unterscheidung wie im Schild.
+static func _tile_state(ui: Object, v: Dictionary, i: int) -> String:
+	var field: Dictionary = v["me"]["fields"][i]
+	var crop: String = crop_of_season(ui.data, v["season"])
+	if field["crop"] != "" or crop == "":
+		return _state(field)
+	if (v["me"]["sow_now"] as Array).has(i):
+		return Texts.say("UI_FIELD_FOR", {"crop": "CROP_" + crop.to_upper()})
+	if waiting(v).has(i):
+		return Texts.say("UI_FIELD_FOR", {"crop": "CROP_OATS"})
+	return Texts.say("UI_FIELD_REST")
 
 
 static func _state(field: Dictionary) -> String:

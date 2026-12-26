@@ -3455,3 +3455,9 @@ msgstr "Hier kommt im Frühling Hafer hin."
 
 msgid "UI_AHEAD_RENT_BARE"
 msgstr "Zins zu Martini: {money_text}."
+
+msgid "UI_FIELD_FOR"
+msgstr "für {crop}"
+
+msgid "UI_FIELD_REST"
+msgstr "Brache"

@@ -1195,6 +1195,19 @@ func _board() -> void:
 	for field: Dictionary in farm["fields"]:
 		field["plan"] = ""
 	same(await kinds.call(), [2, 2, 2], "Herbst: zwei Roggen, zwei Hafer im Frühling, zwei Brache")
+	var labels: Callable = func() -> Array:
+		return FieldsPage.tiles(main.game, yard()._view, "fields")["tiles"].map(func(t: Dictionary) -> String: return t["rows"][0][1])
+	var rye: String = Texts.say("UI_FIELD_FOR", {"crop": "CROP_RYE"})
+	var oats: String = Texts.say("UI_FIELD_FOR", {"crop": "CROP_OATS"})
+	var rest: String = Texts.say("UI_FIELD_REST")
+	var autumn: Array = labels.call()
+	same([autumn.count(rye), autumn.count(oats), autumn.count(rest)], [2, 2, 2], "Herbst: die Kacheln sagen, was dorthin gehört")
+	ok([rye, oats, rest].all(func(t: String) -> bool: return Pen.width(t) <= 56.0), "passt auf die Kachel")
+	main.game.play.session.game.state["round"] = 4
+	await kinds.call()
+	var spring: Array = labels.call()
+	same([spring.count(rye), spring.count(oats), spring.count(rest)], [0, 2, 4], "Frühling: Hafer jetzt, der Rest ruht")
+	main.game.play.session.game.state["round"] = 2
 	farm["fields"][2]["plan"] = "oats"
 	farm["fields"][3]["plan"] = "rest"
 	same(await kinds.call(), [1, 2, 3], "der eigene Plan zählt: Hafer wartet, Brache ruht")
