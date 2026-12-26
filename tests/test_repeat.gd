@@ -26,6 +26,29 @@ func test_replay_from_log() -> void:
 	same(again.state_hash(), session.game.state_hash(), "Nachspielen aus dem Protokoll")
 
 
+## Die Wertung aus dem Endstand nachgerechnet (Regel 11).
+func _points(data: Dictionary, state: Dictionary, i: int, goal: String) -> int:
+	var farm: Dictionary = state["farms"][i]
+	if not farm["alive"]:
+		return 0
+	var rules: Dictionary = data["rules"]["score"]
+	if goal == "breeder":
+		var herd: Array = farm["cows"].map(func(cow: Dictionary) -> int: return Cows.value(data, cow, 10000) / 12)
+		herd.sort()
+		herd.reverse()
+		return herd.slice(0, int(rules["breeder_cows"])).reduce(func(sum: int, p: int) -> int: return sum + p, 0)
+	var sum: int = farm["money"]
+	for c: Dictionary in state["contracts"]:
+		if int(c["owner"]) == i:
+			sum += int(c["price"])
+	for good: String in farm["stock"]:
+		sum += int(farm["stock"][good]) * int(data["goods"][good]["base"]) * int(rules["stock_percent"]) / 100
+	for cow: Dictionary in farm["cows"]:
+		sum += Cows.value(data, cow, 10000)
+	sum += ((farm["fields"] as Array).size() + (farm["meadows"] as Array).size()) * int(rules["plot_value"])
+	return sum + (int(farm["reputation"]) * int(rules["reputation_value"]) if goal == "estate" else 0)
+
+
 func test_goals_and_race() -> void:
 	var data: Dictionary = epoch()
 	for goal: String in Game.GOALS:
@@ -37,7 +60,13 @@ func test_goals_and_race() -> void:
 		ok(game.is_over(), goal)
 		var ranking: Array = game.state["ranking"]
 		same(ranking.size(), 4, "Rangliste " + goal)
-		ok(ranking[0][0] >= ranking[3][0], "Reihenfolge " + goal)
+		var listed: Array = ranking.map(func(row: Array) -> int: return row[1])
+		listed.sort()
+		same(listed, [0, 1, 2, 3], "jeder Hof genau einmal, " + goal)
+		for place: int in ranking.size():
+			same(ranking[place][0], _points(data, game.state, ranking[place][1], goal), "Punkte Platz %d, %s" % [place + 1, goal])
+			if place > 0:
+				ok(int(ranking[place - 1][0]) >= int(ranking[place][0]), "Reihenfolge %s: %s" % [goal, ranking])
 		if goal == "race":
 			ok(int(game.state["round"]) < 39 and int(ranking[0][0]) >= 7000, "Wettlauf endet am Ziel")
 
