@@ -25,7 +25,7 @@ static func tiles(ui: Object, v: Dictionary, _list: String) -> Dictionary:
 			"details": [Texts.say("TOOL_" + str(t["id"]).to_upper())] + (t["effects"] as Array).map(func(e: Dictionary) -> String: return Texts.say(e["key"], e["args"])) + ([Texts.say("UI_OWNED")] if t["owned"] else [])})
 		if not t["owned"]:
 			tile["reason"] = ui.reason_for(move)
-			tile["act"] = Places.option("buy", "", Texts.say("UI_BUY"), {"moves": [move]})
+			tile["act"] = Places.option("buy", "", Texts.say("UI_BUY"), {"moves": [move]}, {"cost": t["price"]})
 			if not picked and tile["reason"] == "":
 				picked = true
 				out["start"] = out["tiles"].size()

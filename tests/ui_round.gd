@@ -60,7 +60,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration]:
+	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer]:
 		if str(args["only"]) != "" and part.get_method() != args["only"]:
 			continue
 		motor.hits.clear()
@@ -129,7 +129,9 @@ func _reach() -> void:
 		await hand.settle()
 		var stop: Vector2 = main.game.map.center
 		main.game.map.jump(yard()._aim())
-		same(stop, main.game.map.center, "Kartenfahrt endet genau am Ziel")
+		# Ein Klick mit der Maus verschiebt die Karte nicht.
+		if hand.device != "mouse":
+			same(stop, main.game.map.center, "Kartenfahrt endet genau am Ziel")
 	felt(0, "bloßes Auswählen")
 
 
@@ -168,7 +170,11 @@ func _herd() -> void:
 	await _start(7, 1, 8)
 	same(yard().at, "cows", "Der Stall ist vorgewählt")
 	var from: int = hand.presses
-	await hand.command("x")
+	# Die Maus hat am Gebäude keinen eigenen Knopf für X, „alle versorgen“ ist der erste Punkt der Auswahl.
+	if hand.device == "mouse":
+		await hand.option("cows", "care_all")
+	else:
+		await hand.command("x")
 	same(moves().map(func(m: Dictionary) -> String: return m["type"]), ["care", "care", "care"], "X versorgt alle")
 	count("alle versorgen, vom Start der Runde aus: X", from)
 
@@ -380,10 +386,12 @@ func _workshops() -> void:
 	if not ready.is_empty():
 		await hand.tile(ready[0]["id"])
 		same(moves()[-1]["type"], "take_contract", "angenommen")
-		await hand.command("down")
-		ok(yard().tile >= int(yard().window["slots"]), "runter geht zu den angenommenen")
-		await hand.command("up")
-		ok(yard().tile < maxi(1, int(yard().window["slots"])), "und wieder hoch")
+		# Mit der Maus klickt man die Zeile direkt an, hoch und runter gibt es nur auf Tasten.
+		if hand.device != "mouse":
+			await hand.command("down")
+			ok(yard().tile >= int(yard().window["slots"]), "runter geht zu den angenommenen")
+			await hand.command("up")
+			ok(yard().tile < maxi(1, int(yard().window["slots"])), "und wieder hoch")
 	await hand.leave()
 
 
@@ -948,3 +956,112 @@ func _vibration() -> void:
 	same(yard().held_since, -1, "und bricht den Feierabend ab")
 	hand._hold(false)
 	motor.hits.clear()
+
+
+# --- Nur mit der Maus -------------------------------------------------------------------------------
+
+## Was mit der Maus gehen muss: Karte füllt jedes Fenster, jedes Zeichen erklärt sich, Wimpel führen hin, Menge, offene
+## Arbeit und die Warnung vor dem Feierabend haben Knöpfe.
+func _pointer() -> void:
+	if hand.device != "mouse":
+		return
+	await _start(7, 1, 4)
+	var was: Vector2i = root.size
+	for window: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3440, 1440), Vector2i(3840, 2118), Vector2i(3840, 2160)]:
+		root.size = window
+		await hand.frames(3)
+		for place: String in ["cows", "market", "lord", "workshop", "smith"]:
+			await hand.leave()
+			await hand.travel(place)
+			await hand.settle()
+			var map: Control = main.game.map
+			for level: int in map.levels_now():
+				map.set_zoom(level)
+				await hand.frames(2)
+				var from: Vector2 = map.to_screen(Vector2.ZERO)
+				var to: Vector2 = map.to_screen(Vector2(map.plan["size"][0], map.plan["size"][1]))
+				ok(from.x <= 0.5 and from.y <= 0.5 and to.x >= main.size.x - 0.5 and to.y >= main.size.y - 0.5, "%s bei %s, Zoom %d: die Karte füllt das Fenster (%s bis %s, %s)" % [place, window, level, from, to, main.size])
+	root.size = was
+	await hand.frames(3)
+	await hand.leave()
+	await hand.travel("cows")
+	await hand.settle()
+
+	# Jedes Zeichen der Leiste erklärt sich.
+	for i: int in 8:
+		ok(yard().tip_at(Vector2(106 + 38 * i + 8, 9)) != "", "Zeichen %d der Leiste hat einen Hinweis" % i)
+	for at: Vector2 in [Vector2(46, 9), Vector2(yard().room().x - 60, 9), Vector2(18, 20), yard().zones["end"].get_center()]:
+		ok(yard().tip_at(at) != "", "Hinweis bei %s" % at)
+	await hand._click_at(yard().zones["btn:talents"].get_center() * yard().unit())
+	await hand.settle()
+	same(yard().mode, "talents", "Klick aufs Porträt öffnet die Talente")
+	await hand.leave()
+
+	# Jeder Wimpel führt hin.
+	var flags: Array = yard().zones.keys().filter(func(id: String) -> bool: return id.begins_with("pennant:"))
+	ok(not flags.is_empty(), "es hängt ein Wimpel")
+	for id: String in flags:
+		await hand.leave()
+		await hand.settle()
+		await hand._click_at(yard().zones[id].get_center() * yard().unit())
+		await hand.settle()
+		ok(yard().mode != "yard" and yard().place()["pennants"].has(id.get_slice(":", 1)), "%s führt hin (%s, %s)" % [id, yard().at, yard().mode])
+
+	# Heu kaufen: zählen mit Knöpfen, gedrückt halten, bestätigen.
+	await hand.leave()
+	await hand.option("hay", "hay_buy")
+	same(yard().mode, "count", "Mengenwahl offen")
+	for id: String in ["btn:left", "btn:right", "btn:prev", "btn:next", "btn:x", "btn:a", "btn:b"]:
+		ok(yard().zones.has(id), "Knopf %s" % id)
+	var plus: Vector2 = yard().zones["btn:right"].get_center() * yard().unit()
+	hand._mouse(plus)
+	hand._mouse(plus, MOUSE_BUTTON_LEFT, true)
+	await create_timer(0.8).timeout
+	hand._mouse(plus, MOUSE_BUTTON_LEFT, false)
+	await hand.frames(2)
+	ok(yard().amount > 3, "gedrückt halten zählt weiter: %d" % yard().amount)
+	var amount: int = yard().amount
+	await hand.command("a")
+	same(moves()[-1], {"farm": 0, "type": "buy_good", "good": "hay", "qty": amount}, "gekauft")
+	await hand.leave()
+
+	# Milch steht immer da, ohne Milch gesperrt mit Grund.
+	await hand.go_to("cows")
+	var milk: Array = yard().options().filter(func(o: Dictionary) -> bool: return o["id"] == "milk")
+	ok(milk.size() == 1 and (milk[0]["reason"] != "") == (int(me()["stock"]["milk"]) == 0), "Milch verkaufen steht im Stall")
+	await hand.leave()
+
+	# Kurz auf Feierabend: was offen ist, jede Zeile führt hin.
+	await hand.settle()
+	await hand._click_at(yard().zones["end"].get_center() * yard().unit())
+	await hand.settle()
+	same(yard().mode, "work", "kurz getippt zeigt die offene Arbeit")
+	if yard().mode == "work":
+		var first: String = main.game.open_work()[0][1]
+		await hand._click_at(yard().zones["work:0"].get_center() * yard().unit())
+		await hand.settle()
+		same(yard().at, first, "die Zeile führt hin")
+	await hand.leave()
+
+	# Zu wenig Geld: erst die Warnung, dann geht es trotzdem.
+	await _start(7, 2, 4)
+	var farm: Dictionary = main.game.play.session.game.state["farms"][0]
+	farm["bailiff"] = "honest"
+	farm["money"] = 12
+	main.game.refresh()
+	await hand.frames(3)
+	var round_: int = main.game.play.view(0)["round"]
+	await hand.settle()
+	hand._hold(true)
+	for i: int in 100:
+		if main.sheet_name == "short":
+			break
+		await create_timer(0.05).timeout
+	hand._hold(false)
+	await hand.frames(3)
+	same(main.sheet_name, "short", "die Warnung kommt")
+	ok(hand.find("sell_more") != null and hand.find("end_anyway") != null, "beide Knöpfe")
+	if main.sheet_name == "short":
+		await hand.press("sell_more")
+		same([yard().at, yard().mode], ["goods", "tiles"], "zum Verkaufen")
+	same(main.game.play.view(0)["round"], round_, "die Runde läuft noch")

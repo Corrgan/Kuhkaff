@@ -65,6 +65,7 @@ jobs_of() {
 	for d in pad keys; do echo "runde-$d --script res://tests/ui_round.gd -- --device $d"; done
 	# Mit der Maus läuft nur die Erbenwahl einzeln, den Rest deckt die ganze Partie ab.
 	echo "erbe-maus --script res://tests/ui_round.gd -- --device mouse --only _heir"
+	echo "maus --script res://tests/ui_round.gd -- --device mouse --only _pointer"
 	echo "bericht --script res://tests/ui_report.gd"
 	echo "kacheln --script res://tests/ui_tiles.gd"
 }

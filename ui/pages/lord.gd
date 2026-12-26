@@ -61,7 +61,7 @@ static func tiles(ui: Object, v: Dictionary, _list: String) -> Dictionary:
 		"rows": [["ui_k_muenze", Texts.money(lord["land_price"], "SHORT")], ["ui_siegel", str(lord["favor_land"])], ["", Texts.say("UI_IN_WINTER")]],
 		"details": [Texts.say("UI_LAND_HINT", {"money": lord["land_price"], "favor": lord["favor_land"]}), Texts.say("UI_LORD_LAND" if me["land_bid"] == "" else "UI_LORD_ASKED")],
 		"reason": ui.reason_for(field)})
-	land["act"] = Places.option("field", "", Texts.say("UI_ASK_FIELD"), {"moves": [field]})
+	land["act"] = Places.option("field", "", Texts.say("UI_ASK_FIELD"), {"moves": [field]}, {"cost": lord["land_price"]})
 	land["second"] = Places.option("meadow", "", Texts.say("UI_ASK_MEADOW"), {"moves": [meadow]}, {"reason": ui.reason_for(meadow)})
 
 	var favor: Dictionary = Places.tile("favor", Texts.say("UI_FAVOR"), "lord", {"picture": "ui_bild_gunst", "rows": [["", Texts.say("UI_OF_100", {"n": me["favor"]})]], "bar": int(me["favor"]) / 100.0,

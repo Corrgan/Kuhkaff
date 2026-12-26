@@ -64,8 +64,8 @@ static func _shed(ui: Object, v: Dictionary) -> Dictionary:
 			Places.option("look", "ui_gesund", Texts.say("UI_LOOK_EACH"), {"list": "care"}, {"hint": Texts.say("UI_COWS_HAY", {"n": winter_hay(ui.data, v), "have": me["stock"]["hay"]})}),
 			Places.option("sell", "ui_zins", Texts.say("UI_SELL"), {"list": "sell"}, {"reason": none, "hint": Texts.say("UI_TRADE_SELL_HINT")})]
 		out["look"] = "care"
+	out["options"].append(milk_option(milk))
 	if milk > 0:
-		out["options"].append(Places.option("milk", "ui_milch", Texts.say("UI_SELL_MILK"), {"list": "goods_sell", "tile": "milk", "count": true}, {"hint": Texts.say("UI_USE_MILK")}))
 		out["pennants"]["milk"] = milk
 		out["quick"] = out["options"].size() - 1
 	if not open.is_empty():
@@ -79,6 +79,18 @@ static func _shed(ui: Object, v: Dictionary) -> Dictionary:
 	else:
 		out["line"] = Texts.say("UI_LINE_CARED" if not cows.is_empty() else "UI_LINE_NO_COW")
 	return out
+
+
+## Steht immer da, sonst sucht man ihn: ohne Milch gesperrt mit Grund.
+static func milk_option(milk: int) -> Dictionary:
+	return Places.option("milk", "ui_milch", Texts.say("UI_SELL_MILK"), {"list": "goods_sell", "tile": "milk", "count": true}, {"hint": Texts.say("UI_USE_MILK"), "reason": "" if milk > 0 else Texts.say("UI_NO_MILK")})
+
+
+## „Heu im Winter reicht für x von y Kühen“, wenn so viele dazukommen.
+static func feeds(ui: Object, v: Dictionary, more: int) -> String:
+	var cows: int = (v["me"]["cows"] as Array).size()
+	var each: int = maxi(1, ceili(winter_hay(ui.data, v) / float(maxi(1, cows)))) if cows > 0 else maxi(1, int(ui.data["rules"]["cow"]["hay_adult"]))
+	return Texts.say("UI_HAY_FEEDS", {"n": mini(cows + more, int(v["me"]["stock"]["hay"]) / each), "all": cows + more})
 
 
 static func _barn(ui: Object, v: Dictionary) -> Dictionary:

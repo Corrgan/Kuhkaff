@@ -267,12 +267,12 @@ func command(c: String) -> void:
 		return
 	if device == "mouse":
 		await settle()
-		if c == "b":
-			await _click_at(_spot(Rect2(_yard().zones["end"].position + Vector2(4, 4), Vector2.ZERO)), MOUSE_BUTTON_RIGHT)
-		elif not _yard().zones.has("do:" + c):
-			fail("Mit der Maus nicht zu erreichen: %s (da: %s)" % [c, _yard().zones.keys()])
+		# Nur was man im Fenster selbst sieht, nie die Tastenleiste unten.
+		var zone: String = _mouse_zone(c)
+		if not _yard().zones.has(zone):
+			fail("Mit der Maus nicht zu erreichen: %s in %s (da: %s)" % [c, _yard().mode, _yard().zones.keys()])
 		else:
-			await _click_at(_spot(_yard().zones["do:" + c]))
+			await _click_at(_spot(_yard().zones[zone]))
 	elif device == "keys":
 		presses += 1
 		var code: Key = KEY_TAB if c in Hands.TRIGGERS else Hands.KEYS.find_key("esc" if c == "b" else c)
@@ -290,6 +290,23 @@ func command(c: String) -> void:
 			pad(Hands.PAD.find_key("hold" if c == "esc" else c), down)
 			await frames()
 	await frames(2)
+
+
+func _mouse_zone(c: String) -> String:
+	if c != "a" or _yard().zones.has("btn:a"):
+		return "btn:" + c
+	match _yard().mode:
+		"tiles":
+			return "tile:%d" % _yard().tile
+		"menu", "pick":
+			return "option:%d" % _yard().choice
+		"talents":
+			return "talent:%d" % _yard().talents.pick
+		"master":
+			return "master:%d" % _yard().talents.master
+		"deal":
+			return "row:%d" % _yard().deal.pick
+	return "do:a"
 
 
 func _spot(r: Rect2) -> Vector2:
@@ -488,6 +505,9 @@ func hold_end(share: float = 1.2) -> void:
 		await frames()
 	_hold(false)
 	await frames(2)
+	# Zu wenig Geld: erst kommt die Warnung.
+	if share >= 1 and main.sheet_name == "short":
+		await press("end_anyway")
 
 
 func _hold(down: bool) -> void:

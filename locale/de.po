@@ -1978,9 +1978,6 @@ msgstr "{cow} versorgen"
 msgid "UI_CHOOSE"
 msgstr "Wählen"
 
-msgid "UI_COUNT_OF"
-msgstr "von höchstens {n} {unit}"
-
 msgid "UI_DO_CHOOSE"
 msgstr "Wählen"
 
@@ -2093,7 +2090,7 @@ msgid "UI_LINE_FIELDS"
 msgstr "{n} Felder"
 
 msgid "UI_LINE_GOODS"
-msgstr "Roggen {rye}, Hafer {oats}"
+msgstr "Roggen {rye}, Hafer {oats}, Milch {milk}"
 
 msgid "UI_LINE_HAY"
 msgstr "{n} Fuder, Winter braucht {need}"
@@ -2126,7 +2123,7 @@ msgid "UI_LINE_RIPE"
 msgstr "{n} Felder reif"
 
 msgid "UI_LINE_TALL"
-msgstr "{n} Wiesen ungemäht"
+msgstr "{n} Wiesen: jetzt mähen, nur im Sommer"
 
 msgid "UI_LOOK_EACH"
 msgstr "Einzeln ansehen"
@@ -2987,3 +2984,213 @@ msgstr "halbe Lehre"
 
 msgid "UI_HEIR_PERK_NONE"
 msgstr "fängt neu an"
+
+msgid "UI_DUE_TAG"
+msgstr "−{money_text} fällig"
+
+msgid "UI_RENT_TAG"
+msgstr "Zins {money_text}"
+
+msgid "UI_DUE_RENT"
+msgstr "Zins: {money_text}"
+
+msgid "UI_DUE_WAGES"
+msgstr "Lohn: {money_text}"
+
+msgid "UI_DUE_CORVEE"
+msgstr "Frondienst versäumt: {money_text}"
+
+msgid "UI_DUE_AUTUMN"
+msgstr "Im Herbst kommt der Zins: {money_text}"
+
+msgid "UI_DUE_AT_END"
+msgstr "Fällig beim Feierabend: {money_text}. Du hast {have}."
+
+msgid "UI_DUE_MISSING"
+msgstr "Es fehlen {money_text}."
+
+msgid "UI_DUE_NOTE"
+msgstr "Noch nicht bezahlt: fällig beim Feierabend."
+
+msgid "UI_WARN_RENT"
+msgstr "Danach fehlen dir {money_text} für den Zins."
+
+msgid "UI_HAY_FEEDS"
+msgstr "Heu im Winter reicht für {n} von {all} Kühen."
+
+msgid "UI_SHORT_HEAD"
+msgstr "Das Geld reicht nicht"
+
+msgid "UI_SHORT_DUE"
+msgstr "Fällig: {money_text}"
+
+msgid "UI_SHORT_HAVE"
+msgstr "Du hast {have}. Es fehlen {money_text}."
+
+msgid "UI_SHORT_THEN"
+msgstr "Sonst werden erst Vorräte verkauft, dann Kühe."
+
+msgid "UI_SHORT_SELL"
+msgstr "Noch was verkaufen"
+
+msgid "UI_SHORT_END"
+msgstr "Trotzdem Feierabend"
+
+msgid "UI_BILL_BEFORE"
+msgstr "Vorher"
+
+msgid "UI_BILL_INCOME"
+msgstr "Einnahmen"
+
+msgid "UI_BILL_RENT"
+msgstr "Zins"
+
+msgid "UI_BILL_WAGES"
+msgstr "Lohn"
+
+msgid "UI_BILL_OTHER"
+msgstr "Frondienst, Essen"
+
+msgid "UI_BILL_EMERGENCY"
+msgstr "Notverkauf"
+
+msgid "UI_BILL_FAMILY"
+msgstr "Hilfe der Verwandtschaft"
+
+msgid "UI_BILL_SEIZED"
+msgstr "Pfändung, Erlass"
+
+msgid "UI_BILL_REST"
+msgstr "Übriges"
+
+msgid "UI_BILL_AFTER"
+msgstr "Nachher"
+
+msgid "UI_NO_MILK"
+msgstr "Keine Milch da. Gemolken wird beim Feierabend."
+
+msgid "UI_DAYS_SHORT"
+msgstr "Tage"
+
+msgid "UI_WORK_HEAD"
+msgstr "Noch offen"
+
+msgid "UI_DO_GO"
+msgstr "Hin"
+
+msgid "UI_OPEN_MEADOWS"
+msgstr "{n} Wiesen mähen, geht nur im Sommer"
+
+msgid "UI_OPEN_MEADOWS_NO_DAYS"
+msgstr "{n} Wiesen ungemäht, die Tage reichen nicht"
+
+msgid "UI_OPEN_SHORT"
+msgstr "Es fehlen {money_text} zum Abschluss"
+
+msgid "UI_LINE_TALL_NO_DAYS"
+msgstr "{n} Wiesen ungemäht, Tage reichen nicht"
+
+msgid "UI_TIP_CLOSE"
+msgstr "Zurück"
+
+msgid "UI_TIP_CLICK"
+msgstr "Klick: {what}"
+
+msgid "UI_TIP_LEARN"
+msgstr "Klick: lernen"
+
+msgid "UI_TIP_GO"
+msgstr "Klick: hin."
+
+msgid "UI_TIP_KEY"
+msgstr "{what}: Taste oder Klick"
+
+msgid "UI_TIP_PLACE"
+msgstr "Zwischen Hof, Stadt und den anderen Orten wechseln"
+
+msgid "UI_TIP_END"
+msgstr "Feierabend: gedrückt halten beendet die Runde. Kurz tippen zeigt, was noch offen ist."
+
+msgid "UI_TIP_HEAD"
+msgstr "Dein Hof, Stufe {n}: {have} von {need} Erfahrung, {points} Punkte frei. Klick: Talente."
+
+msgid "UI_TIP_YEAR"
+msgstr "{season}, Jahr {year}."
+
+msgid "UI_TIP_NEWS"
+msgstr "Klick: die letzten Meldungen."
+
+msgid "UI_TIP_SINCE"
+msgstr "Seit letzter Runde: {by}"
+
+msgid "UI_TIP_MONEY"
+msgstr "Geld: kommt aus Verkäufen und Lieferungen."
+
+msgid "UI_TIP_DAYS"
+msgstr "Arbeitstage: so viel schafft ihr diese Runde noch. Kommen jede Runde neu."
+
+msgid "UI_TIP_RYE"
+msgstr "Roggen: von den Feldern. Zum Essen und Verkaufen."
+
+msgid "UI_TIP_OATS"
+msgstr "Hafer: von den Feldern. Zum Essen und Verkaufen."
+
+msgid "UI_TIP_HAY"
+msgstr "Heu: von den Wiesen im Sommer. Winterfutter für die Kühe."
+
+msgid "UI_TIP_MILK"
+msgstr "Milch: von versorgten Kühen beim Feierabend. Wird schnell sauer."
+
+msgid "UI_TIP_MANURE"
+msgstr "Mist: von den Kühen. Macht Felder besser."
+
+msgid "UI_TIP_REPUTATION"
+msgstr "Ansehen: was die Leute von dir halten. Hilft beim Handeln und Fragen."
+
+msgid "UI_TIP_FAVOR"
+msgstr "Gunst: wie gut der Lehnsherr auf dich zu sprechen ist. Zählt beim Land."
+
+msgid "UI_BAR_MONEY"
+msgstr "Geld"
+
+msgid "UI_BAR_DAYS"
+msgstr "Tage"
+
+msgid "UI_BAR_RYE"
+msgstr "Roggen"
+
+msgid "UI_BAR_OATS"
+msgstr "Hafer"
+
+msgid "UI_BAR_HAY"
+msgstr "Heu"
+
+msgid "UI_BAR_MILK"
+msgstr "Milch"
+
+msgid "UI_BAR_MANURE"
+msgstr "Mist"
+
+msgid "UI_BAR_REPUTATION"
+msgstr "Ansehen"
+
+msgid "UI_BAR_FAVOR"
+msgstr "Gunst"
+
+msgid "UI_TIP_PENNANT_RIPE"
+msgstr "Reife Felder: {n}."
+
+msgid "UI_TIP_PENNANT_GRASS"
+msgstr "Wiesen zu mähen: {n}."
+
+msgid "UI_TIP_PENNANT_HUNGRY"
+msgstr "Unversorgte Kühe: {n}."
+
+msgid "UI_TIP_PENNANT_CORVEE"
+msgstr "Frondienst ist offen."
+
+msgid "UI_TIP_PENNANT_BAILIFF"
+msgstr "Der Vogt wartet."
+
+msgid "UI_TIP_PENNANT_MILK"
+msgstr "Kannen Milch zu verkaufen: {n}."

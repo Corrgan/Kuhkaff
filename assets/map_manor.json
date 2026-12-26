@@ -1,7 +1,7 @@
 {
  "size": [
-  640,
-  360
+  1280,
+  720
  ],
  "ground": "ort_manor_boden",
  "zoom": [
@@ -13,8 +13,8 @@
  ],
  "start_zoom": 4,
  "home": [
-  320,
-  180
+  640,
+  360
  ],
  "seen": [
   480,
@@ -33,51 +33,51 @@
   {
    "art": "ort_manor_lord",
    "at": [
-    433,
-    245
+    753,
+    425
    ],
    "role": "lord"
   },
   {
    "art": "ort_manor_vorn1",
    "at": [
-    357,
-    251
+    677,
+    431
    ]
   },
   {
    "art": "ort_manor_vorn2",
    "at": [
-    542,
-    257
+    862,
+    437
    ]
   },
   {
    "art": "ort_manor_vorn3",
    "at": [
-    500,
-    273
+    820,
+    453
    ]
   },
   {
    "art": "ort_manor_vorn4",
    "at": [
-    307,
-    281
+    627,
+    461
    ]
   },
   {
    "art": "ort_manor_vorn5",
    "at": [
-    355,
-    281
+    675,
+    461
    ]
   },
   {
    "art": "ort_manor_vorn6",
    "at": [
-    409,
-    283
+    729,
+    463
    ]
   }
  ]

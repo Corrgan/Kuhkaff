@@ -3,6 +3,7 @@ extends RefCounted
 
 const Pen := preload("res://ui/pen.gd")
 const Art := preload("res://ui/art.gd")
+const Texts := preload("res://io/texts.gd")
 
 const FOOT: int = preload("res://ui/yard_rim.gd").FOOT
 ## Wo die Vorräte bei gehaltenem Info stehen, gemessen vom Bildrand des Gebäudes.
@@ -108,7 +109,33 @@ func _list(pen: Pen, x: float, y: float) -> void:
 			if o["days"] > 0:
 				pen.art("ui_k_tag", x + wide - 21 - Pen.title_width(right), yy + 5)
 		yard.zones["option:%d" % i] = Rect2(x + 3, yy, wide - 6, 22)
+		var said: Array = [o["hint"], o["reason"]].filter(func(s: String) -> bool: return s != "")
+		if not said.is_empty():
+			yard.tip(Rect2(x + 3, yy, wide - 6, 22), " ".join(said))
 	pen.patch("ui_wahl", x, y + 24 * yard.choice, wide, 28)
+	var back := Rect2(x + wide - 46, y - 15, 46, 14)
+	if back.position.y < 20:
+		back.position.y = y + size.y + 2
+	yard._rim.button(pen, back, Texts.say("UI_BACK"), "b")
+	yard._solid.append(back)
+	_warnings(pen, x, y + size.y + 2, wide)
+
+
+## Vor dem Kauf unter der Auswahl: was danach beim Zins fehlt und wie weit das Heu reicht.
+func _warnings(pen: Pen, x: float, y: float, wide: float) -> void:
+	var lines: Array[String] = []
+	for o: Dictionary in yard.options():
+		if o["reason"] != "":
+			continue
+		for line: String in [o.get("feed", ""), yard.warning(int(o.get("cost", 0)))]:
+			if line != "":
+				lines.append_array(Pen.wrap(line, wide - 8))
+	if lines.is_empty():
+		return
+	y = minf(y, yard.room().y - FOOT - 2 - (lines.size() * Pen.LINE + 6))
+	pen.patch("ui_leinen", x, y, wide, lines.size() * Pen.LINE + 6)
+	for i: int in lines.size():
+		pen.text(x + 5, y + 4 + i * Pen.LINE, lines[i], Pen.DEEP_RED)
 
 
 func draw_bubble(pen: Pen) -> void:

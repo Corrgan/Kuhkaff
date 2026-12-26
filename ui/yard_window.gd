@@ -51,17 +51,50 @@ func right_side() -> bool:
 	return r.get_center().x - (2 + width()) * yard._per_point() - minf(r.size.x / 2, 50) < 0
 
 
-func frame() -> Rect2:
-	var wide: int = width()
+## Die Höhe ohne die Knöpfe darunter.
+func _base_high() -> float:
 	var high: float = (50 if _pictured() else 22) + tile_size().y + 6
 	if yard.window.has("note"):
 		high += 12
 	if yard.window.has("slots"):
 		high += HELD_HIGH
-	if _bidding():
-		high += 10
-	var y: float = 66.0 if high <= 122 else 58.0
-	y = minf(y, yard.room().y - FOOT - 2 - high)
+	return high
+
+
+## Alle Handlungen an den Kacheln dieses Fensters.
+func _acts() -> Array:
+	var out: Array = []
+	for t: Dictionary in yard.window["tiles"]:
+		out.append(t["act"])
+		out.append(t.get("second", {}))
+	return out
+
+
+func _has_cost() -> bool:
+	return _acts().any(func(a: Dictionary) -> bool: return a.has("cost") or a.get("count", {}).has("cost") or a.get("pick", []).any(func(o: Dictionary) -> bool: return o.has("cost")))
+
+
+## Platz für die Knöpfe unter den Kacheln: „alle“ oder was X tut, dazu die Warnung vor dem Kauf.
+func _buttons_high() -> float:
+	var any: bool = not (yard.window["all"] as Dictionary).is_empty() or yard.window["tiles"].any(func(t: Dictionary) -> bool: return not (t.get("second", {}) as Dictionary).is_empty())
+	return (17.0 if any else 0.0) + (10.0 if _has_cost() else 0.0)
+
+
+## Platz für die Mengenwahl. Unter angenommenen Aufträgen nimmt sie deren Platz.
+func _strip_high() -> float:
+	if yard.window.has("slots") or not _acts().any(func(a: Dictionary) -> bool: return a.has("count")):
+		return 0.0
+	return (38.0 if _has_cost() else 34.0) + (10.0 if _acts().any(func(a: Dictionary) -> bool: return a.get("count", {}).get("in_tile", false)) else 0.0)
+
+
+func frame() -> Rect2:
+	var wide: int = width()
+	var high: float = _base_high()
+	# Oben bleibt das Fenster stehen, egal ob gerade gezählt wird.
+	var most: float = high + maxf(_buttons_high(), _strip_high())
+	var y: float = 66.0 if most <= 122 else 58.0
+	y = minf(y, yard.room().y - FOOT - 2 - most)
+	high += _strip_high() if yard.mode == "count" and not yard.window.has("slots") else _buttons_high()
 	return Rect2(yard.room().x - 2 - wide if right_side() else 2.0, y, wide, high)
 
 
@@ -126,16 +159,83 @@ func draw_window() -> void:
 		var r := Rect2(row().position + Vector2(i * step() - yard._roll, 0), tile_size()).intersection(row())
 		if r.size.x > 0 and yard.mode in ["tiles", "pick"]:
 			yard.zones["tile:%d" % i] = r
-	if _bidding():
-		var at: Vector2 = row().position + Vector2(yard.tile * step() - yard._roll, tile_size().y - 4)
-		yard.zones["do:left"] = Rect2(at + Vector2(3, 0), Vector2(14, 12))
-		yard.zones["do:right"] = Rect2(at + Vector2(tile_size().x - 17, 0), Vector2(14, 12))
+			_tip(r, yard.window["tiles"][i])
 	if yard.window.has("hung"):
 		_hung(x + 6, row().position.y)
 	if yard.window.has("slots"):
 		_held(x, row().end.y + 4, box.size.x)
-	if yard.window.has("note"):
-		yard._pen.text(x + box.size.x / 2, box.end.y - 11, yard.window["note"], Pen.SAND, 0, Pen.INK)
+	# Beim Bieten ragt der Betrag aus der Kachel über die Fußnote.
+	if yard.window.has("note") and not _bidding():
+		yard._pen.text(x + box.size.x / 2, y + _base_high() - 11, yard.window["note"], Pen.SAND, 0, Pen.INK)
+	if yard.mode == "count":
+		_count(box)
+	elif yard.mode == "tiles":
+		_buttons(box)
+	if yard.mode in ["tiles", "count", "ask"]:
+		yard._rim.close_button(yard._pen, box.end.x, y)
+
+
+## Was beim Überfahren einer Kachel dasteht.
+func _tip(r: Rect2, t: Dictionary) -> void:
+	var lines: Array = (t["details"] as Array).slice(0, 2)
+	if t["reason"] != "":
+		lines.append(t["reason"])
+	elif t["act"].has("label") and yard.mode == "tiles":
+		lines.append(Texts.say("UI_TIP_CLICK", {"what": t["act"]["label"]}))
+	if not lines.is_empty():
+		yard.tip(r, "\n".join(lines))
+
+
+## Die Knöpfe unter den Kacheln. Was X mit einer Kachel tut, steht unter dieser Kachel: Mit der Maus geht man gerade hinunter.
+func _buttons(box: Rect2) -> void:
+	var y: float = box.position.y + _base_high() - 3
+	var act: Dictionary = yard.tile_now()["act"]
+	var warn: String = yard.warning(int(act["cost"])) if act.has("cost") and yard.tile_now()["reason"] == "" else ""
+	var more: Dictionary = yard._second()
+	if not more.is_empty():
+		var own: bool = not (yard.tile_now().get("second", {}) as Dictionary).is_empty()
+		var label: String = str(more["label"]) + (": %d %s" % [more["days"], Texts.say("UI_DAYS_SHORT")] if int(more.get("days", 0)) > 0 else "")
+		var wide: float = minf(ceilf(Pen.width(label)) + 14, box.size.x - 8)
+		var mid: float = row().position.x + yard.tile * step() - yard._roll + tile_size().x / 2 if own and yard.tile < slots() else box.position.x + box.size.x / 2
+		var at: float = clampf(mid - wide / 2, box.position.x + 4, box.end.x - 4 - wide)
+		yard._rim.button(yard._pen, Rect2(at, y, wide, 15), label, "x", more["reason"], "knopf", more.get("hint", ""))
+		y += 17
+	if warn != "":
+		yard._pen.text(box.position.x + box.size.x / 2, box.end.y - 9, warn, Pen.WARN, 0, Pen.INK)
+
+
+## Menge: Knöpfe zum Zählen (gedrückt halten zählt weiter), Preis, Bestätigen und Zurück. Die Kacheln bleiben stehen.
+func _count(box: Rect2) -> void:
+	var pen: Pen = yard._pen
+	var c: Dictionary = yard.count_now()
+	var said: Array = c["preview"].call(yard.amount)
+	var label: String = (yard.tile_now()["second"] if yard.bidding else yard.tile_now()["act"])["label"]
+	var x: float = box.position.x + 4
+	var y: float = box.end.y - _count_high() - 3
+	pen.fill(x, y, box.size.x - 8, _count_high(), Pen.DARK)
+	var more: bool = yard.amount < int(c["most"])
+	var less: bool = yard.amount > int(c["least"])
+	var at: float = x + 3
+	for part: Array in [["prev", "-10", less], ["left", "-1", less], ["", "", true], ["right", "+1", more], ["next", "+10", more], ["x", Texts.say("UI_DO_MOST"), more]]:
+		if part[0] == "":
+			pen.title(at + 17, y + 6, Texts.money(yard.amount, "SHORT") if c.get("in_tile", false) else str(yard.amount), Pen.WHITE, 0, Pen.INK)
+			at += 36
+			continue
+		var wide: float = maxf(20, ceilf(Pen.width(part[1])) + 8)
+		yard._rim.button(pen, Rect2(at, y + 2, wide, 15), part[1], part[0], "" if part[2] else " ")
+		at += wide + 2
+	var buy: String = "%s: %s" % [label, said[0]]
+	var wide_buy: float = clampf(ceilf(Pen.width(buy)) + 14, 70, box.size.x - 70)
+	yard._rim.button(pen, Rect2(x + 3, y + 19, wide_buy, 15), buy, "a", "", "knopf_messing", said[1])
+	yard._rim.button(pen, Rect2(box.end.x - 4 - 3 - 44, y + 19, 44, 15), Texts.say("UI_BACK"), "b")
+	if c.has("cost"):
+		var warn: String = yard.warning(int(c["cost"].call(yard.amount)))
+		if warn != "":
+			pen.text(box.position.x + box.size.x / 2, y + 37, warn, Pen.WARN, 0, Pen.INK)
+
+
+func _count_high() -> float:
+	return 36.0 if not yard.count_now().has("cost") else 46.0
 
 
 ## Die Erwachsenen: gerahmtes Bild, Name, zwei Worte. Nur Anzeige.
@@ -177,7 +277,7 @@ func _tabs(x: float, beam: float, wide: float) -> void:
 		yard._pen.patch("ui_leinen" if on else "ui_brett_dunkel", tab, beam - 2, label, 14)
 		yard._pen.text(tab + label / 2, beam + 2.5, pages[side], Pen.INK if on else Pen.SAND, 0)
 		if yard.mode == "tiles":
-			yard.zones["do:" + id] = Rect2(minf(at, tab), beam - 3, key + label + 2, 16)
+			yard.zones["btn:" + id] = Rect2(minf(at, tab), beam - 3, key + label + 2, 16)
 
 
 ## Die angenommenen Aufträge unter der Reihe.
@@ -248,30 +348,8 @@ func draw_ask(pen: Pen) -> void:
 	pen.text(p.x + 38, p.y + 46, Pen.fit(ask["top"], 70), Pen.INK, 0)
 	pen.title(p.x + 39, p.y + 54, ask["big"], Pen.INK, 0)
 	pen.text(p.x + 38, p.y + 66, ask["bottom"], Pen.INK, 0)
-	var yes: float = yard._rim.cap(pen, p.x + 6, p.y + 77, "a")
-	yes += 2 + pen.text(p.x + 8 + yes, p.y + 81, Texts.say("UI_YES").to_lower(), Pen.INK)
-	var no: float = yard._rim.cap_wide("b") + 2 + Pen.width(Texts.say("UI_NO").to_lower())
-	var x: float = p.x + 70 - no
-	pen.text(x + yard._rim.cap(pen, x, p.y + 77, "b") + 2, p.y + 81, Texts.say("UI_NO").to_lower(), Pen.INK)
-	yard.zones["do:a"] = Rect2(p.x + 4, p.y + 75, yes + 2, 17)
-	yard.zones["do:b"] = Rect2(x - 1, p.y + 75, no + 2, 17)
-
-
-## Menge: Pfeile für den Einzelschritt, darunter der Preis und was der Handel am Markt anrichtet.
-func draw_count(pen: Pen) -> void:
-	var c: Dictionary = yard.tile_now()["act"]["count"]
-	var said: Array = c["preview"].call(yard.amount)
-	var p: Vector2 = _card(pen, 104, 78)
-	pen.text(p.x + 52, p.y + 5, "%s: %s" % [yard.tile_now()["name"], yard.tile_now()["act"]["label"].to_lower()], Pen.BROWN, 0)
-	pen.patch("ui_zeile", p.x + 24, p.y + 14, 56, 18)
-	pen.title(p.x + 52, p.y + 19, str(yard.amount), Pen.WHITE, 0, Pen.INK)
-	for side: Array in [["left", p.x + 6, "ui_minus", yard.amount > int(c["least"])], ["right", p.x + 82, "ui_plus", yard.amount < int(c["most"])]]:
-		pen.patch("ui_knopf" if side[3] else "ui_knopf_aus", side[1], p.y + 14, 16, 18)
-		pen.centered(side[2], side[1] + 8, p.y + 23, Color.WHITE if side[3] else Color(1, 1, 1, 0.35))
-		yard.zones["do:" + side[0]] = Rect2(side[1], p.y + 14, 16, 18)
-	pen.text(p.x + 52, p.y + 36, Texts.say("UI_COUNT_OF", {"n": c["most"], "unit": c["unit"]}), Pen.BROWN, 0)
-	pen.title(p.x + 52, p.y + 48, said[0], Pen.INK, 0)
-	pen.text(p.x + 52, p.y + 64, said[1], Pen.BROWN, 0)
+	yard._rim.button(pen, Rect2(p.x + 4, p.y + 77, 33, 15), Texts.say("UI_YES"), "a", "", "knopf_messing")
+	yard._rim.button(pen, Rect2(p.x + 39, p.y + 77, 33, 15), Texts.say("UI_NO"), "b")
 
 
 ## Y gehalten: alles, was es zu diesem Punkt oder dieser Kachel zu sagen gibt.

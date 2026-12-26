@@ -102,3 +102,92 @@ static func rumour(r: Dictionary) -> String:
 
 static func signed_money(amount: int) -> String:
 	return ("+" if amount > 0 else "") + Texts.money(amount)
+
+
+## Was beim Abschluss sicher vom Geld abgeht: [[Schlüssel, Pfennig]]. Der Zins erst, wenn dem Vogt geantwortet ist.
+static func due(data: Dictionary, v: Dictionary) -> Array:
+	var me: Dictionary = v["me"]
+	var out: Array = []
+	var bailiff: Dictionary = v["bailiff"]
+	if not bailiff.is_empty() and bailiff["answer"] != "":
+		out.append(["UI_DUE_RENT", int(bailiff["bill"]["total"])])
+	if int(me["hands"]) > 0:
+		out.append(["UI_DUE_WAGES", int(me["hands"]) * int(me["hand_wage"])])
+	if me["corvee"] == "open":
+		out.append(["UI_DUE_CORVEE", int(me["corvee_fee"]) * int(data["rules"]["lord"]["corvee_skip_percent"]) / 100])
+	return out
+
+
+static func due_sum(data: Dictionary, v: Dictionary) -> int:
+	return due(data, v).reduce(func(sum: int, part: Array) -> int: return sum + int(part[1]), 0)
+
+
+## Was in der Leiste steht: nach der Antwort an den Vogt immer, sonst erst, wenn das Geld nicht reicht.
+static func due_shown(data: Dictionary, v: Dictionary) -> int:
+	var sum: int = due_sum(data, v)
+	var answered: bool = not (v["bailiff"] as Dictionary).is_empty() and v["bailiff"]["answer"] != ""
+	return sum if answered or sum > int(v["me"]["money"]) else 0
+
+
+## Die kleine Zeile unter dem Geld: was fällig ist, sonst was im Herbst kommt. "" = nichts.
+static func due_tag(data: Dictionary, v: Dictionary) -> String:
+	var due_: int = due_shown(data, v)
+	if due_ > 0:
+		return Texts.say("UI_DUE_TAG", {"money_text": Texts.money(due_, "SHORT")})
+	var rent: int = rent_ahead(v)
+	return "" if rent <= 0 else Texts.say("UI_RENT_TAG", {"money_text": Texts.money(rent, "SHORT")})
+
+
+## Wie viel fehlt. 0 = es reicht.
+static func short(data: Dictionary, v: Dictionary) -> int:
+	return maxi(0, due_sum(data, v) - int(v["me"]["money"]))
+
+
+## Der Zins, der noch kommt. Im Winter ist er bezahlt.
+static func rent_ahead(v: Dictionary) -> int:
+	if int(v["season"]) == 3:
+		return 0
+	var bailiff: Dictionary = v["bailiff"]
+	if not bailiff.is_empty() and bailiff["answer"] != "":
+		return int(bailiff["bill"]["total"])
+	return int(v["me"]["rent"])
+
+
+## Die Geldposten eines Abschlusses: [[Schlüssel, Pfennig, ist ein Stand]]. Leer, wenn kein Zins, Notverkauf oder Helfer dabei war.
+## Was keine Meldung mit Betrag hat, steht als Rest da, damit die Rechnung immer aufgeht.
+static func money_bill(report: Dictionary, farm: String) -> Array:
+	var sums: Dictionary = {"income": 0, "rent": 0, "wages": 0, "other": 0, "emergency": 0}
+	var helped: bool = false
+	var seized: bool = false
+	for e: Dictionary in report["lines"]:
+		var args: Dictionary = e["args"]
+		var money: int = int(args.get("money", 0))
+		match str(e["key"]):
+			"CLOSE_RENT", "CLOSE_RENT_LESS", "CLOSE_RENT_UNPAID", "CLOSE_RENT_CAUGHT":
+				sums["rent"] -= money
+			"CLOSE_WAGES":
+				sums["wages"] -= money
+			"CLOSE_CORVEE_SKIPPED", "CLOSE_FOOD_BOUGHT":
+				sums["other"] -= money
+			"CLOSE_BULL_CALF", "CLOSE_COW_SOLD":
+				sums["income"] += money
+			"CLOSE_EMERGENCY_SALE", "CLOSE_FORCED_SALE":
+				sums["emergency"] += money
+			"CLOSE_FAMILY_HELP":
+				helped = helped or args.get("farm", "") == farm
+			"CLOSE_SEIZED":
+				seized = seized or args.get("farm", "") == farm
+	if sums["rent"] == 0 and sums["emergency"] == 0 and not helped and not seized:
+		return []
+	var before: int = report["before"]["money"]
+	var after: int = report["after"]["money"]
+	var rest: int = after - before
+	for key: String in sums:
+		rest -= int(sums[key])
+	var out: Array = [["UI_BILL_BEFORE", before, true]]
+	for part: Array in [["UI_BILL_INCOME", sums["income"]], ["UI_BILL_RENT", sums["rent"]], ["UI_BILL_WAGES", sums["wages"]], ["UI_BILL_OTHER", sums["other"]], ["UI_BILL_EMERGENCY", sums["emergency"]],
+			["UI_BILL_FAMILY" if helped else "UI_BILL_SEIZED" if seized else "UI_BILL_REST", rest]]:
+		if int(part[1]) != 0:
+			out.append([part[0], part[1], false])
+	out.append(["UI_BILL_AFTER", after, true])
+	return out

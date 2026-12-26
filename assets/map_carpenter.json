@@ -1,7 +1,7 @@
 {
  "size": [
-  640,
-  360
+  1280,
+  720
  ],
  "ground": "ort_carpenter_boden",
  "zoom": [
@@ -13,8 +13,8 @@
  ],
  "start_zoom": 4,
  "home": [
-  320,
-  180
+  640,
+  360
  ],
  "seen": [
   480,
@@ -33,30 +33,30 @@
   {
    "art": "ort_carpenter_workshop",
    "at": [
-    472,
-    191
+    792,
+    371
    ],
    "role": "workshop"
   },
   {
    "art": "ort_carpenter_vorn1",
    "at": [
-    415,
-    195
+    735,
+    375
    ]
   },
   {
    "art": "ort_carpenter_vorn2",
    "at": [
-    366,
-    281
+    686,
+    461
    ]
   },
   {
    "art": "ort_carpenter_vorn3",
    "at": [
-    344,
-    297
+    664,
+    477
    ]
   }
  ]
