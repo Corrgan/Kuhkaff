@@ -66,6 +66,12 @@ Diese Punkte lassen die Regeln offen. Entschieden ist die einfachste Lösung in 
 - **Fuchs:** 10 % je Runde, dann fällt der Ertrag dieser Runde aus. Eike holt er nie.
 - **Gänse** zahlen beim Herbstabschluss vor dem Grundzins. **Räumen** gibt kein Geld zurück.
 
+- **Zocker bleibt schwach (offen, Stand 26.12.):** 949 Gr Vermögen gegen 1236 bis 1342 der anderen, 4 % Siege (50 Partien), Ziel rund 10 %.
+  Geholfen hat nur die Talentreihenfolge (Feld zuerst, +189 ±70 Gr). Ohne Wirkung und verworfen, je 50 Partien paarweise: kein Hauswunsch
+  +13 ±56 Gr, eigene Zettel im Kontor +6 ±11, ohne Gesinde -19 ±60. Vermutung, nicht belegt: Er hat weniger Land (8,7 Flächen gegen 10 bis 11)
+  und erfüllt weniger Aufträge (27 gegen 37 bis 40).
+- **Hafer im Frühling:** 170 statt 162 Prozent vom Grundpreis, damit sich Lagern auch mit Computerhöfen lohnt.
+
 ## Gesetzte Abläufe
 
 - **Winterkorn am Anfang:** Zwei der sechs Felder tragen beim Start schon Roggen, sonst gäbe es im ersten Sommer keinen.
