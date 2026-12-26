@@ -23,11 +23,12 @@ static func food(data: Dictionary, state: Dictionary, farm: Dictionary, seasons:
 
 
 ## Was die Dreifelderwirtschaft in Runde round_ auf diesem Feld vorsieht, "" nie: der eigene Plan, sonst je Erntejahr ein
-## Drittel Roggen (im Herbst davor), ein Drittel Hafer (im Frühling) und ein Drittel Brache ("rest").
+## Drittel Roggen (im Herbst davor), ein Drittel Hafer (im Frühling) und ein Drittel Brache ("rest"). Gedreht wird
+## paarweise: Feld 1 und 2 sind zu Beginn mit Roggen bestellt, 3 und 4 bekommen Hafer, 5 und 6 ruhen.
 static func rotation(farm: Dictionary, i: int, round_: int) -> String:
 	var plan: String = farm["fields"][i]["plan"]
 	var harvest_year: int = round_ / 4 + (1 if round_ % 4 == AUTUMN else 0)
-	return plan if plan != "" else ["rye", "oats", "rest"][(harvest_year + i) % 3]
+	return plan if plan != "" else ["rye", "oats", "rest"][(harvest_year + i / 2) % 3]
 
 
 ## Die leeren Felder, auf die jetzt nach Plan diese Sorte gehört.

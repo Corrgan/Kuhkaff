@@ -74,7 +74,7 @@ func draw_bar(more: bool) -> void:
 	if more:
 		yard._pen.text(w - 49, 18.5, Texts.say("UI_ROUND", round_), Pen.SAND, -1, Pen.INK)
 	var year := Rect2(w - 72, 0, 70, TOP)
-	yard.zones["btn:news"] = year
+	yard.zone("btn:news", year)
 	yard.tip(year, Texts.say("UI_TIP_YEAR", {"season": "SEASON_%d" % int(yard._view["season"]), "year": int(yard._view["year"]) + 1}) + " " + Texts.say("UI_ROUND", round_) + ". " + Texts.say("UI_TIP_NEWS"))
 
 
@@ -105,7 +105,7 @@ func draw_head(lower: int) -> void:
 	yard._pen.art("ui_portraet_%d" % posmod(own["shirt"], 8), 5, 4)
 	_level(yard._view["me"]["talents"])
 	var t: Dictionary = yard._view["me"]["talents"]
-	yard.zones["btn:talents"] = Rect2(0, 0, 36, 42)
+	yard.zone("btn:talents", Rect2(0, 0, 36, 42))
 	yard.tip(Rect2(0, 0, 36, 42), Texts.say("UI_TIP_HEAD", {"n": t["level"], "have": t["xp_into"], "need": t["xp_next"], "points": t["points"]}))
 	yard._solid.append(Rect2(0, 0, 36, 42))
 	yard._solid.append(Rect2(33, y, 108, 15))
@@ -148,7 +148,7 @@ func draw_pennants(lower: int) -> void:
 		if lit.has(kind):
 			yard._pen.edge(x - 1, y + 3, 22, 24, Pen.WHITE, 1)
 		yard._solid.append(Rect2(x - 2, y, 24, 26))
-		yard.zones["pennant:" + kind] = Rect2(x - 2, y, 22, 26)
+		yard.zone("pennant:" + kind, Rect2(x - 2, y, 22, 26))
 		yard.tip(Rect2(x - 2, y, 22, 26), Texts.say("UI_TIP_PENNANT_" + kind.to_upper(), {"n": maxi(n, 0)}) + " " + Texts.say("UI_TIP_GO"))
 		x += 22
 
@@ -166,7 +166,7 @@ func draw_end(lower: int) -> void:
 	yard._pen.title(x + 24, y + 4, Texts.say("UI_END"), Pen.INK)
 	yard._pen.text(x + 24, y + 14, Texts.say("UI_END_HOLD"), Pen.BROWN)
 	cap(yard._pen, x + (91 if yard.pad else 92), y + 5, "hold")
-	yard.zones["end"] = Rect2(x, y, 109, 24)
+	yard.zone("end", Rect2(x, y, 109, 24))
 	# Bei „Noch offen“ hängt die Liste direkt darunter, das Schild läge darauf.
 	if yard.mode != "work":
 		yard.tip(yard.zones["end"], Texts.say("UI_TIP_END"))
@@ -183,7 +183,9 @@ func button(pen: Pen, r: Rect2, label: String, id: String, reason: String = "", 
 	var bright: bool = kind == "knopf_messing" and not off
 	pen.patch("ui_knopf_aus" if off else "ui_" + kind, r.position.x, r.position.y, r.size.x, r.size.y)
 	pen.text(r.position.x + r.size.x / 2, r.position.y + floorf((r.size.y - 5) / 2), Pen.fit(label, r.size.x - 4), Pen.SAND if off else Pen.INK if bright else Pen.WHITE, 0, Color.TRANSPARENT if bright else Pen.INK)
-	yard.zones["btn:" + id] = r
+	yard.zone("btn:" + id, r)
+	if off:
+		yard.off_zones["btn:" + id] = true
 	var said: Array = [hint, reason].filter(func(s: String) -> bool: return s.strip_edges() != "")
 	if not said.is_empty():
 		yard.tip(r, " ".join(said))
@@ -196,7 +198,7 @@ func close_button(pen: Pen, box_end: float, y: float) -> void:
 	for i: int in 5:
 		pen.fill(r.position.x + 4 + i, r.position.y + 4 + i, 1, 1, Pen.WHITE)
 		pen.fill(r.position.x + 8 - i, r.position.y + 4 + i, 1, 1, Pen.WHITE)
-	yard.zones["btn:b"] = r
+	yard.zone("btn:b:close", r)
 	yard.tip(r, Texts.say("UI_TIP_CLOSE"))
 
 
@@ -221,7 +223,7 @@ func draw_work() -> void:
 		var done: bool = work[i].get("done", false)
 		button(yard._pen, r, said[i], "work%d" % i, " " if done else "", "knopf_messing" if i == yard.choice and not done else "knopf")
 		yard.zones.erase("btn:work%d" % i)
-		yard.zones["work:%d" % i] = r
+		yard.zone("work:%d" % i, r)
 	for i: int in ahead.size():
 		yard._pen.text(x + 8, y + 17 + 18 * work.size() + i * Pen.LINE, ahead[i], Pen.STRAW, -1, Pen.INK)
 	button(yard._pen, Rect2(x + wide - 54, y + high - 19, 50, 15), Texts.say("UI_BACK"), "b")
@@ -286,7 +288,7 @@ func draw_hints() -> float:
 		for key: String in h[0]:
 			var w: float = cap(yard._pen, x, y + 1, key)
 			if (h[0] as Array).size() > 1:
-				yard.zones["do:" + key] = Rect2(x, y, w, 15)
+				yard.zone("do:" + key, Rect2(x, y, w, 15))
 			x += w + 1
 		x += 3
 		x += ceilf(yard._pen.text(x, y + 5, h[1], Pen.WHITE)) + 9
@@ -295,7 +297,7 @@ func draw_hints() -> float:
 			yard._pen.art("ui_k_tag", x - 6, y + 2)
 			x += 15 + ceilf(yard._pen.text(x + 7, y + 5, str(h[2]), Pen.WHITE))
 		if (h[0] as Array).size() == 1 and h[0][0] != "ways":
-			yard.zones["do:" + h[0][0]] = Rect2(from - 3, y, x - from - 3, 15)
+			yard.zone("do:" + h[0][0], Rect2(from - 3, y, x - from - 3, 15))
 	if yard.mode == "yard" and not yard.info:
 		left = _draw_place_switch(left, y)
 	return left
@@ -321,8 +323,8 @@ func _draw_place_switch(right: float, y: float) -> float:
 	cap(yard._pen, x + 3, y + 1, "page_prev")
 	yard._pen.text(x + wide / 2, y + 5, name, Pen.WHITE, 0)
 	cap(yard._pen, x + wide - 3 - key, y + 1, "page_next")
-	yard.zones["btn:page_prev"] = Rect2(x, y, wide / 2, 15)
-	yard.zones["btn:page_next"] = Rect2(x + wide / 2, y, wide / 2, 15)
+	yard.zone("btn:page_prev", Rect2(x, y, wide / 2, 15))
+	yard.zone("btn:page_next", Rect2(x + wide / 2, y, wide / 2, 15))
 	yard.tip(Rect2(x, y, wide, 15), Texts.say("UI_TIP_PLACE"))
 	return x
 

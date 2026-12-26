@@ -31,7 +31,7 @@ func draw_sign() -> void:
 	yard._pen.title(x + 7, y + 4, name, Pen.INK)
 	yard._pen.text(x + 7, y + 16, line, Pen.BROWN)
 	if yard.mode == "yard":
-		yard.zones["do:a"] = Rect2(x, y, wide, 26)
+		yard.zone("do:a:sign", Rect2(x, y, wide, 26))
 	else:
 		yard._solid.append(Rect2(x, y, wide, 26))
 
@@ -89,7 +89,7 @@ func _list(pen: Pen, x: float, y: float) -> void:
 	var wide: float = size.x
 	pen.patch("ui_brett_dunkel", x, y, wide, size.y)
 	yard._solid.append(Rect2(x, y, wide, size.y))
-	yard.zones.erase("do:a")
+	yard.zones.erase("do:a:sign")
 	var first: int = clampi(yard.choice - LIST_ROWS / 2, 0, maxi(0, all.size() - LIST_ROWS))
 	if all.size() > LIST_ROWS:
 		pen.text(x + wide / 2, y + size.y - 9, "%d/%d" % [yard.choice + 1, all.size()], Pen.SAND, 0)
@@ -108,7 +108,7 @@ func _list(pen: Pen, x: float, y: float) -> void:
 			pen.title(x + wide - 8, yy + 7, right, color, 1, shadow)
 			if o["days"] > 0:
 				pen.art("ui_k_tag", x + wide - 21 - Pen.title_width(right), yy + 5)
-		yard.zones["option:%d" % i] = Rect2(x + 3, yy, wide - 6, 22)
+		yard.zone("option:%d" % i, Rect2(x + 3, yy, wide - 6, 22))
 		var said: Array = [o["hint"], o["reason"]].filter(func(s: String) -> bool: return s != "")
 		if not said.is_empty():
 			yard.tip(Rect2(x + 3, yy, wide - 6, 22), " ".join(said))

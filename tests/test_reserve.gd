@@ -41,6 +41,23 @@ func test_kept_back() -> void:
 	ok(Words.kept(game.data, view, "hay") > 0, "und Heu für den Winter")
 
 
+## Die Drehung passt zum Start: Zu den zwei Roggenfeldern kommen zwei Haferfelder, so weit der Vorrat reicht.
+func test_rotation_fits_the_start() -> void:
+	var game: Game = new_game()
+	var me: Dictionary = game.view(0)["me"]
+	var farm: Dictionary = game.state["farms"][0]
+	same(me["sow_now"], [2, 3], "erster Frühling: Hafer auf Feld 3 und 4")
+	same([Reserve.sowing_need(game.data, game.state, farm, "oats"), int(farm["stock"]["oats"])], [20, 20], "Hafersaat gleich Vorrat")
+	same(range(6).filter(func(i: int) -> bool: return Reserve.rotation(farm, i, 0) == "rest"), [4, 5], "Feld 5 und 6 ruhen")
+	var after: Dictionary = {"rye": "oats", "oats": "rest", "rest": "rye"}
+	for year: int in 3:
+		var here: Array = range(6).map(func(i: int) -> String: return Reserve.rotation(farm, i, 4 * year))
+		same([here.count("rye"), here.count("oats"), here.count("rest")], [2, 2, 2], "Jahr %d: je zwei Felder" % (year + 1))
+		for i: int in 6:
+			same(Reserve.rotation(farm, i, 4 * year + 4), after[here[i]], "Jahr %d, Feld %d: nächstes Jahr" % [year + 1, i + 1])
+			same(Reserve.rotation(farm, i, 4 * year + 2), Reserve.rotation(farm, i, 4 * year + 4), "Herbstsaat zählt zur nächsten Ernte")
+
+
 ## Jedes Feld bekommt nur eine Saat: Roggen und Hafer zusammen nie mehr als die Felder, Brache zählt nicht.
 func test_one_seed_per_field() -> void:
 	for season: int in [1, 2]:

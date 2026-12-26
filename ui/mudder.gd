@@ -3,6 +3,7 @@ extends RefCounted
 ## wird gesperrt; was es gerade nicht gibt, sagt sie und geht weiter. Nur Oberfläche, der Spielstand bleibt unberührt.
 
 const Pen := preload("res://ui/pen.gd")
+const Art := preload("res://ui/art.gd")
 const Texts := preload("res://io/texts.gd")
 const Words := preload("res://ui/words.gd")
 const Settings := preload("res://io/settings.gd")
@@ -23,6 +24,8 @@ const STEPS: Array = [
 var yard: Control
 ## Was gerade dran ist: {id, place, note} oder {}.
 var now: Dictionary = {}
+## Was zuletzt umrahmt wurde, die Stelle oder der Weg dorthin. Für den Test.
+var marked := Rect2()
 
 
 func _init(owner_yard: Control) -> void:
@@ -117,6 +120,9 @@ func draw(pen: Pen) -> void:
 	var y: float = yard.room().y - FOOT - 16 - high
 	pen.patch("ui_brett_dunkel", x, y, WIDE, high)
 	yard._solid.append(Rect2(x, y, WIDE, high))
+	# Ein Klick auf den Kasten führt hin. Feierabend und Talente sind umrahmt, das reicht.
+	if not now["place"] in ["end", "talents"]:
+		yard.zone("mudder", Rect2(x, y, WIDE, high))
 	pen.art("ui_wand_mudder", x + 3, y + 5)
 	var at: float = y + 5
 	for part: Array in [[aside, Pen.STRAW], [rows, Pen.WHITE], [how, Pen.SAND]]:
@@ -128,18 +134,31 @@ func draw(pen: Pen) -> void:
 	yard._rim.button(pen, Rect2(x + WIDE - wide - 4, y + high - 19, wide, 15), off, "mudder_off")
 
 
-## Die Stelle, um die es geht.
+## Die Stelle, um die es geht; liegt sie auf einer anderen Karte, der Kartenwechsler. Erst nach den Leisten zeichnen,
+## deren Flächen werden gebraucht.
 func mark(pen: Pen) -> void:
 	var r := Rect2()
+	var off: int = 0
 	if now["place"] == "end":
 		r = yard.zones.get("end", Rect2())
 	elif now["place"] == "talents":
 		r = yard.zones.get("btn:talents", Rect2())
 	elif yard.mode == "yard" and not yard.place(now["place"]).is_empty():
 		# Nicht unter die Leisten oben und unten.
-		r = yard._on_screen(yard.map.place_of(now["place"])).intersection(Rect2(4, 50, yard.room().x - 8, yard.room().y - 50 - FOOT - 4))
+		var area := Rect2(4, 50, yard.room().x - 8, yard.room().y - 50 - FOOT - 4)
+		var spot: Rect2 = yard._on_screen(yard.map.place_of(now["place"]))
+		r = spot.intersection(area)
+		# Ganz außer Sicht: ein kleiner Rahmen mit Pfeil am Rand, in ihrer Richtung.
+		if not r.has_area():
+			r = Rect2(spot.get_center().clamp(area.position + Vector2(12, 12), area.end - Vector2(12, 12)) - Vector2(10, 10), Vector2(20, 20))
+			off = 1 if spot.get_center().x > area.get_center().x else -1
+	if not now["place"] in ["end", "talents"] and yard.place(now["place"]).is_empty():
+		r = yard.zones.get("btn:page_prev", Rect2()).merge(yard.zones.get("btn:page_next", Rect2()))
 	# Liegt die Stelle am Bildrand, zeigt der Rahmen auf den Wimpel dazu.
-	if r.size.y < 24 and now["id"] == "mow":
+	elif r.size.y < 24 and now["id"] == "mow":
 		r = yard.zones.get("pennant:grass", r)
+	marked = r if yard.mode == "yard" else Rect2()
 	if r.has_area() and yard.mode == "yard":
 		pen.patch("ui_wahl", r.position.x - 3, r.position.y - 3, r.size.x + 6, r.size.y + 6)
+		if off != 0:
+			yard.draw_texture_rect(Art.frame("ui_pfeil"), Rect2(r.get_center().floor() - Vector2(3, 4), Vector2(6 * off, 9)), false)

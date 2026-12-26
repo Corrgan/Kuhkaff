@@ -291,8 +291,7 @@ func test_helper_sows_by_plan() -> void:
 	end_turns(game, 1)
 	same([farm["fields"][0]["crop"], farm["fields"][1]["crop"]], ["oats", ""], "nach Plan")
 	var sown: Array = range(farm["fields"].size()).filter(func(i: int) -> bool: return farm["fields"][i]["crop"] == "oats")
-	var due: Array = range(farm["fields"].size()).filter(func(i: int) -> bool: return i == 0 or (i % 3 == 1 and i != 1))
-	same(sown, due, "im ersten Jahr von selbst jedes dritte Feld Hafer, dazu das geplante")
+	same(sown, [0, 2, 3], "im ersten Jahr von selbst Feld 3 und 4 Hafer, dazu das geplante Feld 1")
 
 
 func test_illness_comes_before_death() -> void:

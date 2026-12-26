@@ -69,6 +69,10 @@ var pad: bool = false
 var plain: bool = false
 ## Was gerade wo zu klicken ist, in Punkten: {Kennung: Rect2}
 var zones: Dictionary = {}
+## Kennungen, die je zwei verschiedene Flächen bekamen, die erste war dann nicht mehr zu treffen. Für den Test.
+var clashes: Dictionary = {}
+## Die gesperrt gezeichneten Knöpfe.
+var off_zones: Dictionary = {}
 ## Was beim Überfahren mit der Maus erklärt wird: [[Rect2, Text]], in Punkten.
 var tips: Array = []
 var _hover_at := Vector2.INF
@@ -98,6 +102,8 @@ var _answer: String = ""
 var _flash: Array = [[], 0]
 var _bubble: Array = ["", "", 0]
 var _mouse_hold: bool = false
+## „Info“ wird mit der Maus gehalten wie mit der Taste: Loslassen schließt.
+var _mouse_info: bool = false
 ## Gedrückt gehaltener Zählknopf: [Befehl, nächste Wiederholung]
 var _repeat: Array = []
 var _warned: bool = false
@@ -728,6 +734,13 @@ func _note_device(event: InputEvent) -> void:
 		touch()
 
 
+## Jede Fläche hat ihre eigene Kennung. „btn:b:close“ löst wie „btn:b“ den Befehl b aus.
+func zone(id: String, r: Rect2) -> void:
+	if zones.has(id) and zones[id] != r:
+		clashes[id] = true
+	zones[id] = r
+
+
 func _zone(point: Vector2) -> String:
 	# Was zuletzt gezeichnet wurde, liegt oben.
 	var ids: Array = zones.keys()
@@ -770,7 +783,10 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
 			_repeat = []
-		if event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and _mouse_hold:
+		if event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and _mouse_info:
+			_mouse_info = false
+			command("info_off")
+		elif event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and _mouse_hold:
 			command("hold_off")
 		elif event.pressed:
 			_press(event.button_index, _zone(event.position / unit()), (event.position / unit()).round())
@@ -805,14 +821,26 @@ func _press(button: int, id: String, at: Vector2) -> void:
 				choice = int(id.get_slice(":", 1))
 				command("a")
 			elif id.begins_with("tile:"):
+				var hit: int = int(id.get_slice(":", 1))
+				if mode == "count":
+					_count_at(hit)
+					return
 				if mode == "pick":
 					mode = "tiles"
-				var hit: int = int(id.get_slice(":", 1))
 				if hit == tile or _tiles.whole(hit):
 					tile = hit
 					command("a")
 				tile = hit if mode == "tiles" else tile
 				touch()
+			elif id.begins_with("edge:"):
+				var next: int = _tiles.beyond(int(id.get_slice(":", 1)))
+				if next >= 0 and mode == "count":
+					_count_at(next)
+				elif next >= 0:
+					tile = next
+					touch()
+			elif id == "mudder":
+				_go_to(_mudder.now["place"])
 			elif id == "btn:news":
 				game.wants.emit("news")
 			elif id == "btn:talents":
@@ -825,7 +853,24 @@ func _press(button: int, id: String, at: Vector2) -> void:
 				var c: String = id.get_slice(":", 1)
 				if mode == "count" and c in ["left", "right", "prev", "next"]:
 					_repeat = [c, Time.get_ticks_msec() + REPEAT_FIRST]
+				_mouse_info = c == "info"
 				command(c)
+
+
+## Klick auf eine andere Kachel, während gezählt wird: dort weiterzählen, neue Menge, die Reserve wieder zu. Gibt es
+## dort nichts zu zählen, bleibt das Fenster mit ihr gewählt stehen.
+func _count_at(i: int) -> void:
+	if i == tile:
+		return
+	hush()
+	tile = i
+	_direct = false
+	var act: Dictionary = tile_now().get("second" if bidding else "act", {})
+	if tile_now()["reason"] == "" and act.get("reason", "") == "" and act.has("count"):
+		_start_count(bidding)
+	else:
+		mode = "tiles"
+	touch()
 
 
 ## Kurz getippt statt gehalten: was noch offen ist, jede Zeile führt hin.
@@ -876,8 +921,13 @@ func _to_work(i: int) -> void:
 	var work: Array = list_rows()
 	if i >= work.size():
 		return
+	_go_to(work[i]["place"])
+
+
+## Hin, auch auf eine andere Karte, und die Auswahl öffnen.
+func _go_to(id: String) -> void:
 	mode = "yard"
-	choose(work[i]["place"])
+	choose(id)
 	command("a")
 
 
@@ -1051,6 +1101,7 @@ func _brush(on: CanvasItem) -> Pen:
 
 func _draw() -> void:
 	zones.clear()
+	off_zones.clear()
 	tips.clear()
 	_solid.clear()
 	if _view.is_empty():
@@ -1065,8 +1116,6 @@ func _draw() -> void:
 		return
 	if info and mode in ["yard", "menu"]:
 		_house.draw_wares()
-	if mode in ["yard", "menu"] and not _mudder.now.is_empty():
-		_mudder.mark(_pen)
 	# Bei offenem Fenster reicht der Umriss, das Schild läge nur im Weg.
 	if mode in ["yard", "menu"]:
 		_house.draw_sign()
@@ -1087,6 +1136,8 @@ func _draw() -> void:
 	elif mode == "deal":
 		deal.draw()
 	_rim.draw_note(_rim.draw_hints())
+	if mode == "yard" and not _mudder.now.is_empty():
+		_mudder.mark(_pen)
 
 
 ## Höchstens vier Tasten, und nur solche, die gerade etwas tun: [[Tasten], Wort, Tage]
@@ -1161,7 +1212,8 @@ func _draw_over() -> void:
 		_tiles.draw_ask(pen)
 	elif mode == "pick":
 		_house.draw_pick(pen)
-	if info and mode != "yard":
+	# Talente und „Das steht an“ haben keine Kachel, zu der es etwas zu sagen gäbe.
+	if info and (mode == "menu" or not tile_now().is_empty()):
 		_tiles.draw_details(pen)
 	if Time.get_ticks_msec() < int(_bubble[2]):
 		_house.draw_bubble(pen)

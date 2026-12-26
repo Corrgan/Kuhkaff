@@ -144,7 +144,7 @@ func _row(pen: Pen, i: int, row: Dictionary, box: Rect2, warning: Array) -> void
 		pen.centered("ui_haken", box.end.x - 10, y + 19)
 	if row["reason"] != "":
 		pen.fill(x + 1, y + 1, box.size.x - 2, box.size.y - 2, Color(Pen.INK, 0.4))
-	yard.zones["row:%d" % i] = box
+	yard.zone("row:%d" % i, box)
 	yard.tip(box, row["sub"] + ("\n" + row["reason"] if row["reason"] != "" else ""))
 
 
@@ -162,4 +162,4 @@ func _extra(pen: Pen, box: Rect2, extra: Dictionary) -> void:
 	pen.art("ui_warnung", x + 2, y + 18)
 	for i: int in extra["warning"].size():
 		pen.text(x + 17, y + 17 + 8 * i, extra["warning"][i], Pen.SAND)
-	yard.zones["btn:x"] = box
+	yard.zone("btn:x", box)
