@@ -53,15 +53,6 @@ static func seller(v: Dictionary, offer: Dictionary) -> String:
 	return v["traders"][offer["trader"]]["name"] if int(offer["owner"]) < 0 else v["farms"][offer["owner"]]["name"]
 
 
-## Was das Tier wert wäre, wenn die Angaben stimmen: Mitte jeder Spanne.
-static func guess(data: Dictionary, v: Dictionary, offer: Dictionary) -> int:
-	var temper: Array = data["breeds"][offer["breed"]]["temper"]
-	var model: Dictionary = {"weight": offer["weight"], "temper": (int(temper[0]) + int(temper[1])) / 2, "quirks": both(offer["told"], offer["found"])}
-	for aspect: String in offer["spans"]:
-		model[aspect] = (int(offer["spans"][aspect]["from"]) + int(offer["spans"][aspect]["to"])) / 2
-	return Cows.value(data, model, v["market"]["cattle"]["level"])
-
-
 ## Genaue Vorschau auf Kauf oder Verkauf. Der Kern rechnet mit derselben Formel.
 static func quote(data: Dictionary, v: Dictionary, id: String, qty: int, buying: bool) -> Dictionary:
 	return Market.quote(data, {"market": v["market"], "farms": v["farms"]}, id, qty, buying, v["market"][id]["buy_percent" if buying else "sell_percent"])
