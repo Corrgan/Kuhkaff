@@ -17,6 +17,10 @@
 
 ### Befunde zu den Orten
 - Gebote, Preis und Mindestpreis gibt es nur in ganzen Groschen.
+- Startbild: Der Startwert steht hinter „Mehr“.
+- Abschluss: erst die Änderungen als Zeichenreihe, höchstens sechs Meldungen, der Rest auf Seite 2.
+- Das frühere Handelsfenster dient nur noch zum Verkaufen und Anbieten (auch mehrere Kühe); gekauft wird in den Kacheln.
+- Der Endstand zeigt Land, Kühe und Ansehen als Zeichen; acht Höfe passen ohne Rollen.
 - Heile Häuser beim Flicken zeigen Dachrand und Giebel.
 - Das Flickfenster ist 12 Punkte breiter als im Entwurf, damit das fünfte Gebäude hervorguckt.
 - Zu Fron, Land und Gesinde sagt der Regelkern nichts; die Antwortsätze stehen in der Oberfläche.

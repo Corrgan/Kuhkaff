@@ -3,6 +3,8 @@ extends ScrollContainer
 ## Jeder Knopf trägt eine Kennung (id). Nach dem Neuaufbau bleibt die Auswahl beim Knopf mit derselben Kennung.
 
 const Look := preload("res://ui/look.gd")
+const Pixel := preload("res://ui/pixel.gd")
+const Pen := preload("res://ui/pen.gd")
 const Texts := preload("res://io/texts.gd")
 
 const MONEY_STEPS: Array[int] = [-1200, -120, -12, -1, 1, 12, 120, 1200]
@@ -15,10 +17,13 @@ var amounts: Dictionary = {}
 var limits: Dictionary = {}
 var _list: VBoxContainer
 var _refresh: Callable
+## Im Pixelstil der Blätter. Das Handelsfenster und der Vogt haben noch die alte Schrift.
+var pixel: bool = false
 
 
-func _init(refresh: Callable = Callable()) -> void:
+func _init(refresh: Callable = Callable(), pixel_style: bool = false) -> void:
 	_refresh = refresh
+	pixel = pixel_style
 	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	follow_focus = true
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -41,11 +46,15 @@ func clear() -> void:
 
 
 func head(text: String) -> void:
-	_list.add_child(Look.label(text, Look.HEAD, Look.INK, "title"))
+	_list.add_child(Pixel.label(text, Pen.STRAW) if pixel else Look.label(text, Look.HEAD, Look.INK, "title"))
 
 
 func text(line: String, color: Color = Look.SOFT, size: int = Look.SMALL) -> void:
-	_list.add_child(Look.label(line, size, color))
+	if not pixel:
+		_list.add_child(Look.label(line, size, color))
+		return
+	# Die Blätter liegen auf dunklem Holz: die dunklen Töne der alten Seiten werden hell.
+	_list.add_child(Pixel.label(line, Pen.WARN if color == Look.RED else Pen.GOOD if color == Look.GREEN else Pen.LINEN))
 
 
 func add(part: Control) -> void:
@@ -62,7 +71,10 @@ func flow() -> HFlowContainer:
 ## Karte mit Bild, Titel und Zeilen. Zeilen mit Farbe als [Text, Farbe]. Liefert den Platz für die Knöpfe.
 func card(icon: Texture2D, title: String, lines: Array = []) -> HFlowContainer:
 	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", Look.box(Color("#eccf9b"), Look.SOFT, 1, 7))
+	if pixel:
+		frame.theme_type_variation = "Card"
+	else:
+		frame.add_theme_stylebox_override("panel", Look.box(Color("#eccf9b"), Look.SOFT, 1, 7))
 	_list.add_child(frame)
 	var row := HBoxContainer.new()
 	frame.add_child(row)
@@ -70,14 +82,14 @@ func card(icon: Texture2D, title: String, lines: Array = []) -> HFlowContainer:
 		row.add_child(Look.picture(icon))
 	var box := VBoxContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_constant_override("separation", 3)
+	box.add_theme_constant_override("separation", 1 if pixel else 3)
 	row.add_child(box)
-	box.add_child(Look.label(title, Look.TEXT, Look.INK, "bold"))
+	box.add_child(Pixel.label(title, Pen.INK) if pixel else Look.label(title, Look.TEXT, Look.INK, "bold"))
 	for line: Variant in lines:
 		if typeof(line) == TYPE_ARRAY:
-			box.add_child(Look.label(line[0], Look.SMALL, line[1]))
+			box.add_child(Pixel.label(line[0], line[1]) if pixel else Look.label(line[0], Look.SMALL, line[1]))
 		elif line != "":
-			box.add_child(Look.label(line, Look.SMALL, Look.SOFT))
+			box.add_child(Pixel.label(line, Pen.BROWN) if pixel else Look.label(line, Look.SMALL, Look.SOFT))
 	var f := HFlowContainer.new()
 	box.add_child(f)
 	return f
@@ -110,7 +122,7 @@ func stepper(key: String, lo: int, hi: int, start: int) -> int:
 	var value: int = clampi(int(amounts.get(key, start)) / 12 * 12, lo, hi)
 	amounts[key] = value
 	limits[key] = [lo, maxi(lo, hi)]
-	var number: Label = Look.label(Texts.money(value), Look.HEAD, Look.INK, "bold")
+	var number: Label = Pixel.label(Texts.money(value), Pen.LINEN, true) if pixel else Look.label(Texts.money(value), Look.HEAD, Look.INK, "bold")
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_list.add_child(number)
 	var row := HFlowContainer.new()

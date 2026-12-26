@@ -111,19 +111,19 @@ static func cow(animal: Dictionary, pose: String = "steht-rechtsunten") -> Strin
 
 
 ## Stoffprobe für Listen: Farbe und Karogröße auf einen Blick. level 1 = riesige Karos, 8 = winzige.
-static func swatch(shirt: int, level: int) -> Texture2D:
-	var key: String = "stoff/%d/%d" % [shirt, level]
+static func swatch(shirt: int, level: int, side: int = 30) -> Texture2D:
+	var key: String = "stoff/%d/%d/%d" % [shirt, level, side]
 	if not _textures.has(key):
 		var color := Color(entry(farmer(shirt, level))["shirt"])
 		var light := Color("#fff7de")
-		var size: int = [13, 10, 8, 6, 5, 4, 3, 2, 1][clampi(level, 0, 8)]
-		var img := Image.create(30, 30, false, Image.FORMAT_RGBA8)
-		for y: int in 30:
-			for x: int in 30:
+		var size: int = maxi(1, int([13, 10, 8, 6, 5, 4, 3, 2, 1][clampi(level, 0, 8)]) * side / 30)
+		var img := Image.create(side, side, false, Image.FORMAT_RGBA8)
+		for y: int in side:
+			for x: int in side:
 				var a: bool = (x / size) % 2 == 0
 				var b: bool = (y / size) % 2 == 0
 				var woven: Color = color if a and b else light if not a and not b else color.lerp(light, 0.45)
-				img.set_pixel(x, y, Color("#2b1c30") if x == 0 or y == 0 or x == 29 or y == 29 else woven)
+				img.set_pixel(x, y, Color("#2b1c30") if x == 0 or y == 0 or x == side - 1 or y == side - 1 else woven)
 		_textures[key] = ImageTexture.create_from_image(img)
 	return _textures[key]
 

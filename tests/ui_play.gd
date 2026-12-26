@@ -53,6 +53,7 @@ func _go() -> void:
 	main._dirty = true
 	await hand.frames(3)
 	await hand.press("count:%d" % args["farms"])
+	await hand.press("more")
 	await hand.press("seed:-10")
 	await hand.press("seed:-1")
 	await hand.press("name:0")

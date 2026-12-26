@@ -19,13 +19,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(SIZE) * _unit()
-
-
-## Gerade Zahl Bildschirmpixel je Punkt, wie auf dem Hof.
-func _unit() -> float:
-	var factor: float = get_window().content_scale_factor
-	return maxf(2, floorf(factor * 1.5 + 0.01) * 2) / factor
+	custom_minimum_size = Vector2(SIZE)
 
 
 static func _inside(x: int, y: int) -> bool:
@@ -45,7 +39,6 @@ static func _picture() -> ImageTexture:
 
 
 func _draw() -> void:
-	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * _unit())
 	var pen := Pen.new(self)
 	draw_texture(_picture(), Vector2.ZERO)
 	for s: Array in STICKS:

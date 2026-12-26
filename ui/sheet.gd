@@ -3,6 +3,8 @@ extends Control
 
 const Page := preload("res://ui/page.gd")
 const Look := preload("res://ui/look.gd")
+const Pixel := preload("res://ui/pixel.gd")
+const Pen := preload("res://ui/pen.gd")
 
 signal cancelled
 
@@ -11,8 +13,15 @@ var side: Page
 var _hint: Label
 
 
+## Bildpunkte je Punkt: wie auf dem Hof die größte Vergrößerung, bei der 480 x 270 Punkte ins Fenster passen.
+const SCALES: Array[int] = [8, 4, 2]
+const NATIVE := Vector2i(480, 270)
+
+
+## wide ist die Größe in Punkten.
 func _init(title: String, wide: Vector2, two_columns: bool, refresh: Callable, dim: float = 0.45) -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	theme = Pixel.theme()
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var shade := ColorRect.new()
 	shade.color = Color(Look.INK, dim)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -25,23 +34,50 @@ func _init(title: String, wide: Vector2, two_columns: bool, refresh: Callable, d
 	center.add_child(frame)
 	var box := VBoxContainer.new()
 	frame.add_child(box)
-	var head: Label = Look.label(title, 28, Look.INK, "title")
-	box.add_child(head)
+	var plank := PanelContainer.new()
+	plank.theme_type_variation = "Head"
+	plank.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var head: Label = Pixel.label(title, Pen.LINEN, true)
+	head.autowrap_mode = TextServer.AUTOWRAP_OFF
+	plank.add_child(head)
+	box.add_child(plank)
 	var columns := HBoxContainer.new()
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columns.add_theme_constant_override("separation", 14)
+	columns.add_theme_constant_override("separation", 6)
 	box.add_child(columns)
-	page = Page.new(refresh)
+	page = Page.new(refresh, true)
 	page.hinted.connect(_show_hint)
 	columns.add_child(page)
 	if two_columns:
-		side = Page.new(refresh)
+		side = Page.new(refresh, true)
 		side.focus_mode = Control.FOCUS_NONE
 		side.size_flags_stretch_ratio = 1.4
 		columns.add_child(side)
-	_hint = Look.label("", Look.SMALL, Look.SOFT)
-	_hint.custom_minimum_size.y = 40
+	_hint = Pixel.label("", Pen.SAND)
+	_hint.custom_minimum_size.y = 18
 	box.add_child(_hint)
+
+
+func _ready() -> void:
+	get_window().size_changed.connect(_fit)
+	_fit()
+
+
+func _exit_tree() -> void:
+	get_window().size_changed.disconnect(_fit)
+
+
+func _fit() -> void:
+	var window: Window = get_window()
+	var zoom: int = SCALES[-1]
+	for s: int in SCALES:
+		if NATIVE.x * s <= window.size.x and NATIVE.y * s <= window.size.y:
+			zoom = s
+			break
+	var unit: float = zoom / window.content_scale_factor
+	scale = Vector2(unit, unit)
+	position = Vector2.ZERO
+	size = Vector2(window.size) / zoom
 
 
 func _show_hint(b: Button) -> void:

@@ -124,5 +124,5 @@ static func _sell_tile(cow: Dictionary, ui: Object) -> Dictionary:
 	out["act"] = Places.option("sell", "", Texts.say("UI_SELL"), {"moves": [move]})
 	if cow["revealed"]:
 		out["act"]["ask"] = {"top": Texts.say("UI_ASK_SELL", {"cow": cow["name"]}), "big": Texts.money(cow["day_price"], "SHORT"), "bottom": Texts.say("UI_ASK_SELL_END")}
-		out["second"] = Places.option("offer", "", Texts.say("UI_OFFER"), {"trade": 1, "cow": cow["id"]})
+		out["second"] = Places.option("offer", "", Texts.say("UI_OFFER"), {"trade": true, "cow": cow["id"]})
 	return out

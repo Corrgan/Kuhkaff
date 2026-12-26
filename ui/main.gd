@@ -11,6 +11,8 @@ const Play := preload("res://ui/game.gd")
 const Map := preload("res://ui/map.gd")
 const Sheet := preload("res://ui/sheet.gd")
 const Look := preload("res://ui/look.gd")
+const Pixel := preload("res://ui/pixel.gd")
+const Pen := preload("res://ui/pen.gd")
 const Art := preload("res://ui/art.gd")
 const Words := preload("res://ui/words.gd")
 const Journal := preload("res://io/journal.gd")
@@ -74,7 +76,7 @@ func _ready() -> void:
 	add_child(overlay)
 	show_start()
 	if Journal.crashed != "":
-		_open("crash", Texts.say("UI_CRASH_HEAD"), Vector2(560, 260))
+		_open("crash", Texts.say("UI_CRASH_HEAD"), Vector2(300, 130))
 
 
 func _exit_tree() -> void:
@@ -221,7 +223,7 @@ func _on_wants(what: String) -> void:
 		"report":
 			show_report()
 		"handover":
-			_open("handover", Texts.say("UI_HANDOVER_HEAD"), Vector2(560, 260), false, 1.0)
+			_open("handover", Texts.say("UI_HANDOVER_HEAD"), Vector2(300, 110), false, 1.0)
 
 
 func _input(event: InputEvent) -> void:
@@ -250,6 +252,16 @@ func _input(event: InputEvent) -> void:
 
 # --- Startbild --------------------------------------------------------------------------------------
 
+## Startwert und Ähnliches steht erst unter „Mehr“.
+var _more: bool = false
+var _report_more: bool = false
+
+## So viele Meldungen stehen auf der ersten Seite des Abschlusses.
+const REPORT_LINES: int = 6
+const GOOD_ICONS: Dictionary = {"rye": "ui_roggen", "oats": "ui_hafer", "hay": "ui_heu", "milk": "ui_milch"}
+const CHANGE_ICONS: Dictionary = {"cows": "ui_stall", "plots": "ui_acker", "manure": "ui_mist", "reputation": "ui_ansehen", "favor": "ui_gunst"}
+
+
 func _new_setup() -> void:
 	setup = {"count": 4, "seed": randi_range(1, SEED_MAX), "seats": []}
 	var names: Array = data["names"]["farms"]
@@ -268,41 +280,70 @@ func show_start() -> void:
 		add_child(_backdrop)
 		move_child(_backdrop, 0)
 	_from = ""
-	_open("start", Texts.say("GAME_NAME"), Vector2(860, 660), false, 0.25)
+	_open("start", Texts.say("GAME_NAME"), Vector2(440, 230), false, 0.25)
 
 
 func _fill_start() -> void:
 	var page: Sheet.Page = sheet.page
-	page.text(Texts.say("UI_START_TEXT"))
 	var top: Container = page.flow()
-	_button("go", Texts.say("UI_START_GO"), start_new, Texts.say("UI_START_GO_HINT"), _setup_reason(), "Main", top)
-	_button("load", Texts.say("UI_LOAD"), show_slots.bind(false, "start"), "", "", "Button", top)
+	_icon("go", "ui_glocke", Texts.say("UI_START_GO"), start_new, Texts.say("UI_START_GO_HINT"), _setup_reason(), "Main", top)
+	_icon("load", "ui_speicher", Texts.say("UI_LOAD"), show_slots.bind(false, "start"), "", "", "Button", top)
 	_button("help", Texts.say("UI_HELP"), show_help.bind("start"), "", "", "Button", top)
 	_button("settings", Texts.say("UI_SETTINGS"), show_settings.bind("start"), "", "", "Button", top)
 	_button("quit", Texts.say("UI_QUIT"), get_tree().quit, "", "", "Button", top)
 	if _message != "":
-		page.text(_message, Look.RED, Look.TEXT)
+		page.text(_message, Look.RED)
 	var limits: Dictionary = data["rules"]["game"]
-	var f: Container = page.card(null, Texts.say("UI_START_COUNT", {"n": setup["count"]}))
+	var f: Container = page.flow()
+	f.add_child(Pixel.picture("ui_nachbarn"))
 	for n: int in range(int(limits["farms_min"]), int(limits["farms_max"]) + 1):
 		_button("count:%d" % n, str(n), _set_setup.bind("count", n), Texts.say("UI_START_COUNT_HINT"), "", "Chosen" if n == int(setup["count"]) else "Button", f)
-	f = page.card(null, Texts.say("UI_START_SEED", {"n": setup["seed"]}))
-	_button("seed:new", Texts.say("UI_START_ROLL"), func() -> void: _set_setup("seed", randi_range(1, SEED_MAX)), Texts.say("UI_START_SEED_HINT"), "", "Button", f)
-	for by: int in [-1000, -100, -10, -1, 1, 10, 100, 1000]:
-		_button("seed:%+d" % by, "%+d" % by, func() -> void: _set_setup("seed", clampi(int(setup["seed"]) + by, 1, SEED_MAX)), Texts.say("UI_START_SEED_HINT"), "", "Button", f)
+	_button("more", Texts.say("UI_LESS" if _more else "UI_MORE"), func() -> void:
+		_more = not _more
+		_dirty = true, Texts.say("UI_MORE_HINT"), "", "Button", f)
+	if _more:
+		f = page.flow()
+		f.add_child(Pixel.label(Texts.say("UI_START_SEED", {"n": setup["seed"]})))
+		f.get_child(0).autowrap_mode = TextServer.AUTOWRAP_OFF
+		f.get_child(0).size_flags_horizontal = Control.SIZE_FILL
+		_button("seed:new", Texts.say("UI_START_ROLL"), func() -> void: _set_setup("seed", randi_range(1, SEED_MAX)), Texts.say("UI_START_SEED_HINT"), "", "Button", f)
+		for by: int in [-1000, -100, -10, -1, 1, 10, 100, 1000]:
+			_button("seed:%+d" % by, "%+d" % by, func() -> void: _set_setup("seed", clampi(int(setup["seed"]) + by, 1, SEED_MAX)), Texts.say("UI_START_SEED_HINT"), "", "Button", f)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	page.add(grid)
 	for i: int in int(setup["count"]):
 		var seat: Dictionary = setup["seats"][i]
-		f = page.card(Art.swatch(i, 4), Texts.say("UI_START_SEAT", {"n": i + 1}))
+		var frame := PanelContainer.new()
+		frame.theme_type_variation = "Card"
+		frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(frame)
+		f = HBoxContainer.new()
+		frame.add_child(f)
+		var cloth := TextureRect.new()
+		cloth.texture = Art.swatch(i, 4, 14)
+		cloth.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		f.add_child(cloth)
 		var edit := LineEdit.new()
 		edit.text = seat["name"]
 		edit.max_length = NAME_MAX
-		edit.custom_minimum_size.x = 230
+		edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		edit.custom_minimum_size.x = 96
 		edit.set_meta("id", "edit:%d" % i)
 		edit.text_changed.connect(func(text: String) -> void: seat["name"] = text)
 		f.add_child(edit)
 		_button("name:%d" % i, Texts.say("UI_START_NAME"), _next_name.bind(i), Texts.say("UI_START_NAME_HINT"), "", "Button", f)
-		_button("who:%d" % i, Texts.say("UI_START_HUMAN") if seat["who"] == "human" else Texts.say("CHARACTER_" + str(seat["who"]).to_upper()), _next_who.bind(i),
+		var who: Button = _button("who:%d" % i, Texts.say("UI_START_HUMAN") if seat["who"] == "human" else Texts.say("CHARACTER_" + str(seat["who"]).to_upper()), _next_who.bind(i),
 			Texts.say("UI_START_WHO_HINT") + "\n" + Texts.say("UI_WHO_" + str(seat["who"]).to_upper()), "", "Main" if seat["who"] == "human" else "Button", f)
+		who.custom_minimum_size.x = 62
+		who.clip_text = true
+
+
+## Knopf mit Symbol davor.
+func _icon(id: String, icon: String, label: String, action: Callable, hint: String = "", reason: String = "", kind: String = "Button", into: Container = null) -> Button:
+	var out: Button = _button(id, label, action, hint, reason, kind, into)
+	out.icon = Art.frame(icon)
+	return out
 
 
 func _set_setup(key: String, value: int) -> void:
@@ -374,31 +415,32 @@ func _begin(play: Match) -> void:
 func show_menu() -> void:
 	Rumble.stop()
 	_from = ""
-	_open("menu", Texts.say("UI_MENU"), Vector2(480, 560))
+	_open("menu", Texts.say("UI_MENU"), Vector2(240, 226))
 
 
 func _fill_menu() -> void:
-	_button("continue", Texts.say("UI_CONTINUE"), close, "", "", "Main")
-	_button("news", Texts.say("UI_NEWS"), _show_news)
-	_button("save", Texts.say("UI_SAVE"), show_slots.bind(true, "menu"))
-	_button("load", Texts.say("UI_LOAD"), show_slots.bind(false, "menu"))
-	_button("help", Texts.say("UI_HELP"), show_help.bind("menu"))
-	_button("vibration", Texts.say("UI_VIBRATION_ON" if Settings.vibration else "UI_VIBRATION_OFF"), _switch_vibration, Texts.say("UI_VIBRATION_HINT"))
-	_button("settings", Texts.say("UI_SETTINGS"), show_settings.bind("menu"))
-	_button("bug", Texts.say("UI_BUG"), report_bug, Texts.say("UI_BUG_HINT"))
-	_button("to_start", Texts.say("UI_TO_START"), show_start, Texts.say("UI_TO_START_HINT"))
-	_button("quit", Texts.say("UI_QUIT"), get_tree().quit, Texts.say("UI_TO_START_HINT"))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	sheet.page.add(grid)
+	for row: Array in [["continue", "ui_haken", "UI_CONTINUE", close, "", "Main"], ["news", "ui_glocke", "UI_NEWS", _show_news, "", "Button"], ["save", "ui_sack", "UI_SAVE", show_slots.bind(true, "menu"), "", "Button"],
+			["load", "ui_speicher", "UI_LOAD", show_slots.bind(false, "menu"), "", "Button"], ["help", "ui_leute", "UI_HELP", show_help.bind("menu"), "", "Button"],
+			["vibration", "ui_tage", "UI_VIBRATION_ON" if Settings.vibration else "UI_VIBRATION_OFF", _switch_vibration, "UI_VIBRATION_HINT", "Button"], ["settings", "ui_sichel", "UI_SETTINGS", show_settings.bind("menu"), "", "Button"],
+			["bug", "ui_warnung", "UI_BUG", report_bug, "UI_BUG_HINT", "Button"], ["to_start", "ui_hof", "UI_TO_START", show_start, "UI_TO_START_HINT", "Button"], ["quit", "ui_minus", "UI_QUIT", get_tree().quit, "UI_TO_START_HINT", "Button"]]:
+		var b: Button = _icon(row[0], row[1], Texts.say(row[2]), row[3], Texts.say(row[4]) if row[4] != "" else "", "", row[5], grid)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size.y = 20
 
 
 func _show_news() -> void:
 	_from = "menu"
-	_open("news", Texts.say("UI_NEWS"), Vector2(660, 520))
+	_open("news", Texts.say("UI_NEWS"), Vector2(360, 230))
 
 
 func _fill_news() -> void:
 	_button("back", Texts.say("UI_BACK"), _step_back, "", "", "Main")
 	for line: String in game.news():
-		sheet.page.text("· " + line, Look.INK, Look.TEXT)
+		sheet.page.text(line)
 
 
 func _switch_vibration() -> void:
@@ -413,7 +455,7 @@ func _switch_vibration() -> void:
 func show_slots(saving: bool, from: String) -> void:
 	_from = from
 	_message = ""
-	_open("save" if saving else "load", Texts.say("UI_SAVE" if saving else "UI_LOAD"), Vector2(660, 520))
+	_open("save" if saving else "load", Texts.say("UI_SAVE" if saving else "UI_LOAD"), Vector2(320, 230))
 
 
 func _fill_slots(saving: bool) -> void:
@@ -458,7 +500,7 @@ func load_from(slot: String) -> void:
 func show_help(from: String) -> void:
 	_from = from
 	_term = "START" if game == null else PLACE_TERM.get(game.where(), "SHIRT")
-	_open("help", Texts.say("UI_HELP"), Vector2(940, 600), true)
+	_open("help", Texts.say("UI_HELP"), Vector2(450, 262), true)
 	sheet.page.find("term:" + _term).grab_focus()
 
 
@@ -483,54 +525,64 @@ func _show_term(term: String) -> void:
 # --- Abschluss und Ende -----------------------------------------------------------------------------
 
 func show_report() -> void:
+	_report_more = false
 	var report: Dictionary = game.play.reports[game.viewer]
 	if report.is_empty():
 		_after_report()
 		return
-	_open("report", Texts.say("UI_REPORT_HEAD", {"season": "SEASON_%d" % (int(report["round"]) % 4), "year": int(report["round"]) / 4 + 1}), Vector2(1160, 620), true)
+	_open("report", Texts.say("UI_REPORT_HEAD", {"season": "SEASON_%d" % (int(report["round"]) % 4), "year": int(report["round"]) / 4 + 1}), Vector2(400, 250))
 
 
 func _fill_report() -> void:
 	var report: Dictionary = game.play.reports[game.viewer]
 	var page: Sheet.Page = sheet.page
-	_button("next", Texts.say("UI_NEXT"), _report_read, "", "", "Main")
-	page.head(Texts.say("UI_REPORT_WHAT"))
-	var before: Dictionary = report["before"]
-	var after: Dictionary = report["after"]
-	_change(Texts.say("UI_MONEY"), before["money"], after["money"], true)
-	for good: String in data["goods_list"]:
-		if (before["stock"] as Dictionary).has(good):
-			_change(Words.good(good), before["stock"][good], after["stock"][good])
-	for key: String in ["cows", "plots", "manure", "reputation", "favor"]:
-		_change(Texts.say("UI_CHANGE_" + key.to_upper()), before[key], after[key])
-	sheet.side.head(Texts.say("UI_REPORT_WHY"))
+	var top: Container = page.flow()
+	_button("next", Texts.say("UI_NEXT"), _report_read, "", "", "Main", top)
+	var lines: Array = []
 	var news: Array = []
 	for e: Dictionary in report["lines"]:
 		if str(e["key"]).begins_with("NEWS_"):
-			news.append(e)
+			news.append(Words.event(e))
 			continue
-		sheet.side.text("· " + Words.event(e), Look.INK)
+		lines.append(Words.event(e))
 	var v: Dictionary = game.play.view(game.viewer)
 	if v["phase"] == "play":
-		sheet.side.head(Texts.say("UI_REPORT_NEWS"))
-		for e: Dictionary in news:
-			sheet.side.text("· " + Words.event(e), Look.INK)
-		sheet.side.text("· " + Texts.say("WEATHER_" + str(v["weather"]).to_upper()), Look.INK)
+		lines.append_array(news)
+		lines.append(Texts.say("WEATHER_" + str(v["weather"]).to_upper()))
 		if not (v["rumour"] as Dictionary).is_empty():
-			sheet.side.text("· " + Words.rumour(v["rumour"]), Look.INK)
+			lines.append(Words.rumour(v["rumour"]))
+	if lines.size() > REPORT_LINES:
+		_button("more", Texts.say("UI_REPORT_BACK" if _report_more else "UI_REPORT_MORE"), func() -> void:
+			_report_more = not _report_more
+			_dirty = true, "", "", "Button", top)
+	_changes(page, report["before"], report["after"])
+	for line: String in lines.slice(REPORT_LINES) if _report_more else lines.slice(0, REPORT_LINES):
+		page.text(line)
 
 
-func _change(name: String, before: int, after: int, money: bool = false) -> void:
-	var line := HBoxContainer.new()
-	var by: int = after - before
-	line.add_child(Look.label(name, Look.SMALL, Look.INK, "bold"))
-	var values: Label = Look.label("%s → %s" % [Texts.money(before) if money else str(before), Texts.money(after) if money else str(after)] if by != 0 else (Texts.money(after) if money else str(after)), Look.SMALL)
-	values.size_flags_stretch_ratio = 3.2
-	line.add_child(values)
-	var delta: Label = Look.label("" if by == 0 else Words.signed_money(by) if money else "%+d" % by, Look.SMALL, Look.GREEN if by > 0 else Look.RED, "bold")
-	delta.size_flags_stretch_ratio = 1.8
-	line.add_child(delta)
-	sheet.page._list.add_child(line)
+## Was sich geändert hat, als Reihe aus Symbol und Zahl.
+func _changes(page: Sheet.Page, before: Dictionary, after: Dictionary) -> void:
+	var row := HFlowContainer.new()
+	page.add(row)
+	var chips: Array = [["ui_k_muenze", before["money"], after["money"], true]]
+	for good: String in data["goods_list"]:
+		if (before["stock"] as Dictionary).has(good):
+			chips.append([GOOD_ICONS[good], before["stock"][good], after["stock"][good], false])
+	for key: String in CHANGE_ICONS:
+		chips.append([CHANGE_ICONS[key], before[key], after[key], false])
+	for chip: Array in chips:
+		var by: int = int(chip[2]) - int(chip[1])
+		if by == 0:
+			continue
+		var frame := PanelContainer.new()
+		frame.theme_type_variation = "Card"
+		row.add_child(frame)
+		var box := HBoxContainer.new()
+		frame.add_child(box)
+		box.add_child(Pixel.picture(chip[0]))
+		var delta: Label = Pixel.label(Words.signed_money(by) if chip[3] else "%+d" % by, Color("#1f5646") if by > 0 else Pen.DEEP_RED)
+		delta.autowrap_mode = TextServer.AUTOWRAP_OFF
+		box.add_child(delta)
 
 
 func _report_read() -> void:
@@ -540,7 +592,7 @@ func _report_read() -> void:
 
 func _after_report() -> void:
 	if game.play.is_over():
-		_open("over", Texts.say("UI_OVER_HEAD"), Vector2(980, 620))
+		_open("over", Texts.say("UI_OVER_HEAD"), Vector2(380, 262))
 		return
 	close()
 	var round_: int = game.play.view(game.viewer)["round"]
@@ -552,12 +604,49 @@ func _after_report() -> void:
 func _fill_over() -> void:
 	_button("again", Texts.say("UI_TO_START"), show_start, "", "", "Main")
 	var v: Dictionary = game.play.view(game.viewer)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 1)
+	sheet.page.add(list)
 	var place: int = 0
 	for entry: Array in v["ranking"]:
 		place += 1
 		var farm: Dictionary = v["farms"][entry[1]]
-		sheet.page.card(Art.swatch(farm["shirt"], farm["shirt_check"]), Texts.say("UI_OVER_LINE", {"rank": place, "farm": farm["name"], "score": entry[0]}), [
-			Texts.say("UI_NEAR_LINE", {"plots": int(farm["fields"]) + int(farm["meadows"]), "cows": farm["cows"], "hands": farm["hands"], "reputation": farm["reputation"]}) if farm["alive"] else Texts.say("UI_NEAR_GONE")])
+		var frame := PanelContainer.new()
+		# Flache Karten, damit acht Höfe ohne Rollen aufs Blatt passen.
+		frame.add_theme_stylebox_override("panel", Pixel.patch("ui_leinen", 5, 1))
+		list.add_child(frame)
+		var row := HBoxContainer.new()
+		frame.add_child(row)
+		var rank: Label = Pixel.label("%d." % place, Pen.INK, true)
+		rank.size_flags_horizontal = Control.SIZE_FILL
+		rank.autowrap_mode = TextServer.AUTOWRAP_OFF
+		rank.custom_minimum_size.x = 16
+		row.add_child(rank)
+		var cloth := TextureRect.new()
+		cloth.texture = Art.swatch(farm["shirt"], farm["shirt_check"], 14)
+		cloth.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		row.add_child(cloth)
+		var name: Label = Pixel.label(farm["name"], Pen.INK)
+		row.add_child(name)
+		if farm["alive"]:
+			for stat: Array in [["ui_acker", int(farm["fields"]) + int(farm["meadows"])], ["ui_stall", farm["cows"]], ["ui_ansehen", farm["reputation"]]]:
+				row.add_child(Pixel.picture(stat[0]))
+				var n: Label = Pixel.label(str(stat[1]), Pen.BROWN)
+				n.autowrap_mode = TextServer.AUTOWRAP_OFF
+				n.size_flags_horizontal = Control.SIZE_FILL
+				n.custom_minimum_size.x = 14
+				row.add_child(n)
+		else:
+			var gone: Label = Pixel.label(Texts.say("UI_OVER_GONE"), Pen.DEEP_RED)
+			gone.autowrap_mode = TextServer.AUTOWRAP_OFF
+			gone.size_flags_horizontal = Control.SIZE_FILL
+			row.add_child(gone)
+		var score: Label = Pixel.label(str(entry[0]), Pen.INK, true)
+		score.autowrap_mode = TextServer.AUTOWRAP_OFF
+		score.size_flags_horizontal = Control.SIZE_FILL
+		score.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		score.custom_minimum_size.x = 44
+		row.add_child(score)
 	sheet.page.text(Texts.say("UI_OVER_TEXT"))
 
 
@@ -574,7 +663,7 @@ func _fill_handover() -> void:
 
 func show_settings(from: String) -> void:
 	_from = from
-	_open("settings", Texts.say("UI_SETTINGS"), Vector2(620, 300))
+	_open("settings", Texts.say("UI_SETTINGS"), Vector2(320, 180))
 
 
 func _fill_settings() -> void:
@@ -630,7 +719,7 @@ func _report_crash() -> void:
 func _open_bug() -> void:
 	_bug_note = ""
 	_message = ""
-	_open("bug", Texts.say("UI_BUG"), Vector2(720, 480))
+	_open("bug", Texts.say("UI_BUG"), Vector2(400, 250))
 
 
 ## Bildschirmfoto ohne Spielernamen: Für ein Bild stehen überall die Ersatznamen.
@@ -670,8 +759,7 @@ func _fill_bug() -> void:
 	edit.max_length = 500
 	edit.set_meta("id", "bug_note")
 	edit.text_changed.connect(func(text: String) -> void: _bug_note = text)
-	page.flow().add_child(edit)
-	edit.custom_minimum_size.x = 640
+	page.add(edit)
 	var f: Container = page.flow()
 	_button("bug_go", Texts.say("UI_BUG_GO"), _write_bug, "", "", "Main", f)
 	if _bug["picture"] != null:
@@ -687,7 +775,7 @@ func _fill_bug() -> void:
 	edit.text_submitted.connect(func(_text: String) -> void: row[0].grab_focus())
 	if _bug["picture"] != null:
 		var small: Image = _bug["picture"].duplicate()
-		small.resize(384, 384 * small.get_height() / small.get_width(), Image.INTERPOLATE_BILINEAR)
+		small.resize(200, 200 * small.get_height() / small.get_width(), Image.INTERPOLATE_BILINEAR)
 		page.flow().add_child(Look.picture(ImageTexture.create_from_image(small)))
 
 
@@ -710,7 +798,7 @@ func _write_bug() -> void:
 		return
 	Journal.line("Fehlerbericht geschrieben")
 	_bug_path = made["path"]
-	_open("bug_done", Texts.say("UI_BUG_DONE"), Vector2(720, 300))
+	_open("bug_done", Texts.say("UI_BUG_DONE"), Vector2(340, 150))
 
 
 func _fill_bug_done() -> void:

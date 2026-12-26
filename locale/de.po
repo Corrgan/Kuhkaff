@@ -10,10 +10,10 @@ msgid "GAME_NAME"
 msgstr "Kuhkaff"
 
 msgid "MONEY_GROSCHEN"
-msgstr "{g} Groschen"
+msgstr "{g} Gr"
 
 msgid "MONEY_BOTH"
-msgstr "{g} Groschen {p}"
+msgstr "{g} Gr {p}"
 
 msgid "MONEY_SHORT"
 msgstr "{g} Gr {p}"
@@ -25,7 +25,7 @@ msgid "DAYS_MANY"
 msgstr "{n} Arbeitstage"
 
 msgid "MONEY_PFENNIG"
-msgstr "{p} Pfennig"
+msgstr "{p} Pf"
 
 msgid "SEASON_0"
 msgstr "Frühling"
@@ -707,10 +707,7 @@ msgid "UI_MENU"
 msgstr "Menü"
 
 msgid "UI_BUSY"
-msgstr "Die Nachbarn sind dran …"
-
-msgid "UI_MONEY"
-msgstr "Geld"
+msgstr "Die Nachbarn sind dran."
 
 msgid "UI_SETTINGS"
 msgstr "Einstellungen"
@@ -1126,35 +1123,8 @@ msgstr "Weiter"
 msgid "UI_REPORT_HEAD"
 msgstr "Abschluss: {season}, Jahr {year}"
 
-msgid "UI_REPORT_WHAT"
-msgstr "Was sich geändert hat"
-
-msgid "UI_REPORT_WHY"
-msgstr "Warum"
-
-msgid "UI_REPORT_NEWS"
-msgstr "Was jetzt kommt"
-
-msgid "UI_CHANGE_COWS"
-msgstr "Vieh"
-
-msgid "UI_CHANGE_PLOTS"
-msgstr "Land"
-
-msgid "UI_CHANGE_MANURE"
-msgstr "Mist"
-
-msgid "UI_CHANGE_REPUTATION"
-msgstr "Ansehen"
-
-msgid "UI_CHANGE_FAVOR"
-msgstr "Gunst"
-
 msgid "UI_OVER_HEAD"
 msgstr "Schluss für diese Generation"
-
-msgid "UI_OVER_LINE"
-msgstr "{rank}. {farm}: {score} Punkte"
 
 msgid "UI_OVER_TEXT"
 msgstr "Punkte sind Geld, Vorräte, Vieh und Land in Pfennig. Dazu kommt das Ansehen."
@@ -1210,17 +1180,11 @@ msgstr "Laden"
 msgid "UI_SAVED"
 msgstr "Gespeichert."
 
-msgid "UI_START_TEXT"
-msgstr "Lehnszeit. Ein Hof, 40 Jahreszeiten, und die Nachbarn gucken zu."
-
 msgid "UI_START_GO"
 msgstr "Partie beginnen"
 
 msgid "UI_START_GO_HINT"
 msgstr "Gespielt wird mit Maus, Tastatur oder Controller. Wechseln geht jederzeit."
-
-msgid "UI_START_COUNT"
-msgstr "Höfe im Dorf: {n}"
 
 msgid "UI_START_COUNT_HINT"
 msgstr "Mehr Höfe heißt mehr Gedränge auf dem Viehmarkt."
@@ -1238,7 +1202,7 @@ msgid "UI_START_SEAT"
 msgstr "Hof {n}"
 
 msgid "UI_START_NAME"
-msgstr "Anderer Name"
+msgstr "Neu"
 
 msgid "UI_START_NAME_HINT"
 msgstr "Nimmt den nächsten Namen aus der Liste. Eigene Namen kommen ins Feld daneben."
@@ -1408,23 +1372,8 @@ msgstr "Endstand"
 msgid "HELP_SCORE_TEXT"
 msgstr "Es zählen Geld, Vorräte, Vieh und Land. Ein Stück Land zählt 20 Groschen, jeder Punkt Ansehen einen Groschen."
 
-msgid "UI_ADMITS"
-msgstr "Zugegeben: {list}."
-
-msgid "UI_ADMITS_NONE"
-msgstr "Macken? Davon sagt keiner was."
-
 msgid "UI_FOUND"
 msgstr "Selbst entdeckt: {list}."
-
-msgid "UI_TEMPER"
-msgstr "Gemüt {span}."
-
-msgid "UI_GUESS"
-msgstr "Stimmt das alles, ist sie {money} wert."
-
-msgid "UI_SAID"
-msgstr "* Laut Verkäufer: {list}. Die Hand dafür ins Feuer legt keiner."
 
 msgid "UI_SPAN_AGE"
 msgstr "{span} Jahre"
@@ -1462,12 +1411,6 @@ msgstr "Was sie an Vieh verkaufen, steht auf dem Viehmarkt."
 msgid "UI_TRADE_HEAD"
 msgstr "Viehhandel. Preisstand {percent} %"
 
-msgid "UI_TRADE_HELLO"
-msgstr "Moin. Gucken kostet nichts. Genau gucken schon."
-
-msgid "UI_TRADE_NO_OFFER"
-msgstr "Heute steht hier keine Kuh. Am meisten los ist im Herbst."
-
 msgid "UI_TRADE_NO_COW"
 msgstr "Dein Stall ist leer. Immerhin ist er sauber."
 
@@ -1504,9 +1447,6 @@ msgstr "Sortieren. Noch mal drücken dreht die Reihenfolge um. Alter in Jahren, 
 msgid "UI_TICK_HINT"
 msgstr "Ankreuzen, um mehrere auf einmal zu handeln."
 
-msgid "UI_ROW_HINT"
-msgstr "Drücken geht zum Kaufen. Schneller: K oder X am Controller. Ein Stern heißt: nur laut Verkäufer."
-
 msgid "UI_ROW_OWN_HINT"
 msgstr "Drücken geht zum Verkaufen."
 
@@ -1521,33 +1461,6 @@ msgstr "Kalb"
 
 msgid "UI_STATE_HOME"
 msgstr "im Stall"
-
-msgid "UI_STATE_GONE"
-msgstr "gibt es nicht"
-
-msgid "UI_OFFER_FROM"
-msgstr "{seller} will {money}."
-
-msgid "UI_TRADE_BUY"
-msgstr "Kaufen: {money}"
-
-msgid "UI_TRADE_BUY_MANY"
-msgstr "{n} Kühe kaufen: {money}"
-
-msgid "UI_TRADE_BUY_HINT"
-msgstr "Kauft sofort zum genannten Preis. Kostet keine Arbeitstage."
-
-msgid "UI_TRADE_BID"
-msgstr "Gegengebot …"
-
-msgid "UI_TRADE_BID_HINT"
-msgstr "Einmal je Kuh und Runde. Die Antwort kommt sofort."
-
-msgid "UI_TRADE_LOOK"
-msgstr "Genauer ansehen"
-
-msgid "UI_TRADE_LOOK_HINT"
-msgstr "Kostet {days}. Macht die Spannen enger und deckt mit Glück Macken auf."
 
 msgid "UI_TRADE_SELL"
 msgstr "An den Markt: {money}"
@@ -1572,18 +1485,6 @@ msgstr "Zurückziehen"
 
 msgid "UI_TRADE_UNLIST_HINT"
 msgstr "Dann bleibt sie im Stall."
-
-msgid "UI_BID_HEAD"
-msgstr "Gegengebot für {cow} an {seller}"
-
-msgid "UI_BID_TEXT"
-msgstr "Verlangt werden {money}. Du hast einen Versuch. Bei Nein gilt der genannte Preis weiter. Wer unverschämt bietet, bekommt die Kuh in dieser Runde gar nicht mehr."
-
-msgid "UI_BID_GO"
-msgstr "{money} bieten"
-
-msgid "UI_BID_GO_HINT"
-msgstr "Sagt die andere Seite Ja, gehört die Kuh sofort dir."
 
 msgid "UI_LIST_HEAD"
 msgstr "{cow} den Nachbarn anbieten"
@@ -2345,3 +2246,24 @@ msgstr "{n} Tag"
 
 msgid "UI_DELIVER_COW"
 msgstr "{name} liefern"
+
+msgid "UI_MORE"
+msgstr "Mehr"
+
+msgid "UI_LESS"
+msgstr "Weniger"
+
+msgid "UI_MORE_HINT"
+msgstr "Startwert und so."
+
+msgid "UI_REPORT_MORE"
+msgstr "Seite 2"
+
+msgid "UI_REPORT_BACK"
+msgstr "Seite 1"
+
+msgid "UI_TRADE_SELL_HEAD"
+msgstr "Verkaufen und anbieten"
+
+msgid "UI_OVER_GONE"
+msgstr "aufgegeben"

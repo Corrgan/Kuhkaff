@@ -196,14 +196,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif bailiff.visible:
 		if key == KEY_I or x:
 			bailiff.toggle_why()
-	elif key == KEY_K or x:
-		trade.quick_buy()
 
 
 ## Öffnet das Handelsfenster, auf Wunsch gleich bei einer eigenen Kuh.
-func open_trade(side: int, cow: int = -1) -> void:
+func open_trade(cow: int = -1) -> void:
 	trade.offset_top = Yard.TOP * yard.unit()
-	trade.open(side, cow)
+	trade.open(cow)
 	trade.visible = true
 	yard.pause()
 	refresh()

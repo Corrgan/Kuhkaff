@@ -508,7 +508,7 @@ func _do(o: Dictionary) -> void:
 			mode = "yard"
 		game.act_all(action["moves"])
 	elif action.has("trade"):
-		game.open_trade(action["trade"], action.get("cow", -1))
+		game.open_trade(action.get("cow", -1))
 	elif action.has("bailiff"):
 		mode = "yard"
 		game.visit_bailiff()

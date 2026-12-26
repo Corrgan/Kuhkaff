@@ -209,6 +209,18 @@ func _trade() -> void:
 	await hand.settle()
 	await shot("markt-antwort")
 	await hand.leave()
+	# Verkaufen und anbieten: das Fenster für mehrere Kühe.
+	await hand.option("cows", "sell")
+	await hand.command("x")
+	await hand.frames(3)
+	await shot("verkaufen-liste")
+	var known: Array = _view()["me"]["cows"].filter(func(c: Dictionary) -> bool: return c["revealed"])
+	await hand.press("own:%d" % int(known[0]["id"]))
+	await hand.press("list")
+	await hand.frames(3)
+	await shot("verkaufen-anbieten")
+	await hand.press("form_close")
+	await hand.press("trade_close")
 
 
 ## Einstellungen, Debug-Einblendung und Fehlerbericht.
@@ -231,7 +243,7 @@ func _reports() -> void:
 	await shot("fehlerbericht-fertig")
 	await hand.press("bug_close")
 	main.overlay.visible = false
-	main._open("crash", preload("res://io/texts.gd").say("UI_CRASH_HEAD"), Vector2(560, 260))
+	main._open("crash", preload("res://io/texts.gd").say("UI_CRASH_HEAD"), Vector2(300, 130))
 	await shot("nach-absturz")
 	await hand.press("crash_no")
 
