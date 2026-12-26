@@ -72,6 +72,13 @@ Diese Punkte lassen die Regeln offen. Entschieden ist die einfachste Lösung in 
   und erfüllt weniger Aufträge (27 gegen 37 bis 40).
 - **Hafer im Frühling:** 170 statt 162 Prozent vom Grundpreis, damit sich Lagern auch mit Computerhöfen lohnt.
 
+- **Kontor zu stark (offen, Stand 26.12.):** Wer nie hingeht, hat im Mittel 197 ±62 Gr weniger (50 Partien, alle vier Höfe ohne Kontor;
+  vor Stufen, Familie und Nebenbei 103 ±21). Ziel war, den Verlust etwa zu halbieren. Halbe Auftragsmengen probiert: 162 ±71 Gr, dabei Zocker
+  mit 12 statt 6 % Pleiten. Kein klarer Gewinn, deshalb nichts geändert.
+- **Abergläubische (offen):** 42 % Siege bei 50 Partien, Ziel höchstens 40. Liegt im Rauschen, nichts geändert.
+- **Noch nicht nachgemessen:** Sense für 14 statt 10 Gr, Mistgabel, Wohnhaus mit Partnersuche, Grundpreise von Roggen und Hafer (der
+  Jahresdurchschnitt ist durch die Lagerpreise gestiegen).
+
 ## Gesetzte Abläufe
 
 - **Winterkorn am Anfang:** Zwei der sechs Felder tragen beim Start schon Roggen, sonst gäbe es im ersten Sommer keinen.
