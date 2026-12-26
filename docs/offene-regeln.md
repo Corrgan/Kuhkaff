@@ -27,6 +27,12 @@ Diese Punkte lassen die Regeln offen. Entschieden ist die einfachste Lösung in 
   In 300 Partien: Pleiten 117 → 98 von 1200, mittleres Vermögen rund 100 Gr höher, Siege Geizhals 31,7 → 39,3 %, Zocker 4,3 → 3,7 %,
   Kuhnärrin 27,7 → 25,0 %, Abergläubischer 36,3 → 32,0 %.
 
+- **Pleite als Geschäft:** Vor der Verwandtschaft werden Kühe über dem Anfangsbestand (2) notverkauft, zu 60 % des Werts, die billigsten zuerst.
+  Decken sie die Schulden, ist es keine Pleite (`CLOSE_FORCED_SALE`). Der Trick „alles in Kühe vor Martini“ brachte vorher im Mittel über 40
+  Startwerte 726 Pf mehr Vermögen als ehrliches Wirtschaften, jetzt 42 Pf (besser noch in 24 von 40). **Offen:** Der Rest kommt daher, dass die
+  Verwandtschaft 40 Gr gibt, mehr als manchem ehrlichen Hof nach dem Zins bleibt. Außerdem bleiben die zwei wertvollsten Kühe, wer vorher
+  billige gegen teure tauscht, behält die teuren. In 300 Partien sanken die Pleiten dadurch von 98 auf 87 von 1200.
+
 ## Gesetzte Abläufe
 
 - **Winterkorn am Anfang:** Zwei der sechs Felder tragen beim Start schon Roggen, sonst gäbe es im ersten Sommer keinen.

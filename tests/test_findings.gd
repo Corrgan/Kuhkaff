@@ -228,3 +228,68 @@ func _stocked_to(game: Game, season: int) -> void:
 		if Closing.season(game.state) == season and game.current_farm() == 0:
 			return
 		end_turns(game, 1)
+
+
+## Vor Martini alles Geld in Kühe zu stecken darf sich nicht lohnen: Die Kühe über dem Anfangsbestand werden
+## notverkauft, bevor die Verwandtschaft hilft. Ohne Notverkauf brachte der Trick im Mittel 726 Pfennig mehr Vermögen.
+## Ganz auf null kommt er nicht: Die Hilfe von 40 Gr ist mehr, als manchem ehrlichen Hof nach dem Zins bleibt.
+func test_broke_on_purpose_hardly_pays() -> void:
+	var gain: int = 0
+	for start: int in range(1, 41):
+		var worth: Array = []
+		for trick: bool in [false, true]:
+			worth.append(_martinmas(start, trick))
+		gain += worth[1] - worth[0]
+	ok(gain / 40 <= 120, "im Mittel %d Pfennig mehr als ehrlich" % [gain / 40])
+
+
+## Der Fall des Prüfers: 1000 Pfennig vor Martini, entweder behalten oder ganz in Kühe stecken.
+func _martinmas(start: int, trick: bool) -> int:
+	var game: Game = new_game(start)
+	to_season(game, Closing.AUTUMN)
+	while game.current_farm() != 0:
+		end_turns(game, 1)
+	var farm: Dictionary = game.state["farms"][0]
+	farm["money"] = 1000
+	farm["stock"] = {"rye": 6, "oats": 0, "hay": 0, "milk": 0}
+	farm["corvee"] = "work"
+	var again: bool = trick
+	while again:
+		again = false
+		for offer: Dictionary in game.view(0)["offers"]:
+			if int(offer["ask"]) <= int(farm["money"]):
+				accept(game, {"farm": 0, "type": "buy_cows", "cows": [offer["id"]]})
+				again = true
+				break
+	var round_: int = game.state["round"]
+	while int(game.state["round"]) == round_:
+		end_turns(game, 1)
+	return Closing.wealth(game.data, game.state, farm)
+
+
+## Decken die überzähligen Kühe die Schulden, ist es keine Pleite, aber eine eigene Meldung. Die wertvollsten bleiben.
+func test_forced_sale_covers_the_debt() -> void:
+	var game: Game = new_game(5)
+	var farm: Dictionary = game.state["farms"][0]
+	for i: int in 2:
+		var cow: Dictionary = farm["cows"][0].duplicate(true)
+		cow["id"] = game.state["next_id"]
+		cow["milk"] = 100
+		game.state["next_id"] += 1
+		farm["cows"].append(cow)
+	var kept: Array = [farm["cows"][0]["id"], farm["cows"][1]["id"]]
+	farm["money"] = -10
+	farm["stock"] = {"rye": 40, "oats": 0, "hay": 0, "milk": 0}
+	Closing._insolvency(game.data, game.state, 0, farm)
+	same(int(farm["money"]) >= 0, true, "gedeckt")
+	same(farm["bust"], 0, "keine Pleite")
+	farm["money"] = -10
+	farm["stock"]["rye"] = 0
+	game.state["report"] = []
+	Closing._insolvency(game.data, game.state, 0, farm)
+	same([farm["cows"].size(), farm["bust"]], [3, 0], "eine Kuh reicht")
+	same(game.state["report"].map(func(e: Dictionary) -> String: return e["key"]), ["CLOSE_FORCED_SALE"], "eigene Meldung")
+	farm["money"] = -100000
+	Closing._insolvency(game.data, game.state, 0, farm)
+	same([farm["cows"].size(), farm["bust"]], [2, 1], "reicht es nicht, geht es weiter wie bisher")
+	ok(farm["cows"].all(func(c: Dictionary) -> bool: return kept.has(c["id"])), "die wertvollsten bleiben")

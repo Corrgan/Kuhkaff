@@ -333,6 +333,9 @@ msgstr "Notverkauf: {n} {unit} {good} für {money}."
 msgid "CLOSE_FAMILY_HELP"
 msgstr "{farm} ist blank. Die Verwandtschaft hilft und erwähnt das ab jetzt bei jeder Feier."
 
+msgid "CLOSE_FORCED_SALE"
+msgstr "Zu wenig in der Kasse. Kühe notverkauft: {n}, für {money}."
+
 msgid "CLOSE_SEIZED"
 msgstr "{farm} ist wieder blank. Der Vogt nimmt {n} Stück Vieh mit."
 

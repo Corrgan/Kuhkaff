@@ -443,6 +443,9 @@ static func _insolvency(data: Dictionary, state: Dictionary, i: int, farm: Dicti
 		tell(state, i, "CLOSE_EMERGENCY_SALE", {"good": "GOOD_" + good.to_upper(), "unit": "UNIT_" + good.to_upper(), "n": n, "money": q["total"]})
 	if int(farm["money"]) >= 0:
 		return
+	_force_sale(data, state, i, farm)
+	if int(farm["money"]) >= 0:
+		return
 	farm["bust"] += 1
 	farm["bust_rounds"].append(state["round"])
 	farm["reputation"] = maxi(0, int(farm["reputation"]) - int(b["reputation"]))
@@ -464,6 +467,26 @@ static func _insolvency(data: Dictionary, state: Dictionary, i: int, farm: Dicti
 		farm["cows"] = []
 		tell(state, -1, "CLOSE_FARM_LOST", {"farm": farm["name"]})
 		state["report"].append_array(Office.leave(data, state, i))
+
+
+## Wer vor dem Zins alles in Vieh gesteckt hat, soll damit nicht besser fahren: Was über den Bestand vom Spielstart
+## hinausgeht, wird notverkauft, bevor jemand hilft. Die billigsten zuerst, die wertvollsten zuletzt.
+static func _force_sale(data: Dictionary, state: Dictionary, i: int, farm: Dictionary) -> void:
+	var level: int = state["market"]["cattle"]["level"]
+	var sold: int = 0
+	var got: int = 0
+	while int(farm["money"]) < 0 and (farm["cows"] as Array).size() > int(data["rules"]["start"]["cows"]):
+		var least: int = 0
+		for k: int in (farm["cows"] as Array).size():
+			if Cows.value(data, farm["cows"][k], level) < Cows.value(data, farm["cows"][least], level):
+				least = k
+		var price: int = Cows.value(data, farm["cows"][least], level) * int(data["rules"]["bankruptcy"]["seizure_percent"]) / 100
+		farm["cows"].remove_at(least)
+		farm["money"] += price
+		got += price
+		sold += 1
+	if sold > 0:
+		tell(state, i, "CLOSE_FORCED_SALE", {"n": sold, "money": got})
 
 
 ## Neues Land geht nach Gunst. Der Zufallsanteil verhindert, dass ein Punkt Gunst alles entscheidet.
