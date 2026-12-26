@@ -51,3 +51,4 @@
 - Dreifelderwirtschaft paarweise (Feld 1+2, 3+4, 5+6), passend zum Start mit zwei Roggenfeldern.
 - Mausklick auf Mudders Kasten führt zur Stelle. Liegt sie auf einer anderen Karte, ist der Kartenwechsler umrahmt; liegt sie außer Sicht, ein kleiner Rahmen mit Pfeil am Bildrand.
 - „Info“ unten wirkt mit der Maus, solange die Taste gehalten wird, wie auf Tastatur und Controller.
+- Nebenbei: Mudders Winterschritt zeigt auf den ersten freien Platz, nicht aufs Haupthaus (das läge halb hinter ihrem Kasten). Eine gekaufte Sache steht im Fenster als „am Hof“.

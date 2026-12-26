@@ -7,6 +7,8 @@ const Words := preload("res://ui/words.gd")
 const Texts := preload("res://io/texts.gd")
 
 const SIZE := Vector2(60, 66)
+## Frühling, Sommer, Herbst, Winter wie im Jahresrad.
+const SEASON_COLORS: Array[Color] = [Color("#72b23f"), Color("#eac25a"), Color("#c4713d"), Color("#e8f1f6")]
 
 
 ## name ist schon gekürzt und für Bildschirmfotos im Bericht ersetzt.
@@ -36,6 +38,8 @@ static func draw(pen: Pen, x: float, y: float, t: Dictionary, on: bool, name: St
 			pen.art(t["art"], x + 5, y + 12)
 			for i: int in t["lines"].size():
 				pen.text(x + 29, y + 66 + 9 * i, Pen.fit(t["lines"][i], size.x - 2), Pen.INK, 0)
+		"side":
+			_side(pen, x, y, t)
 		"offer":
 			_offer(pen, x, y, t, season, bid)
 		"lord":
@@ -98,6 +102,28 @@ static func _pair(pen: Pen, x: float, y: float, parts: Array, title: bool = fals
 			pen.centered(p[0], at + 5, y + (3.0 if not title else 4.0))
 			at += 13
 		at += ceilf(pen.title(at, y, p[1], color) if title else pen.text(at, y, p[1], color)) + 6
+
+
+## Eine Sache fürs Nebenbei: Bild, was sie bringt, in welchen Jahreszeiten, was sie kostet.
+static func _side(pen: Pen, x: float, y: float, t: Dictionary) -> void:
+	var mid: float = x + 28
+	pen.fill(x + 3, y + 11, 50, 38, Pen.INK)
+	pen.art(t["art"], x + 4, y + 12)
+	var effect: Array = t["effect"]
+	var wide: float = 11 + Pen.width(effect[1])
+	pen.centered(effect[0], mid - wide / 2 + 4, y + 57)
+	pen.text(mid - wide / 2 + 11, y + 54, effect[1], Pen.INK)
+	for i: int in 4:
+		var bx: float = mid - 20 + 10 * i
+		pen.fill(bx, y + 63, 10, 6, Pen.INK)
+		pen.fill(bx + 1, y + 64, 8, 4, SEASON_COLORS[i] if t["seasons"][i] else Pen.BROWN)
+	pen.fill(x + 5, y + 71, 46, 1, Pen.BROWN)
+	if t["owned"]:
+		pen.text(mid, y + 76, Texts.say("UI_SIDE_OWNED"), Pen.DEEP_RED, 0)
+	elif Pen.title_width(t["price"]) <= 50:
+		pen.title(mid, y + 75, t["price"], Pen.BROWN if t["locked"] else Pen.INK, 0)
+	else:
+		pen.text(mid, y + 76, t["price"], Pen.BROWN if t["locked"] else Pen.INK, 0)
 
 
 static func _offer(pen: Pen, x: float, y: float, t: Dictionary, season: int, bid: Array) -> void:

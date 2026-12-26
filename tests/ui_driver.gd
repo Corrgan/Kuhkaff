@@ -650,6 +650,14 @@ func use_master(id: String, cow: int) -> void:
 			await offer(cow, id)
 
 
+## Geräumt wird an der Sache selbst: Platz wählen, „Platz räumen“, bestätigen.
+func _clear(id: String) -> void:
+	for offer: Dictionary in main.game._view["me"]["sidelines"]["offers"]:
+		if offer["id"] == id:
+			await option("side%d" % (int(offer["place"]) - 1), "clear")
+	await tile("clear")
+
+
 ## Was ein gelerntes Kind von sich aus tun soll: Kind wählen, Kachel, Punkt.
 func _chore(learned: String, list: String, id: String, what: String) -> void:
 	if _yard().mode != "tiles" or _yard().list != list:
@@ -772,6 +780,11 @@ func perform(m: Dictionary) -> bool:
 			await _chore("smith", "plan", "field%d" % m["field"], m["crop"] if m["crop"] != "" else "auto")
 		"set_wish":
 			await _chore("office", "wish", m["good"], _wish_step(m))
+		"buy_sideline":
+			await _window("people", "sidelines", "sidelines")
+			await tile(m["sideline"])
+		"clear_sideline":
+			await _clear(m["sideline"])
 		"choose_heir":
 			await press("heir:%d" % m["child"])
 			await press("heir_yes")

@@ -3360,6 +3360,12 @@ msgstr "Du hast was gelernt. Such dir ein Talent aus."
 msgid "MUDDER_TAVERN"
 msgstr "Im Krug findet sich, wer den Hof mit dir führt."
 
+msgid "MUDDER_SIDE"
+msgstr "Hühner, Garten, Immen: was nebenbei läuft, bringt auch was."
+
+msgid "MUDDER_SIDE_NONE"
+msgstr "Alle drei Plätze sind voll."
+
 msgid "MUDDER_WIN"
 msgstr "Am Ende zählen Geld, Vorräte, Vieh, Land und Ansehen. Feierabend."
 
@@ -3461,3 +3467,75 @@ msgstr "für {crop}"
 
 msgid "UI_FIELD_REST"
 msgstr "Brache"
+
+msgid "UI_SIDELINES"
+msgstr "Nebenbei"
+
+msgid "UI_SIDE_FREE"
+msgstr "Freier Platz"
+
+msgid "UI_SIDE_COUNT"
+msgstr "{n} von {max} belegt"
+
+msgid "UI_SIDE_TAKEN"
+msgstr "{n} von {max} belegt"
+
+msgid "UI_SIDE_CLEAR"
+msgstr "Platz räumen"
+
+msgid "UI_SIDE_CLEAR_HINT"
+msgstr "Weg damit. Geld gibt es keins zurück."
+
+msgid "UI_SIDE_NO_MONEY_1"
+msgstr "Kein Geld"
+
+msgid "UI_SIDE_NO_MONEY_2"
+msgstr "zurück"
+
+msgid "UI_SIDE_SAVES"
+msgstr "spart {n}"
+
+msgid "UI_SIDE_RANGE"
+msgstr "{low} bis {high}"
+
+msgid "UI_SIDE_OWNED"
+msgstr "am Hof"
+
+msgid "UI_SIDE_RIPE_IN"
+msgstr "Trägt in {n} Runden"
+
+msgid "UI_SIDE_NOTE_HENHOUSE"
+msgstr "Mit Hahn Eike. Ab und zu kommt der Fuchs."
+
+msgid "UI_SIDE_NOTE_GARDEN"
+msgstr "Spart {n} Scheffel Korn in der Küche."
+
+msgid "UI_SIDE_NOTE_BEEHIVES"
+msgstr "Je nach Wetter. Neben dem Baumgarten {money} mehr."
+
+msgid "UI_SIDE_NOTE_GEESE"
+msgstr "Zu Martini, wenn der Zins fällig ist."
+
+msgid "UI_SIDE_NOTE_ORCHARD"
+msgstr "Trägt ab dem {years}. Jahr."
+
+msgid "UI_SIDE_NOTE_SPINNING"
+msgstr "Erst mit Mudder auf dem Altenteil."
+
+msgid "UI_SIDE_LINE_HENHOUSE"
+msgstr "Hahn Eike"
+
+msgid "UI_SIDE_LINE_GARDEN"
+msgstr "Korn für die Küche"
+
+msgid "UI_SIDE_LINE_BEEHIVES"
+msgstr "Honig im Sommer"
+
+msgid "UI_SIDE_LINE_GEESE"
+msgstr "Zu Martini"
+
+msgid "UI_SIDE_LINE_ORCHARD"
+msgstr "Obst im Herbst"
+
+msgid "UI_SIDE_LINE_SPINNING"
+msgstr "Garn im Winter"

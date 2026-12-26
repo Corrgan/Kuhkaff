@@ -67,7 +67,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder]:
+	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _sidelines, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder]:
 		if str(args["only"]) != "" and part.get_method() != args["only"]:
 			continue
 		motor.hits.clear()
@@ -119,7 +119,8 @@ func _reach() -> void:
 	for farms: int in range(4, 9):
 		await _start(7, 1, farms)
 		var ids: Array = yard().places.map(func(p: Dictionary) -> String: return p["id"])
-		same(ids.size(), 6 + farms, "Plätze bei %d Höfen" % farms)
+		# Sechs Gebäude, die Höfe und der freie Platz für Nebenbei.
+		same(ids.size(), 7 + farms, "Plätze bei %d Höfen" % farms)
 		for from: String in ids:
 			var seen: Array = [from]
 			for at: String in seen:
@@ -563,6 +564,33 @@ func _talents() -> void:
 
 
 ## Krug und Familie: Antrag mit Zutaten, Lehre mit Umschlag, Umlernen, was die gelernten Kinder tun sollen.
+func _sidelines() -> void:
+	await _start(7, 1, 4)
+	var state: Dictionary = main.game.play.session.game.state
+	var farm: Dictionary = state["farms"][0]
+	farm["money"] = 3000
+	farm["retired"] = false
+	main.game.refresh()
+	await hand.frames(3)
+	var money: int = farm["money"]
+	await hand.perform({"type": "buy_sideline", "farm": 0, "sideline": "henhouse"})
+	same([farm["sidelines"].has("henhouse"), money - int(farm["money"])], [true, 96], "Der Hühnerstall kostet 8 Groschen")
+	# Was schon dasteht oder noch nicht geht, nennt den Grund und hat keinen Knopf.
+	var reasons: Dictionary = {}
+	for t: Dictionary in main.game.yard.window["tiles"]:
+		reasons[t["id"]] = t["reason"]
+	same([reasons["henhouse"], reasons["spinning"]], [Texts.reason("already_owned"), Texts.reason("mudder_busy")], "Gekauft bleibt gekauft, das Spinnrad wartet")
+	await hand.perform({"type": "buy_sideline", "farm": 0, "sideline": "garden"})
+	await hand.leave()
+	await hand.go_to("side0")
+	same(main.game.yard.place()["name"], Texts.say("SIDELINE_HENHOUSE"), "Der Stall ist auf dem Hof anwählbar")
+	money = farm["money"]
+	await hand.perform({"type": "clear_sideline", "farm": 0, "sideline": "henhouse"})
+	same([farm["sidelines"].keys(), farm["money"]], [["garden"], money], "Räumen gibt kein Geld zurück")
+	same(main.game.yard.mode, "yard", "Danach steht man wieder auf dem Hof")
+	ok(main.game.yard.place("side0")["name"] == Texts.say("UI_SIDE_FREE"), "Der Platz ist wieder frei")
+
+
 func _family() -> void:
 	await _start(7, 1, 4)
 	var state: Dictionary = main.game.play.session.game.state
@@ -1374,9 +1402,11 @@ func _mudder_leads() -> void:
 			Settings.mudder = true
 			Settings.mudder_done = Mudder.STEPS.map(func(s: Array) -> String: return s[0]).filter(func(id: String) -> bool: return id != step[0])
 			main.game._dirty = true
+			# Nebenbei zeigt auf den ersten freien Platz.
+			var goal: String = "side0" if step[2] == "side" else step[2]
 			var where: String = ""
 			for p: Dictionary in yard().everywhere:
-				if p["id"] == step[2]:
+				if p["id"] == goal:
 					where = p["location"]
 			for location: String in Places.ORDER:
 				yard().visit(location)
@@ -1389,7 +1419,7 @@ func _mudder_leads() -> void:
 					ok(yard().drawn.find("mark") > yard().drawn.find("bars"), "%s: der Rahmen am Wechsler liegt über den Leisten" % step[0])
 					continue
 				# Das Gebäude selbst gewählt: wo Rahmen und Schild sich kreuzen, liegt das Schild oben.
-				yard().at = step[2]
+				yard().at = goal
 				yard().queue_redraw()
 				await hand.settle()
 				if yard()._mudder.marked.grow(3).intersects(yard().sign_at):
@@ -1398,6 +1428,8 @@ func _mudder_leads() -> void:
 					ok(order.find("sign") >= 0 and order.find("mark") >= 0 and order.rfind("mark") < order.find("sign"), "%s: das Schild liegt über Mudders Rahmen (%s)" % [step[0], order])
 			yard().visit("yard")
 			await hand.settle()
+			if step[2] == "side":
+				goal = str(yard()._mudder.now.get("place", ""))
 			if not yard().zones.has("mudder"):
 				ok(false, "%s: kein Kasten" % step[0])
 				continue
@@ -1405,7 +1437,7 @@ func _mudder_leads() -> void:
 			same(yard()._zone(middle), "mudder", "%s: der Kasten liegt obenauf" % step[0])
 			await hand._click_at(middle * yard().unit())
 			await hand.settle()
-			same([yard().location, yard().at, yard().mode], [where, step[2], "menu"], "%s: der Klick führt hin" % step[0])
+			same([yard().location, yard().at, yard().mode], [where, goal, "menu"], "%s: der Klick führt hin" % step[0])
 			reached += 1
 	Settings.mudder = false
 	ok(reached >= 12, "alle Schritte mit Ort geprüft: %d" % reached)
@@ -1478,6 +1510,8 @@ func _mudder() -> void:
 			await hand.go_to(now["place"])
 			if yard().mode == "yard":
 				await hand.command("a")
+			if id == "side" and yard().list != "sidelines":
+				await hand.pick_option("sidelines")
 		await hand.settle()
 		ok(Settings.mudder_done.has(id) or now["place"] == "end" or yard()._mudder.now.get("id", "") != id, "erledigt durchs Tun: " + id)
 		await hand.leave()

@@ -55,6 +55,8 @@ func _go() -> void:
 				await _talents()
 			"family":
 				await _family()
+			"side":
+				await _side()
 	print("%d Bilder in %s %s" % [taken, folder, hand.trouble])
 	quit(0 if hand.trouble == "" else 1)
 
@@ -165,6 +167,31 @@ func _talents() -> void:
 	await hand.command("a")
 	await hand.settle()
 	await shot("meister-ort-angebot")
+	await hand.leave()
+
+
+## Nebenbei wie in den Vorlagen 12.
+func _side() -> void:
+	await hand.begin(7, 1, 4)
+	var state: Dictionary = main.game.play.session.game.state
+	state["farms"][0]["money"] = 3000
+	state["farms"][0]["retired"] = false
+	main.game.refresh()
+	await hand.frames(3)
+	await hand.option("people", "sidelines")
+	await shot("nebenbei-fenster")
+	await hand.to_tile("spinning")
+	await shot("nebenbei-spinnrad")
+	for id: String in ["henhouse", "garden", "geese"]:
+		await hand.perform({"type": "buy_sideline", "farm": 0, "sideline": id})
+	await shot("nebenbei-belegt")
+	await hand.leave()
+	await hand.go_to("side0")
+	await shot("nebenbei-hof")
+	await hand.command("a")
+	await shot("nebenbei-raeumen-punkt")
+	await hand.pick_option("clear")
+	await shot("nebenbei-raeumen")
 	await hand.leave()
 
 

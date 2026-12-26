@@ -19,7 +19,8 @@ const STEPS: Array = [
 	["house", 0, "cows", "open"], ["care", 0, "cows", "care"], ["sow", 0, "fields", "sow"], ["milk", 0, "cows", "milk"], ["end", 0, "end", "end"],
 	["mow", 1, "meadows", "mow"], ["harvest", 1, "fields", "harvest"], ["corvee", 1, "lord", "corvee"], ["end1", 1, "end", "end"],
 	["market", 2, "market", "visit"], ["sow2", 2, "fields", "sow"], ["lord", 2, "lord", "visit"], ["office", 2, "office", "visit"], ["end2", 2, "end", "end"],
-	["smith", 3, "smith", "visit"], ["carpenter", 3, "workshop", "visit"], ["talents", 3, "talents", "talents"], ["tavern", 3, "tavern", "visit"], ["win", 3, "end", "end"]]
+	["smith", 3, "smith", "visit"], ["carpenter", 3, "workshop", "visit"], ["talents", 3, "talents", "talents"], ["tavern", 3, "tavern", "visit"],
+	["side", 3, "side", "side"], ["win", 3, "end", "end"]]
 
 var yard: Control
 ## Was gerade dran ist: {id, place, note} oder {}.
@@ -58,8 +59,17 @@ func _step() -> Dictionary:
 			if note == "":
 				note = "MUDDER_%s_NONE" % id.to_upper()
 			continue
-		return {"id": id, "place": s[2], "note": note}
+		return {"id": id, "place": _free_slot(v) if s[2] == "side" else s[2], "note": note}
 	return {}
+
+
+## Der erste freie Platz auf dem Hof. Das Haupthaus läge halb hinter Mudders Kasten.
+func _free_slot(v: Dictionary) -> String:
+	var taken: Array = v["me"]["sidelines"]["offers"].filter(func(o: Dictionary) -> bool: return o["owned"]).map(func(o: Dictionary) -> int: return int(o["place"]))
+	for i: int in int(v["me"]["sidelines"]["slots"]):
+		if not taken.has(i + 1):
+			return "side%d" % i
+	return ""
 
 
 func _done(s: Array, v: Dictionary) -> bool:
@@ -70,6 +80,9 @@ func _done(s: Array, v: Dictionary) -> bool:
 			return yard.at == s[2] and yard.mode in ["menu", "tiles", "ask", "count", "pick", "deal"]
 		"talents":
 			return yard.mode == "talents"
+		"side":
+			if yard.mode != "yard" and yard.list == "sidelines":
+				return true
 		"end":
 			return false
 	# Ein Zug in dieser Jahreszeit, auch wenn er vor Mudders Satz kam.
@@ -80,7 +93,7 @@ func _done(s: Array, v: Dictionary) -> bool:
 			continue
 		if m["type"] == "end_turn":
 			break
-		if m["type"] == s[3] or s[3] == "milk" and m["type"] == "sell_good" and m["good"] == "milk":
+		if m["type"] == s[3] or s[3] == "side" and m["type"] == "buy_sideline" or s[3] == "milk" and m["type"] == "sell_good" and m["good"] == "milk":
 			return true
 	return false
 
@@ -103,6 +116,8 @@ func _there(kind: String, v: Dictionary) -> bool:
 			return me["corvee"] == "open"
 		"talents":
 			return int(me["talents"]["points"]) > 0
+		"side":
+			return int(me["sidelines"]["free"]) > 0
 	return true
 
 
