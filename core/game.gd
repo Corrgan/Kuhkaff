@@ -301,7 +301,7 @@ func _farm_candidates(farm: Dictionary, farm_id: int, out: Array) -> Array:
 		if not farm["stock"].has(good):
 			continue
 		if int(farm["stock"][good]) > 0:
-			out.append({"farm": farm_id, "type": "sell_good", "good": good, "qty_min": 1, "qty_max": farm["stock"][good]})
+			out.append({"farm": farm_id, "type": "sell_good", "good": good, "qty_min": 1, "qty_max": mini(farm["stock"][good], int(data["rules"]["trade"]["max_qty"]))})
 		var most: int = _affordable(farm, good)
 		if most > 0:
 			out.append({"farm": farm_id, "type": "buy_good", "good": good, "qty_min": 1, "qty_max": most})
@@ -708,7 +708,7 @@ func _help(farm_id: int) -> void:
 	_chore(farm_id, "CHORE_REPAIRED", mended, was)
 	if jobs.has("office"):
 		for good: String in farm["wish"]:
-			var spare: int = _spare_stock(farm, good)
+			var spare: int = mini(_spare_stock(farm, good), int(data["rules"]["trade"]["max_qty"]))
 			if int(farm["wish"][good]) > 0 and spare > 0 and int(data["goods"][good]["base"]) * int(state["market"][good]["level"]) / Market.FULL >= int(farm["wish"][good]):
 				was = _purse(farm)
 				if _try({"farm": farm_id, "type": "sell_good", "good": good, "qty": spare}, done) == 1:

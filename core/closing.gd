@@ -505,7 +505,7 @@ static func _lose(data: Dictionary, state: Dictionary, i: int, farm: Dictionary)
 	state["report"].append_array(Office.leave(data, state, i))
 
 
-## Der Lehnsherr nimmt die beste Kuh. Ohne Kinder gibt es keinen Erben, dann fällt der Hof an ihn.
+## Der Lehnsherr nimmt die beste Kuh. Ohne Kinder rückt entfernte Verwandtschaft nach, der Hof bleibt bestehen.
 static func _death(data: Dictionary, state: Dictionary, i: int, farm: Dictionary) -> void:
 	tell(state, -1, "HEAD_DIED", {"name": farm["head"]["name"], "farm": farm["name"]})
 	var best: Dictionary = {}
@@ -516,8 +516,7 @@ static func _death(data: Dictionary, state: Dictionary, i: int, farm: Dictionary
 		farm["cows"].erase(best)
 		tell(state, i, "HEAD_DUE_COW", {"cow": best["name"]})
 	if (farm["kids"] as Array).is_empty():
-		tell(state, -1, "CLOSE_NO_HEIR", {"farm": farm["name"]})
-		_lose(data, state, i, farm)
+		Family.relative(data, state, i, Talents.effect(data, farm, "heir_points"))
 	else:
 		farm["heir_due"] = true
 

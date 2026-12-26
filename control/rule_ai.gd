@@ -428,7 +428,7 @@ func _plans_goods(view: Dictionary) -> Array:
 	var value_held: int = 0
 	var must: int = maxi(0, _dues(view) + 60 - int(me["money"]))
 	for good: String in ["milk", "hay", "oats", "rye"]:
-		var n: int = _spare(view, good)
+		var n: int = mini(_spare(view, good), int(data["rules"]["trade"]["max_qty"]))
 		if n <= 0:
 			continue
 		now.append(_move(view, "sell_good", {"good": good, "qty": n}))

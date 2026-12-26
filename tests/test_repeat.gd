@@ -73,7 +73,7 @@ func test_goals_and_race() -> void:
 
 func test_start_order_is_fair() -> void:
 	for count: int in range(4, 9):
-		# Ohne Krankheit: Hier geht es um die Reihenfolge, kein Hof soll an fehlenden Erben fallen.
+		# Ohne Krankheit: Hier geht es um die Reihenfolge, kein Hof soll auf die Wahl eines Erben warten.
 		var data: Dictionary = epoch()
 		data["rules"]["family"]["cough_percent"] = 0
 		data["rules"]["family"]["cough_old_percent"] = 0

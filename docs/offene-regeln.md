@@ -52,7 +52,10 @@ Diese Punkte lassen die Regeln offen. Entschieden ist die einfachste Lösung in 
   Roggen, Hafer, Brache. Die Zimmerlehre lässt den Grundzins in der Kasse, die Kontorlehre Essen, Saat und Winterheu im Speicher.
 - **Tod** trifft nur, wer den Hof führt: Husten, dann Bett, dann erst der Tod. Partner und Mudder sterben nicht. Alter beim Start 36 bis 44.
 - **Erbe:** Jedes Kind kann es werden, auch ein kleines. Bis zur Wahl geht kein anderer Zug. Wer mitten aus der Lehre kommt, hat nichts gelernt.
-  Der verwitwete Partner arbeitet als zweite Kraft weiter. Ohne Kinder fällt der Hof an den Lehnsherrn.
+  Der verwitwete Partner arbeitet als zweite Kraft weiter.
+- **Tod ohne Kinder:** Der Hof fällt nicht. Ein entfernter Neffe oder eine Nichte übernimmt sofort, ohne Wahl und ohne Gelerntes, im Alter wie
+  beim Start. Die beste Kuh geht trotzdem an den Lehnsherrn. Das ersetzt „kein Erbe ist ein erlaubter Ausgang“; ein Spielende allein durch
+  Würfelpech soll es nicht geben.
 
 - **Heusparer** wirkt auf den Bedarf des ganzen Stalls, bevor gefüttert wird.
 - **Kälberglück:** +5 Punkte je Stufe nur zur Kalbzeit im Frühling. Mit 2 Punkten rund 51 statt 42 % Kälber im Jahr; in allen Jahreszeiten

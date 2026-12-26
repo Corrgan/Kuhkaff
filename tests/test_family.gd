@@ -369,23 +369,49 @@ func test_relearning_keeps_the_lead() -> void:
 	same(game.view(game.current_farm())["smith"]["tools"][0]["price"], price, "Nachlass bleibt")
 
 
-## Kein Erbe ist erlaubt, die Partie läuft aber weiter.
-func test_no_heir_never_hangs() -> void:
+## Ohne Kinder rückt ein Neffe oder eine Nichte nach: sofort, ohne Wahl, der Hof lebt weiter.
+func test_childless_death_brings_a_relative() -> void:
 	var data: Dictionary = epoch()
-	data["rules"]["family"]["cough_percent"] = 100
-	data["rules"]["family"]["cough_old_percent"] = 100
-	data["rules"]["family"]["bed_percent"] = 100
-	data["rules"]["family"]["death_percent"] = 100
+	for key: String in ["cough_percent", "cough_old_percent", "bed_percent", "death_percent"]:
+		data["rules"]["family"][key] = 100
+	var female: Dictionary = {}
+	for start: int in range(1, 13):
+		var game: Game = _game(start, data)
+		var farm: Dictionary = game.state["farms"][0]
+		_marry(farm)
+		farm.merge({"xp": 500, "traits": [{"id": "good_nursery", "level": 2}], "lead": "smith"}, true)
+		# Geburten aus, sonst gäbe es womöglich doch ein Kind.
+		data["rules"]["family"]["birth_percent"] = 0
+		var old: String = farm["head"]["name"]
+		for i: int in 3:
+			_fill(game)
+			end_turns(game, 4)
+		ok(farm["alive"] and farm["head"]["name"] != old, "neuer Kopf, Start %d" % start)
+		same([farm["heir_due"], farm["kids"], farm["xp"], farm["traits"], farm["lead"], farm["bonus_points"]], [false, [], 0, [], "", 2], "wie ein Erbe, nichts gelernt")
+		same([farm["partner"], farm["elder"]], [{}, "Talke"], "Verwitwete bleiben zweite Kraft")
+		var age: int = Family.years(game.state, farm["head"]["born"])
+		ok(age >= 36 and age <= 44, "Alter wie beim Start: %d" % age)
+		var news: Array = game.state["report"].filter(func(e: Dictionary) -> bool: return e["key"] in ["NEWS_NEPHEW", "NEWS_NIECE"] and e["args"]["farm"] == farm["name"])
+		same([news.size(), int(news[0]["to"]), news[0]["key"] == "NEWS_NIECE"], [1, -1, farm["head"]["female"]], "Meldung an alle")
+		female[farm["head"]["female"]] = true
+	same(female.size(), 2, "Neffen und Nichten")
+
+
+## Auch wenn jeder sofort stirbt, läuft die Partie bis zum Ende und lässt sich unterwegs laden.
+func test_every_head_dies_and_the_game_goes_on() -> void:
+	var data: Dictionary = epoch()
+	for key: String in ["cough_percent", "cough_old_percent", "bed_percent", "death_percent"]:
+		data["rules"]["family"][key] = 100
 	var session: Session = Session.for_game(new_game(6, 4, "rule", data))
+	for i: int in 700:
+		session.step()
+	var got: Dictionary = Session.from_data(data, Canon.parse(JSON.stringify(session.to_data()))["value"])
+	ok(got["ok"], "lädt nicht: " + got["reason"])
 	session.run_to_end()
+	got["session"].run_to_end()
 	ok(session.game.is_over(), "Partie zu Ende")
+	same(got["session"].game.state_hash(), session.game.state_hash(), "nach dem Laden gleich")
 	same(session.rejections, [], "nichts abgelehnt")
-	var human: Game = _game(6, data)
-	for i: int in 3:
-		end_turns(human, 4)
-		_fill(human)
-	ok(human.is_over(), "ohne Kinder fallen alle, dann ist Schluss")
-	same(human.state["report"][-1]["key"], "GAME_OVER_NOBODY", "ohne Sieger")
 
 
 func test_save_keeps_the_family() -> void:
@@ -423,3 +449,26 @@ func test_computer_farms_use_the_family() -> void:
 			married += 1 if not farm["partner"].is_empty() else 0
 			kids += farm["kids"].size()
 	ok(married >= 6 and kids >= 6 and learned >= 3, "verheiratet %d, Kinder %d, Lehrversuche %d" % [married, kids, learned])
+
+
+## Mehr als eine Fuhre im Lager: Angeboten wird nur, was in einem Zug geht, und der Kontor-Helfer verkauft diese Menge.
+func test_sell_offers_stay_within_one_load() -> void:
+	var game: Game = _game()
+	var who: int = game.current_farm()
+	var farm: Dictionary = _me(game)
+	farm["stock"]["milk"] = 723
+	farm["money"] = 100000
+	for move: Dictionary in game.legal_moves(who):
+		if not move.has("qty_max"):
+			continue
+		var full: Dictionary = move.duplicate()
+		for key: String in ["qty", "price", "due_in"]:
+			if full.has(key + "_max"):
+				full[key] = full[key + "_max"] if key == "qty" else full[key + "_min"]
+				full.erase(key + "_min")
+				full.erase(key + "_max")
+		same(game.check(full), "", "%s mit Höchstmenge" % full["type"])
+	_child(game, farm, 20, {"learned": "office"})
+	farm["wish"]["milk"] = 1
+	end_turns(game, 1)
+	same(farm["stock"]["milk"], 223, "der Helfer verkauft 500")

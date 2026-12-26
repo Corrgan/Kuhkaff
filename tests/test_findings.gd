@@ -195,7 +195,7 @@ func test_storing_grain_pays() -> void:
 	var autumn_sum: int = 0
 	var spring_sum: int = 0
 	var level: Array = [0, 0, 0, 0]
-	# Ohne Krankheit: Sonst fällt ein Hof mittendrin an fehlenden Erben und kommt nicht mehr dran.
+	# Ohne Krankheit: Sonst wartet ein Hof mittendrin auf die Wahl des Erben, und die Schleife hängt.
 	var healthy: Dictionary = epoch()
 	healthy["rules"]["family"]["cough_percent"] = 0
 	healthy["rules"]["family"]["cough_old_percent"] = 0

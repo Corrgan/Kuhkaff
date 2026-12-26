@@ -345,12 +345,31 @@ static func inherit(data: Dictionary, state: Dictionary, farm_id: int, id: int, 
 	var farm: Dictionary = state["farms"][farm_id]
 	var kid: Dictionary = find_kid(farm, id)
 	farm["kids"].erase(kid)
+	# Wer aus der Lehre geholt wird, hat noch nichts gelernt.
+	var lead: String = "" if kid["trade"] != "" else (HOME if kid["learned"] == "" else kid["learned"])
+	_take_over(data, state, farm, {"name": kid["name"], "female": kid["female"], "born": kid["born"], "health": WELL}, lead, extra_points)
+	state["sales"].append({"to": -1, "key": "NEWS_HEIR", "args": {"farm": farm["name"], "name": kid["name"]}})
+	return [{"key": "HEIR_CHOSEN", "args": {"name": kid["name"]}}]
+
+
+## Ohne Kinder übernimmt sofort entfernte Verwandtschaft, ohne Wahl und ohne etwas gelernt zu haben.
+static func relative(data: Dictionary, state: Dictionary, farm_id: int, extra_points: int) -> void:
+	var farm: Dictionary = state["farms"][farm_id]
+	var ages: Array = rules(data)["head_age"]
+	var female: bool = Rng.chance(state["rng"], 50)
+	var name: String = _name(data, state, female, _taken_names(farm))
+	var born: int = int(state["round"]) - 4 * Rng.between(state["rng"], ages[0], ages[1])
+	_take_over(data, state, farm, {"name": name, "female": female, "born": born, "health": WELL}, "", extra_points)
+	_tell(state, -1, "NEWS_NIECE" if female else "NEWS_NEPHEW", {"farm": farm["name"], "name": name})
+
+
+## Ein neuer Kopf: Der verwitwete Partner arbeitet als zweite Kraft weiter, der Talentbaum ist leer.
+static func _take_over(data: Dictionary, state: Dictionary, farm: Dictionary, head: Dictionary, lead: String, extra_points: int) -> void:
 	farm["elder"] = farm["partner"].get("name", farm["elder"])
 	farm["partner"] = {}
-	farm["head"] = {"name": kid["name"], "female": kid["female"], "born": kid["born"], "health": WELL}
+	farm["head"] = head
 	farm["heir_due"] = false
-	# Wer aus der Lehre geholt wird, hat noch nichts gelernt.
-	farm["lead"] = "" if kid["trade"] != "" else (HOME if kid["learned"] == "" else kid["learned"])
+	farm["lead"] = lead
 	farm["xp"] = 0
 	farm["xp_rest"] = 0
 	farm["traits"] = []
@@ -361,9 +380,7 @@ static func inherit(data: Dictionary, state: Dictionary, farm_id: int, id: int, 
 	farm["bonus_points"] = extra_points
 	if farm["lead"] == "official":
 		farm["favor"] = mini(100, int(farm["favor"]) + int(rules(data)["lead_favor"]))
-	state["sales"].append({"to": -1, "key": "NEWS_HEIR", "args": {"farm": farm["name"], "name": kid["name"]}})
 	new_season(data, state, farm)
-	return [{"key": "HEIR_CHOSEN", "args": {"name": kid["name"]}}]
 
 
 # --- Was die Lehre des Kopfs bringt ---------------------------------------------------------------

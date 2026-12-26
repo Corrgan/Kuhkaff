@@ -570,8 +570,11 @@ msgstr "{name} von {farm} ist gestorben."
 msgid "HEAD_DUE_COW"
 msgstr "Der Lehnsherr nimmt die beste Kuh: {cow}."
 
-msgid "CLOSE_NO_HEIR"
-msgstr "{farm} hat keinen Erben. Der Hof fällt an den Lehnsherrn."
+msgid "NEWS_NEPHEW"
+msgstr "Auf {farm} gab es keine Kinder. Ein entfernter Neffe übernimmt: {name}."
+
+msgid "NEWS_NIECE"
+msgstr "Auf {farm} gab es keine Kinder. Eine entfernte Nichte übernimmt: {name}."
 
 msgid "HEIR_CHOSEN"
 msgstr "{name} führt jetzt den Hof."

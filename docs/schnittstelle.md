@@ -90,7 +90,7 @@ Jeder Zug trägt `farm` und `type`. Fehlende oder zusätzliche Felder führen zu
 | `manure` | `field` | immer, wenn genug Mist da ist |
 | `care` | `cow` | jede erwachsene Kuh, jede Runde |
 | `corvee` | `mode`: „work“ oder „pay“ | Sommer, Herbst |
-| `buy_good`, `sell_good` | `good`, `qty` | immer |
+| `buy_good`, `sell_good` | `good`, `qty` | immer; höchstens `trade.max_qty` (500) je Zug |
 | `hire_laborer` | – | Sommer, Herbst |
 | `hire_hand` | – | Herbst, für das ganze Folgejahr |
 | `ask_land` | `kind`: „field“ oder „meadow“ | Winter |
@@ -222,6 +222,9 @@ der Hof ihn mit Talent sieht. Ereignisse: `TALENT_LEARNED`, `TALENTS_RESET`, `MA
 
 `suitors[]`: `id`, `name`, `female`, `kind` (Text `SUITOR_…`), `tier`, `look`, `dowry` {`money`, `cows`, `calves`, `fields`, `days`},
 `choices[]` = alle acht Zusammenstellungen aus `present`/`dance`/`brag` mit `percent`, `parts`, `reason`.
+
+Stirbt der Kopf und es gibt Kinder, ist `heir_due` gesetzt und nur `choose_heir` geht. Ohne Kinder übernimmt sofort Verwandtschaft
+(`NEWS_NEPHEW` / `NEWS_NIECE` mit `farm` und `name`), `heir_due` bleibt aus.
 
 `children[]`: `id`, `name`, `female`, `years`, `rounds`, `adult`, `gift`, `learned`, `trade` (gerade in der Lehre), `rounds_left`, `helps`
 ("" = hilft nicht), `apply[]` je Lehre `trade` (Text `TRADE_…`), `percent`, `parts`, `reason` und `bribe` {`percent`, `parts`, `reason`}.
