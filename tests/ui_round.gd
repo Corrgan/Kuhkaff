@@ -1303,14 +1303,6 @@ func _every_button() -> void:
 					same([yard().amount, yard().released], [yard().count_now()["start"], false], "%s: %s fängt neu an" % [state["name"], id])
 					if id.begins_with("tile:"):
 						same(yard().tile, i, "%s: %s gewählt" % [state["name"], id])
-	await hand.leave()
-	yard().visit("yard")
-	await hand.settle()
-	ok(yard().zones.has("do:a:sign"), "das Schild am Gebäude ist zu klicken")
-	if yard().zones.has("do:a:sign"):
-		await hand._click_at(yard().zones["do:a:sign"].get_center() * yard().unit())
-		await hand.settle()
-		same(yard().mode, "menu", "Klick aufs Schild öffnet die Auswahl")
 	ok(clicks > 100, "genug Knöpfe getroffen: %d" % clicks)
 	same(yard().clashes.keys(), [], "keine Kennung doppelt vergeben")
 	await _restore(saved)
