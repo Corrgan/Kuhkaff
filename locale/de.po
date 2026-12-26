@@ -2082,6 +2082,12 @@ msgstr "So viel fehlt gar nicht mehr."
 msgid "UI_PLACE_CARPENTER"
 msgstr "Zimmerei"
 
+msgid "UI_PLACE_SMITH"
+msgstr "Dorfschmiede"
+
+msgid "UI_PLACE_OFFICE"
+msgstr "Kontor"
+
 msgid "UI_PLACE_LORD"
 msgstr "Gutshof"
 
@@ -2142,17 +2148,83 @@ msgstr "{n} je Tag"
 msgid "UI_KEEPS"
 msgstr "hält länger"
 
+msgid "UI_BOARD"
+msgstr "Aushänge"
+
+msgid "UI_BOARD_HINT"
+msgstr "Aufträge annehmen. Höchstens {n} gleichzeitig."
+
+msgid "UI_COW_WANTED"
+msgstr "Kuh gesucht"
+
+msgid "UI_DELIVER"
+msgstr "Liefern"
+
+msgid "UI_DELIVER_ALL"
+msgstr "Alles liefern"
+
+msgid "UI_DELIVER_HINT"
+msgstr "Gibt ab, was für die angenommenen Aufträge da ist."
+
+msgid "UI_FREE"
+msgstr "frei"
+
+msgid "UI_FREE_HINT"
+msgstr "Hier passt noch ein Auftrag hin."
+
 msgid "UI_HELD"
 msgstr "Angenommen"
 
+msgid "UI_LINE_OFFICE"
+msgstr "{n} Aushänge, {held} angenommen"
+
+msgid "UI_NO_HONOR"
+msgstr "Zählt nicht fürs Ansehen."
+
 msgid "UI_OF"
 msgstr "{n} von {all}"
+
+msgid "UI_OPEN_REST"
+msgstr "Noch offen: {n}"
+
+msgid "UI_STILL_OPEN"
+msgstr "dann offen: {n}"
+
+msgid "UI_TAKE"
+msgstr "Annehmen"
+
+msgid "UI_TODAY"
+msgstr "Heute wäre das {money} wert."
 
 msgid "UI_TODAY_SHORT"
 msgstr "heute {money_text}"
 
 msgid "UI_UNTIL_YEARS"
 msgstr "bis {n} J."
+
+msgid "UI_DUE_NOW_0"
+msgstr "im Frühling"
+
+msgid "UI_DUE_NOW_1"
+msgstr "im Sommer"
+
+msgid "UI_DUE_NOW_2"
+msgstr "im Herbst"
+
+msgid "UI_DUE_NOW_3"
+msgstr "im Winter"
+
+msgid "UI_DUE_0"
+msgstr "bis Frühling"
+
+msgid "UI_DUE_1"
+msgstr "bis Sommer"
+
+msgid "UI_DUE_2"
+msgstr "bis Herbst"
+
+msgid "UI_DUE_3"
+msgstr "bis Winter"
 
 msgid "UI_BUILD"
 msgstr "Bauen"
@@ -2216,6 +2288,30 @@ msgstr "Zimmerei"
 
 msgid "UI_LOC_SMITHY"
 msgstr "Schmiede"
+
+msgid "UI_LINE_SMITH"
+msgstr "Werkzeug: {n} von {all}"
+
+msgid "UI_TOOLS"
+msgstr "Werkzeug"
+
+msgid "UI_TOOLS_HINT"
+msgstr "Gutes Werkzeug spart Arbeitstage."
+
+msgid "UI_OWNED"
+msgstr "Hast du schon."
+
+msgid "TOOL_DUNG_FORK_SHORT"
+msgstr "Mistforke"
+
+msgid "TOOL_SCYTHE_SHORT"
+msgstr "Gute Sense"
+
+msgid "TOOL_PLOUGH_SHORT"
+msgstr "Eisenpflug"
+
+msgid "TOOL_WAGON_SHORT"
+msgstr "Wagen"
 
 msgid "UI_DAYS"
 msgstr "Tage: {n}"

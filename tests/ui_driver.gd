@@ -419,6 +419,9 @@ func to_tile(id: String) -> void:
 	var ids: Array = _yard().window["tiles"].map(func(t: Dictionary) -> String: return t["id"])
 	if not ids.has(id):
 		fail("Keine Kachel %s, nur %s" % [id, ids])
+	# Kontor: oben die Aushänge, darunter die angenommenen Aufträge.
+	if device != "mouse" and _other_row(ids.find(id)):
+		await command("up" if ids.find(id) < _yard().window["slots"] else "down")
 	for i: int in 60:
 		if trouble != "" or _yard().tile == ids.find(id):
 			return
@@ -435,9 +438,20 @@ func to_tile(id: String) -> void:
 
 
 func tile(id: String) -> void:
+	var at: int = _yard().window["tiles"].map(func(t: Dictionary) -> String: return t["id"]).find(id)
+	# Mit der Maus klickt man eine Kachel der anderen Reihe gleich an.
+	if device == "mouse" and at >= 0 and _other_row(at):
+		await _click_at(_spot(_yard().zones["tile:%d" % at]))
+		await settle()
+		return
 	await to_tile(id)
 	await command("a")
 	await settle()
+
+
+func _other_row(want: int) -> bool:
+	var slots: int = _yard().window.get("slots", _yard().window["tiles"].size())
+	return (want < slots) != (_yard().tile < slots)
 
 
 ## Stellt die Menge ein: große Schritte, dann einzelne.

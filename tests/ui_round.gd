@@ -58,7 +58,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _carpenter, _triggers, _all_open, _lost, _evening, _bailiff, _vibration]:
+	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _people, _carpenter, _workshops, _triggers, _all_open, _lost, _evening, _bailiff, _vibration]:
 		motor.hits.clear()
 		var before: int = checks
 		await part.call()
@@ -320,6 +320,21 @@ func _manor() -> void:
 	await hand.leave()
 
 
+## Haupthaus: ein Knecht und ein Tagelöhner.
+func _people() -> void:
+	# Ein Knecht wird nur im Herbst gedungen.
+	await _start(7, 2, 4)
+	await hand.option("people", "hire")
+	for type: String in ["hire_hand", "hire_laborer"]:
+		await hand.to_tile(type)
+		if yard().tile_now()["reason"] == "":
+			await hand.command("a")
+			await hand.settle()
+			same(moves()[-1]["type"], type, "angeheuert: " + type)
+	ok(moves().any(func(m: Dictionary) -> bool: return m["type"] == "hire_hand"), "ein Knecht ist dabei")
+	await hand.leave()
+
+
 ## Zimmerei: beide Seiten mit LB und RB, ein Ausbau.
 func _carpenter() -> void:
 	await _start(7, 1, 4)
@@ -336,6 +351,28 @@ func _carpenter() -> void:
 	if not ready.is_empty():
 		await hand.tile(ready[0]["id"])
 		same(moves()[-1], {"farm": 0, "type": "build", "building": ready[0]["id"]}, "in Auftrag gegeben")
+	await hand.leave()
+
+
+## Schmied und Kontor: ein Werkzeug kaufen, einen Auftrag annehmen.
+func _workshops() -> void:
+	await _start(7, 1, 4)
+	await hand.option("smith", "tools")
+	var ready: Array = yard().window["tiles"].filter(func(t: Dictionary) -> bool: return t["reason"] == "" and not t["act"].is_empty())
+	ok(not ready.is_empty(), "ein Werkzeug ist bezahlbar")
+	if not ready.is_empty():
+		await hand.tile(ready[0]["id"])
+		same(moves()[-1], {"farm": 0, "type": "buy_tool", "tool": ready[0]["id"]}, "gekauft")
+	await hand.leave()
+	await hand.option("office", "board")
+	ready = yard().window["tiles"].filter(func(t: Dictionary) -> bool: return t["reason"] == "" and t["act"].get("label", "") == Texts.say("UI_TAKE"))
+	if not ready.is_empty():
+		await hand.tile(ready[0]["id"])
+		same(moves()[-1]["type"], "take_contract", "angenommen")
+		await hand.command("down")
+		ok(yard().tile >= int(yard().window["slots"]), "runter geht zu den angenommenen")
+		await hand.command("up")
+		ok(yard().tile < maxi(1, int(yard().window["slots"])), "und wieder hoch")
 	await hand.leave()
 
 
@@ -378,12 +415,12 @@ func _triggers() -> void:
 	# Draußen wechseln LB und RB den Ort, einmal reihum und wieder nach Hause.
 	var here: String = yard().location
 	var rounds: Array[String] = []
-	for i: int in 4:
+	for i: int in 5:
 		await hand.command("page_next")
 		await hand.settle()
 		rounds.append(yard().location)
 		same(yard().mode, "yard", "Ortswechsel öffnet nichts")
-	same([rounds.size(), rounds[-1]], [4, here], "RB kommt nach vier Orten zurück")
+	same([rounds.size(), rounds[-1]], [5, here], "RB kommt nach fünf Orten zurück")
 	await hand.command("page_prev")
 	await hand.command("page_next")
 	same(yard().location, here, "LB ist der Rückweg")

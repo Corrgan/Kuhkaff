@@ -17,12 +17,13 @@ const Texts := preload("res://io/texts.gd")
 
 const LOCATIONS: Dictionary = {
 	"yard": {"map": "res://assets/map.json", "start": "cows", "pages": ["fields", "cows", "goods", "people", "near"]},
-	"city": {"map": "res://assets/map_city.json", "start": "market", "pages": ["market"]},
+	"city": {"map": "res://assets/map_city.json", "start": "market", "pages": ["market", "office"]},
 	"manor": {"map": "res://assets/map_manor.json", "start": "lord", "pages": ["lord"]},
 	"carpenter": {"map": "res://assets/map_carpenter.json", "start": "workshop", "pages": ["carpenter"]},
+	"smithy": {"map": "res://assets/map_smithy.json", "start": "smith", "pages": ["smith"]},
 }
 ## Reihenfolge für LB und RB.
-const ORDER: Array[String] = ["yard", "city", "manor", "carpenter"]
+const ORDER: Array[String] = ["yard", "city", "manor", "carpenter", "smithy"]
 ## Wimpel oben: {Kennung: [Tuch, Symbol, kleines Symbol]}. Die Reihenfolge gilt auch für RT und LT.
 const PENNANTS: Dictionary = {"ripe": ["ui_wimpel_sichel", "ui_sichel", "ui_k_sichel"], "grass": ["ui_wimpel_wiese", "ui_wiese", "ui_k_wiese"], "hungry": ["ui_wimpel_stall", "ui_stall", "ui_k_kuh"],
 	"corvee": ["ui_wimpel_fron", "ui_fron", "ui_k_fron"], "bailiff": ["ui_wimpel_fron", "ui_vogt", "ui_vogt"], "milk": ["ui_wimpel_milch", "ui_milch", "ui_k_kanne"]}

@@ -10,3 +10,8 @@
 - Beim Bieten zählen links und rechts einen Groschen, hoch und runter einen Pfennig. Mit der Maus zählt ein Klick auf den Betrag einen Pfennig drauf.
 - Auf den Kacheln beim Lehnsherrn steht „Zins“ und „Fron“, die langen Wörter passen nicht.
 - Meldungen unten links werden nie abgeschnitten: höchstens zwei Zeilen, wenn nötig über der Hinweiszeile. Ein Test prüft alle Meldungen aus de.po auf Überlänge.
+
+### Schmied und Kontor
+- Eigene Aufträge aushängen gibt es in der Oberfläche noch nicht, auch nicht mit mehreren Menschen.
+- Beim Werkzeug steht „vorher → nachher“ in Arbeitstagen, bei der Mistforke „2 je Tag“.
+- Wagen und Kuhaufträge: Passen mehrere Kühe, fragt die Kachel, welche (höchstens vier zur Wahl).

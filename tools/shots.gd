@@ -169,7 +169,7 @@ func _info(name: String) -> void:
 ## Die Orte außer dem Hof: Ansicht, Auswahl und jedes Fenster.
 func _trade() -> void:
 	await hand.begin(17, 2, 8)
-	for pair: Array in [["market", "buy"], ["lord", "lord"], ["workshop", "build"], ["workshop", "repair"]]:
+	for pair: Array in [["market", "buy"], ["office", "board"], ["lord", "lord"], ["workshop", "build"], ["workshop", "repair"], ["smith", "tools"]]:
 		await hand.go_to(pair[0])
 		await hand.settle()
 		await shot("ort-%s" % main.game.yard.location)
