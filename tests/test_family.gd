@@ -1,6 +1,7 @@
 extends "res://tests/case.gd"
 ## Familie (Regel 15), Satz für Satz.
 
+const Reserve := preload("res://core/reserve.gd")
 const Family := preload("res://core/family.gd")
 
 
@@ -472,3 +473,22 @@ func test_sell_offers_stay_within_one_load() -> void:
 	farm["wish"]["milk"] = 1
 	end_turns(game, 1)
 	same(farm["stock"]["milk"], 223, "der Helfer verkauft 500")
+
+
+func test_clerk_keeps_food_and_seed() -> void:
+	var game: Game = _game()
+	to_season(game, Closing.SUMMER)
+	_fill(game)
+	var farm: Dictionary = _me(game)
+	_child(game, farm, 20, {"learned": "office"})
+	farm["wish"]["rye"] = 1
+	farm["stock"]["rye"] = 200
+	for field: Dictionary in farm["fields"]:
+		field["crop"] = ""
+	var seed: int = Reserve.sowing_need(game.data, game.state, farm, "rye")
+	var keep: int = Reserve.food(game.data, game.state, farm, range(4)) + seed
+	ok(seed > 0, "im Herbst steht Roggensaat an")
+	var me: int = game.current_farm()
+	end_turns(game, 1)
+	var sold: Array = game.state["sales"].filter(func(e: Dictionary) -> bool: return e["to"] == me and e["key"] == "CHORE_SOLD")
+	same(sold.map(func(e: Dictionary) -> int: return e["args"]["n"]), [200 - keep], "verkauft wird nur, was nach Essen und Saat übrig ist")

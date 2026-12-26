@@ -757,10 +757,9 @@ func _try(move: Dictionary, events: Array) -> int:
 func _spare_stock(farm: Dictionary, good: String) -> int:
 	var keep: int = 0
 	if good == "rye":
-		keep = Reserve.food(data, state, farm, range(4))
+		keep = Reserve.food(data, state, farm, range(4)) + Reserve.sowing_need(data, state, farm, "rye")
 	elif good == "oats":
-		for field: Dictionary in farm["fields"]:
-			keep += Talents.seed_need(data, farm, data["crops"]["oats"]) if field["crop"] == "" else 0
+		keep = Reserve.sowing_need(data, state, farm, "oats")
 	elif good == "hay":
 		keep = Carpenter.before_spoil((farm["cows"] as Array).size() * int(data["rules"]["cow"]["hay_adult"]), Carpenter.spoil_permille(data, farm, good))
 	return maxi(0, int(farm["stock"][good]) - keep)
