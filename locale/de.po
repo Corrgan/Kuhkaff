@@ -442,7 +442,7 @@ msgid "REASON_NO_SUCH_TALENT"
 msgstr "Das Talent gibt es nicht."
 
 msgid "REASON_NO_POINTS"
-msgstr "Kein Punkt frei."
+msgstr "Kein Punkt frei. Den gibt es mit der nächsten Stufe."
 
 msgid "REASON_TALENT_FULL"
 msgstr "Mehr geht da nicht."
@@ -805,19 +805,19 @@ msgid "REASON_NOT_YOUR_TURN"
 msgstr "Du bist nicht dran."
 
 msgid "REASON_NO_DAYS"
-msgstr "Dafür reichen die Arbeitstage nicht."
+msgstr "Die Arbeitstage reichen nicht. Tagelöhner gibt es im Haupthaus, neue Tage nach dem Feierabend."
 
 msgid "REASON_NO_MONEY"
-msgstr "Dafür reicht das Geld nicht."
+msgstr "Das Geld reicht nicht. Milch, Korn oder eine Kuh verkaufen."
 
 msgid "REASON_NO_STOCK"
-msgstr "So viel liegt nicht im Lager."
+msgstr "So viel liegt nicht im Lager. Zukaufen kannst du am Speicher."
 
 msgid "REASON_NO_SEED"
-msgstr "Es fehlt Saatgut."
+msgstr "Es fehlt die Saat: Hafer im Frühling, Roggen im Herbst, zu kaufen am Speicher."
 
 msgid "REASON_NO_MANURE"
-msgstr "Nicht genug Mist. Hört man auch selten."
+msgstr "Nicht genug Mist. Jede große Kuh macht welchen, bis zum nächsten Feierabend."
 
 msgid "REASON_NO_SUCH_FIELD"
 msgstr "Dieses Feld gibt es nicht."
@@ -3209,3 +3209,75 @@ msgstr "Ansehen"
 
 msgid "UI_BOARD_EMPTY"
 msgstr "Heute hängt nichts aus."
+
+msgid "UI_SEED_MISSING"
+msgstr "Es fehlen {n} Scheffel {good} als Saat."
+
+msgid "UI_LINE_SEED"
+msgstr "Saat reicht für {fits} von {n} Feldern"
+
+msgid "UI_SEED_BROKE"
+msgstr "Kein Geld für die Saat: erst Milch oder eine Kuh verkaufen."
+
+msgid "UI_BUY_SEED"
+msgstr "{good} kaufen"
+
+msgid "UI_SEED_OATS"
+msgstr "Saat im Frühling: {fields} Felder brauchen {n} Scheffel. Zur Not zum Essen."
+
+msgid "UI_SEED_RYE"
+msgstr "Saat im Herbst: {fields} Felder brauchen {n} Scheffel. Und zum Essen."
+
+msgid "UI_KEEP_SEED"
+msgstr "{n} für die Saat"
+
+msgid "UI_KEEP_FOOD"
+msgstr "{n} zum Essen"
+
+msgid "UI_KEEP_WINTER"
+msgstr "{n} für den Winter"
+
+msgid "UI_KEPT"
+msgstr "Bleibt liegen: {what}."
+
+msgid "UI_KEPT_FREE"
+msgstr "Reserve freigegeben. Was jetzt fehlt, kostet später."
+
+msgid "UI_KEEP_RELEASE"
+msgstr "Reserve freigeben"
+
+msgid "UI_KEEP_AGAIN"
+msgstr "Reserve behalten"
+
+msgid "UI_OPEN_SOW"
+msgstr "{n} Felder säen"
+
+msgid "UI_OPEN_SEED"
+msgstr "Saat fehlt: {n} Scheffel {good}"
+
+msgid "UI_OPEN_HAY"
+msgstr "Heu für den Winter fehlt: {n} Fuder"
+
+msgid "UI_LOST_HEAD"
+msgstr "Da liegt noch was"
+
+msgid "UI_LOST_MOW"
+msgstr "Die Wiesen stehen noch. Ungemäht gibt es kein Heu für den Winter."
+
+msgid "UI_LOST_HARVEST"
+msgstr "Reifes Korn steht noch. Es verfault."
+
+msgid "UI_LOST_SOW"
+msgstr "Felder sind leer. Ohne Saat keine Ernte."
+
+msgid "UI_LOST_CORVEE"
+msgstr "Frondienst steht aus. Wer fehlt, zahlt."
+
+msgid "UI_LOST_GO"
+msgstr "Noch erledigen"
+
+msgid "UI_DELIVER_RESERVE"
+msgstr "Geht an die Reserve: {what}."
+
+msgid "UI_DELIVER_INTO"
+msgstr "Geht an die Reserve für Saat, Essen oder Winter."

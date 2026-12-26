@@ -11,6 +11,7 @@ const Smith := preload("res://core/smith.gd")
 const Carpenter := preload("res://core/carpenter.gd")
 const Office := preload("res://core/office.gd")
 const Talents := preload("res://core/talents.gd")
+const Reserve := preload("res://core/reserve.gd")
 const Family := preload("res://core/family.gd")
 const Sidelines := preload("res://core/sidelines.gd")
 
@@ -80,6 +81,7 @@ static func _me(data: Dictionary, state: Dictionary, farm: Dictionary) -> Dictio
 	out["seed"] = {}
 	for id: String in data["crops"]:
 		out["seed"][id] = Talents.seed_need(data, farm, data["crops"][id])
+	out["reserve"] = Reserve.view(data, state, farm)
 	out["hay_percent"] = 100 + Talents.effect(data, farm, "hay_percent")
 	out["family"] = Family.view(data, state, farm)
 	# Was der Haushalt je Jahreszeit aus dem Lager isst, der Gemüsegarten schon abgezogen.

@@ -204,8 +204,8 @@ func close_button(pen: Pen, box_end: float, y: float) -> void:
 func draw_work() -> void:
 	var work: Array = yard.game.open_work()
 	var wide: float = 110
-	for w: Array in work:
-		wide = maxf(wide, ceilf(Pen.width(w[0])) + 24)
+	for w: Dictionary in work:
+		wide = maxf(wide, ceilf(Pen.width(w["text"])) + 24)
 	var x: float = yard.room().x - 2 - wide
 	var y: float = 46
 	var high: float = 18 * work.size() + 36
@@ -214,7 +214,7 @@ func draw_work() -> void:
 	yard._pen.text(x + 8, y + 5, Texts.say("UI_WORK_HEAD"), Pen.SAND, -1, Pen.INK)
 	for i: int in work.size():
 		var r := Rect2(x + 4, y + 14 + 18 * i, wide - 8, 16)
-		button(yard._pen, r, work[i][0], "work%d" % i, "", "knopf_messing" if i == yard.choice else "knopf")
+		button(yard._pen, r, work[i]["text"], "work%d" % i, "", "knopf_messing" if i == yard.choice else "knopf")
 		yard.zones.erase("btn:work%d" % i)
 		yard.zones["work:%d" % i] = r
 	button(yard._pen, Rect2(x + wide - 54, y + high - 19, 50, 15), Texts.say("UI_BACK"), "b")

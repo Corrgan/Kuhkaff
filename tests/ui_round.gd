@@ -60,7 +60,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer]:
+	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed]:
 		if str(args["only"]) != "" and part.get_method() != args["only"]:
 			continue
 		motor.hits.clear()
@@ -1042,7 +1042,7 @@ func _pointer() -> void:
 		var end: Vector2 = yard().zones["end"].get_center()
 		same(yard().tip_at(end), "", "kein Schild über der offenen Arbeit")
 		same(yard().tip_after_click(end), "", "gleich nach dem Klick hängt nichts")
-		var first: String = main.game.open_work()[0][1]
+		var first: String = main.game.open_work()[0]["place"]
 		await hand._click_at(yard().zones["work:0"].get_center() * yard().unit())
 		await hand.settle()
 		same(yard().at, first, "die Zeile führt hin")
@@ -1070,3 +1070,45 @@ func _pointer() -> void:
 		await hand.press("sell_more")
 		same([yard().at, yard().mode], ["goods", "tiles"], "zum Verkaufen")
 	same(main.game.play.view(0)["round"], round_, "die Runde läuft noch")
+
+
+## Acker ohne Saat: „Hafer kaufen“, kaufen, säen, nur mit der Maus. Und die Reserve beim Verkaufen.
+func _seed() -> void:
+	if hand.device != "mouse":
+		return
+	await _start(7, 0, 4)
+	var farm: Dictionary = main.game.play.session.game.state["farms"][0]
+	farm["stock"]["oats"] = 0
+	farm["money"] = 2000
+	main.game.refresh()
+	var empty: int = me()["fields"].filter(func(f: Dictionary) -> bool: return f["crop"] == "").size()
+	var need: int = empty * int(me()["seed"]["oats"])
+	await hand.option("fields", "seed_buy")
+	same([yard().mode, yard().amount], ["count", need], "Mengenwahl mit der fehlenden Menge")
+	await hand.command("a")
+	await hand.settle()
+	same(me()["stock"]["oats"], need, "gekauft")
+	await hand.leave()
+	await hand.option("fields", "work_all")
+	await hand.settle()
+	same(me()["fields"].filter(func(f: Dictionary) -> bool: return f["crop"] == "").size(), 0, "alles gesät")
+	await hand.leave()
+
+	# Gesperrt ist, was zum Essen und zur Saat gebraucht wird; der eigene Knopf gibt es für diesen Verkauf frei.
+	await _start(7, 0, 4)
+	farm = main.game.play.session.game.state["farms"][0]
+	farm["stock"]["oats"] = need + 7
+	main.game.refresh()
+	await hand.option("goods", "sell")
+	await hand.to_tile("oats")
+	await hand.command("a")
+	var free: int = need + 7 - int(me()["reserve"]["oats"]["seed"]) - int(me()["reserve"]["oats"]["food"])
+	same([yard().mode, yard().count_now()["most"]], ["count", maxi(0, free)], "die Mengenwahl endet bei dem, was übrig ist")
+	await hand.command("x")
+	same(yard().amount, maxi(0, free), "„Alles“ auch")
+	await hand.command("page_next")
+	same(yard().count_now()["most"], need + 7, "freigegeben geht alles")
+	await hand.command("b")
+	await hand.command("a")
+	same(yard().count_now()["most"], maxi(0, free), "beim nächsten Verkauf wieder gesperrt")
+	await hand.leave()

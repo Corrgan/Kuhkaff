@@ -229,6 +229,10 @@ func key_for(move: Dictionary) -> String:
 
 func reason_for(move: Dictionary) -> String:
 	var key: String = key_for(move)
+	if key == "no_seed":
+		var crop: Dictionary = data["crops"][move["crop"]]
+		var lack: int = int(_view["me"]["seed"][move["crop"]]) - int(_view["me"]["stock"][crop["good"]])
+		return Texts.say("UI_SEED_MISSING", {"n": lack, "good": "GOOD_" + str(crop["good"]).to_upper()})
 	return "" if key == "" else Texts.reason(key)
 
 
@@ -275,11 +279,22 @@ func end_day() -> void:
 		yard.say(why)
 	elif bailiff_waits():
 		visit_bailiff()
-	elif Words.short(data, _view) > 0:
+	elif Words.short(data, _view) > 0 or not lost_work().is_empty():
 		yard.pause()
 		wants.emit("short")
 	else:
 		act({"type": "end_turn"})
+
+
+## Was mit dem Feierabend verfällt. Davor wird gewarnt, gesperrt wird nichts.
+func lost_work() -> Array:
+	return open_work().filter(func(w: Dictionary) -> bool: return w["lost"] and w["id"] in ["mow", "corvee", "harvest", "sow"])
+
+
+## Aus der Warnung dorthin, wo es zu tun ist.
+func go_to_work(place: String) -> void:
+	yard.choose(place)
+	yard.command("a")
 
 
 func bailiff_waits() -> bool:
@@ -305,27 +320,42 @@ func go_sell() -> void:
 	yard.command("a")
 
 
-## Was noch offen ist und Geld oder Vieh kostet, wenn es liegen bleibt: [[Satz, Platz]].
+## Was noch offen ist und Geld, Ernte oder Vieh kostet, wenn es liegen bleibt: [{id, text, place, lost}]. Das
+## Dringendste zuerst. lost = nach dem Feierabend ist die Gelegenheit vorbei und es lässt sich noch tun.
 func open_work() -> Array:
 	var me: Dictionary = _view["me"]
+	var season: int = _view["season"]
 	var out: Array = []
-	if me["corvee"] == "open":
-		out.append([Texts.say("UI_OPEN_CORVEE"), "lord"])
-	var hungry: int = CowsPage.hungry(me["cows"]).size()
-	if hungry > 0:
-		out.append([Texts.say("UI_OPEN_COWS", {"n": hungry}), "cows"])
+	var add: Callable = func(id: String, text: String, place: String, lost: bool = false) -> void:
+		out.append({"id": id, "text": text, "place": place, "lost": lost})
 	var ripe: int = FieldsPage.ripe_fields(_view).size()
 	if ripe > 0:
-		out.append([Texts.say("UI_OPEN_FIELDS", {"n": ripe}), "fields"])
+		add.call("harvest", Texts.say("UI_OPEN_FIELDS", {"n": ripe}), "fields", int(me["days"]) >= int(me["work"]["harvest"]["next"]))
 	var tall: int = FieldsPage.tall_meadows(_view).size()
 	if tall > 0:
 		var enough: bool = int(me["days"]) >= int(me["work"]["mow"]["next"])
-		out.append([Texts.say("UI_OPEN_MEADOWS" if enough else "UI_OPEN_MEADOWS_NO_DAYS", {"n": tall}), "meadows"])
-	if int(me["stock"]["milk"]) > 0:
-		out.append([Texts.say("UI_OPEN_MILK", {"n": me["stock"]["milk"]}), "cows"])
+		add.call("mow", Texts.say("UI_OPEN_MEADOWS" if enough else "UI_OPEN_MEADOWS_NO_DAYS", {"n": tall}), "meadows", enough)
+	var sow: Dictionary = Words.sowing(data, _view)
+	if not sow.is_empty() and sow["empty"] > 0:
+		if sow["fits"] > 0:
+			add.call("sow", Texts.say("UI_OPEN_SOW", {"n": sow["fits"]}), "fields", int(me["days"]) >= int(me["work"]["sow"]["next"]))
+		if sow["empty"] > sow["fits"]:
+			add.call("seed", Texts.say("UI_OPEN_SEED", {"n": sow["lack"], "good": "GOOD_" + str(sow["good"]).to_upper()}), "fields")
+	if me["corvee"] == "open":
+		add.call("corvee", Texts.say("UI_OPEN_CORVEE"), "lord", true)
+	var hungry: int = CowsPage.hungry(me["cows"]).size()
+	if hungry > 0:
+		add.call("care", Texts.say("UI_OPEN_COWS", {"n": hungry}), "cows")
 	var short: int = Words.short(data, _view)
 	if short > 0 and not bailiff_waits():
-		out.append([Texts.say("UI_OPEN_SHORT", {"money_text": Texts.money(short, "SHORT")}), "goods"])
+		add.call("money", Texts.say("UI_OPEN_SHORT", {"money_text": Texts.money(short, "SHORT")}), "goods")
+	# Im Sommer zeigt das Mähen den Weg, ab Herbst hilft nur noch zukaufen oder eine Kuh weniger.
+	if season >= 2:
+		var lack: int = CowsPage.winter_hay(data, _view) - int(me["stock"]["hay"])
+		if lack > 0:
+			add.call("hay", Texts.say("UI_OPEN_HAY", {"n": lack}), "hay")
+	if int(me["stock"]["milk"]) > 0:
+		add.call("milk", Texts.say("UI_OPEN_MILK", {"n": me["stock"]["milk"]}), "cows")
 	return out
 
 

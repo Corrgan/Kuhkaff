@@ -15,6 +15,7 @@ const Smith := preload("res://core/smith.gd")
 const Carpenter := preload("res://core/carpenter.gd")
 const Office := preload("res://core/office.gd")
 const Talents := preload("res://core/talents.gd")
+const Reserve := preload("res://core/reserve.gd")
 const Family := preload("res://core/family.gd")
 const Sidelines := preload("res://core/sidelines.gd")
 
@@ -756,10 +757,7 @@ func _try(move: Dictionary, events: Array) -> int:
 func _spare_stock(farm: Dictionary, good: String) -> int:
 	var keep: int = 0
 	if good == "rye":
-		var need: int = Family.food_need(data, state, farm)
-		for s: int in 4:
-			keep += maxi(0, need - Sidelines.grain(data, farm, s))
-		keep = Carpenter.before_spoil(keep, Carpenter.spoil_permille(data, farm, good))
+		keep = Reserve.food(data, state, farm, range(4))
 	elif good == "oats":
 		for field: Dictionary in farm["fields"]:
 			keep += Talents.seed_need(data, farm, data["crops"]["oats"]) if field["crop"] == "" else 0

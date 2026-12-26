@@ -731,6 +731,9 @@ func perform(m: Dictionary) -> bool:
 			await tile(type)
 		"buy_good", "sell_good":
 			await tile(m["good"])
+			# Wer mehr verkauft als übrig ist, muss die Reserve erst freigeben.
+			if _yard().count_now().has("free") and int(m["qty"]) > int(_yard().count_now()["most"]):
+				await command("page_next")
 			await set_amount(m["qty"])
 			await command("a")
 		"buy_cows":

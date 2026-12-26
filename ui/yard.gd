@@ -72,6 +72,10 @@ var tips: Array = []
 var _hover_at := Vector2.INF
 var _hover_since: int = 0
 var _tip_shown: String = ""
+## Die Reserve ist für diesen einen Verkauf freigegeben.
+var released: bool = false
+## So viel soll die nächste Mengenwahl vorschlagen. 0 = wie üblich.
+var _wanted: int = 0
 var _clicked_at := Vector2.INF
 ## Beginn des Haltens, -1 = nicht gehalten.
 var held_since: int = -1
@@ -260,7 +264,10 @@ func tile_now() -> Dictionary:
 
 ## Die Menge, die gerade eingestellt wird.
 func count_now() -> Dictionary:
-	return tile_now()["second" if bidding else "act"]["count"]
+	var c: Dictionary = tile_now()["second" if bidding else "act"]["count"]
+	if released and c.has("free"):
+		c = c.merged({"most": c["free"], "least": 1}, true)
+	return c
 
 
 func choose(id: String, move_view: bool = true) -> void:
@@ -387,6 +394,9 @@ func command(c: String) -> void:
 			info = false
 		"next", "prev":
 			_jump(1 if c == "next" else -1)
+		"page_next", "page_prev" when mode == "count" and count_now().has("kept"):
+			released = not released
+			_add(0)
 		"page_next", "page_prev":
 			_turn_page(1 if c == "page_next" else -1)
 		"zoom":
@@ -489,6 +499,9 @@ func _confirm() -> void:
 			_do(o)
 		"count":
 			var c: Dictionary = count_now()
+			if amount <= 0:
+				say(c["kept"])
+				return
 			var move: Dictionary = c["move"].call(amount)
 			mode = "tiles"
 			if _direct:
@@ -509,7 +522,11 @@ func _pick() -> void:
 func _start_count(for_bid: bool) -> void:
 	bidding = for_bid
 	mode = "count"
+	released = false
 	amount = count_now()["start"]
+	if _wanted > 0:
+		amount = clampi(_wanted, count_now()["least"], count_now()["most"])
+		_wanted = 0
 
 
 func _step_back() -> void:
@@ -595,6 +612,7 @@ func _do(o: Dictionary) -> void:
 	elif action.has("list"):
 		list = action["list"]
 		_direct = action.get("count", false)
+		_wanted = action.get("amount", 0)
 		_open_window(action.get("tile", ""))
 
 
@@ -812,7 +830,7 @@ func _to_work(i: int) -> void:
 	if i >= work.size():
 		return
 	mode = "yard"
-	choose(work[i][1])
+	choose(work[i]["place"])
 	command("a")
 
 
@@ -897,7 +915,7 @@ func _process(_delta: float) -> void:
 				_warned = true
 				var work: Array = game.open_work()
 				if not work.is_empty():
-					say(Texts.say("UI_END_OPEN", {"list": ", ".join(work.map(func(w: Array) -> String: return w[0]))}))
+					say(Texts.say("UI_END_OPEN", {"list": ", ".join(work.map(func(w: Dictionary) -> String: return w["text"]))}))
 	for until: int in [_note[1], _flash[1], _bubble[2]]:
 		if until > 0 and now - until in range(0, 100):
 			touch()
@@ -1073,6 +1091,8 @@ func hints() -> Array:
 			out = [[["ways"], Texts.say("UI_AMOUNT"), 0], [["prev", "next"], Texts.say("UI_TEN_GR"), 0], [["a"], Texts.say("UI_BID"), 0], [["b"], Texts.say("UI_CANCEL"), 0]]
 		"count":
 			out = [[["prev", "next"], Texts.say("UI_DO_TEN"), 0], [["x"], Texts.say("UI_DO_MOST"), 0], [["a"], tile_now()["act"]["label"], 0], [["b"], Texts.say("UI_BACK"), 0]]
+			if count_now().has("kept"):
+				out.insert(2, [["page_next"], Texts.say("UI_KEEP_AGAIN" if released else "UI_KEEP_RELEASE"), 0])
 	return out
 
 
