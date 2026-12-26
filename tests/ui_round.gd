@@ -525,7 +525,49 @@ func _sell_list() -> void:
 	for i: int in cells.size():
 		var off: float = (heads[i].global_position.x - cells[i].global_position.x) / heads[i].get_global_transform().get_scale().x
 		ok(absf(off + 5.0) < 1.5, "Kopf über der Spalte %d, Abstand %s" % [i, off])
+	# Die gewählte Zeile liegt immer ganz im sichtbaren Teil: beim Öffnen mit einer Kuh weit unten, beim Weitergehen,
+	# nach dem Umsortieren, nach der Rückkehr aus dem Preisblatt und nach dem Verkaufen.
 	await hand.press("trade_close")
+	await hand.frames(3)
+	main.game.open_trade(int(trade._rows[-1]))
+	await hand.frames(8)
+	_row_seen("Öffnen mit der untersten Kuh")
+	await hand.press("own:%d" % trade._rows[-1])
+	await hand.press("sort1:name")
+	await hand.frames(6)
+	_row_seen("Sortieren")
+	await hand.press("sort1:name")
+	await hand.frames(6)
+	_row_seen("Sortieren andersherum")
+	if hand.device != "mouse":
+		await hand.press("own:%d" % trade._rows[0])
+		await hand.press("own:%d" % trade._rows[0])
+		for way: String in ["down", "up"]:
+			await hand.press("trade_close")
+			await hand.frames(3)
+			main.game.open_trade(int(trade._rows[0 if way == "down" else -1]))
+			await hand.frames(8)
+			for i: int in 8:
+				await hand.command(way)
+				await hand.frames(3)
+				_row_seen("weiter nach %s, Schritt %d" % [way, i])
+	await hand.press("own:%d" % trade._rows[-1])
+	await hand.press("list")
+	await hand.press("form_close")
+	await hand.frames(6)
+	_row_seen("Rückkehr aus dem Preisblatt")
+	await hand.press("own:%d" % trade._rows[-1])
+	await hand.press("to_market")
+	await hand.frames(8)
+	_row_seen("Verkaufen")
+	await hand.press("trade_close")
+
+
+func _row_seen(when: String) -> void:
+	var trade: Control = main.game.trade
+	var line: Button = trade.find("own:%d" % trade.current)
+	var inside: bool = line != null and trade.list.get_global_rect().grow(1).encloses(line.get_global_rect())
+	ok(inside, "%s: gewählte Zeile im sichtbaren Teil, %s in %s" % [when, line.get_global_rect() if line != null else "keine", trade.list.get_global_rect()])
 
 
 func _more_cows(count_: int) -> void:

@@ -217,6 +217,27 @@ func _whole_rows() -> void:
 	list.size_flags_vertical = Control.SIZE_FILL
 	list.custom_minimum_size.y = rows * (ROW_HIGH + ROW_GAP) - ROW_GAP
 	_gap.visible = true
+	# Die Liste ist jetzt niedriger als beim Rollen zur Auswahl: noch einmal dorthin.
+	await get_tree().process_frame
+	_show_current()
+
+
+## Rollt so weit, dass die gewählte Zeile ganz zu sehen ist, und immer um ganze Zeilen. Selbst gerechnet: Godots
+## ensure_control_visible rechnet im vergrößerten Fenster mit Bildschirm- statt Blattpunkten und rollt zu weit.
+## follow_focus bleibt trotzdem an, sonst überspringt die Pfeilsteuerung die weggerollten Zeilen.
+func _show_current() -> void:
+	var line: Button = find(_row_id(current))
+	if line == null or form != "":
+		return
+	var top: int = int((line.get_parent() as Control).position.y)
+	var step: int = ROW_HIGH + ROW_GAP
+	list.scroll_vertical = clampi(roundi(float(list.scroll_vertical) / step) * step, top + ROW_HIGH - int(list.size.y), top)
+
+
+func _focus_row(id: int) -> void:
+	_choose(id)
+	# Erst nach Godots eigenem Rollen.
+	_show_current.call_deferred()
 
 
 # --- Liste ------------------------------------------------------------------------------------------
@@ -292,7 +313,7 @@ func _add_row(cow: Dictionary) -> void:
 	var b: Button = list.button(line, _row_id(id), "", Texts.say("UI_ROW_OWN_HINT"), "", _press_row.bind(id), "Chosen" if current == id else "Button")
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.custom_minimum_size.y = 16
-	b.focus_entered.connect(_choose.bind(id))
+	b.focus_entered.connect(_focus_row.bind(id))
 	var cells := HBoxContainer.new()
 	cells.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cells.offset_left = 5
