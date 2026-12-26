@@ -43,3 +43,6 @@
 - Milch verkaufen steht immer im Stall, ohne Milch gesperrt mit Grund.
 - Kurz auf Feierabend tippen (Maus, Tastatur) zeigt die offene Arbeit, jede Zeile führt hin; Halten beendet weiter.
 - Zu wenig Geld: vor dem Feierabend kommt eine Warnung mit „Noch was verkaufen“ und „Trotzdem Feierabend“. Abschlussblatt mit kleiner Geldrechnung.
+- Nachbarhof: Land, Vieh, Knechte und Ansehen groß auf „Der Hof“, die Haltung darunter. Kacheln, die nichts tun, sind keine Karten, sondern helle Schrift auf dem Brett; die Wahl ist ein Rahmen.
+- Kontor ohne Aushang sagt „Heute hängt nichts aus.“
+- Nach einem Klick hängt kein Schild, bis die Maus ein Stück weiter ist; bei „Noch offen“ hat Feierabend keins.

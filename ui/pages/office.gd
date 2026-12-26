@@ -61,6 +61,8 @@ static func tiles(ui: Object, v: Dictionary, _list: String) -> Dictionary:
 			break
 	var out: Dictionary = {"title": Texts.say("UI_PLACE_OFFICE"), "shed": [], "noun": Texts.say("UI_CHOOSE"), "all": {}, "start": start, "tiles": notices + held, "slots": slots,
 		"size": TILE, "gap": 5, "wide": 212.0, "banner": "ui_titel_kontor"}
+	if notices.is_empty():
+		out["note"] = Texts.say("UI_BOARD_EMPTY")
 	if not _deliveries(ui, v).is_empty():
 		out["all"] = Places.bulk(ui, "deliver_all", "ui_sack", Texts.say("UI_DELIVER_ALL"), _deliveries(ui, v), 0, "")
 	return out

@@ -3194,3 +3194,18 @@ msgstr "Der Vogt wartet."
 
 msgid "UI_TIP_PENNANT_MILK"
 msgstr "Kannen Milch zu verkaufen: {n}."
+
+msgid "UI_NEAR_LAND"
+msgstr "Land"
+
+msgid "UI_NEAR_COWS"
+msgstr "Vieh"
+
+msgid "UI_NEAR_HANDS"
+msgstr "Knechte"
+
+msgid "UI_NEAR_REPUTATION"
+msgstr "Ansehen"
+
+msgid "UI_BOARD_EMPTY"
+msgstr "Heute hängt nichts aus."
