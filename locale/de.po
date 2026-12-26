@@ -2643,27 +2643,6 @@ msgstr "{name} übernimmt den Hof."
 msgid "UI_HEIR_YEARS"
 msgstr "{n} Jahre"
 
-msgid "UI_LEAD_HOME"
-msgstr "vom Hof"
-
-msgid "UI_LEAD_SMITH"
-msgstr "beim Schmied"
-
-msgid "UI_LEAD_CARPENTER"
-msgstr "in der Zimmerei"
-
-msgid "UI_LEAD_OFFICE"
-msgstr "im Kontor"
-
-msgid "UI_LEAD_OFFICIAL"
-msgstr "im Amt"
-
-msgid "UI_LEAD_NONE"
-msgstr "halbe Lehre"
-
-msgid "UI_PERK_HOME"
-msgstr "{n} Tage mehr"
-
 msgid "UI_PERK_SMITH"
 msgstr "Gerät −{percent} %"
 
@@ -2675,9 +2654,6 @@ msgstr "Erlös +{percent} %"
 
 msgid "UI_PERK_OFFICIAL"
 msgstr "Vogt milder"
-
-msgid "UI_PERK_NONE"
-msgstr "fängt neu an"
 
 msgid "UI_HEIR_YEAR"
 msgstr "{n} Jahr"
@@ -2933,3 +2909,39 @@ msgstr "ab {money_text}"
 
 msgid "UI_WISH_NEVER"
 msgstr "nie"
+
+msgid "UI_HEIR_FROM_HOME"
+msgstr "vom Hof"
+
+msgid "UI_HEIR_PERK_HOME"
+msgstr "{n} Tage mehr"
+
+msgid "UI_HEIR_FROM_SMITH"
+msgstr "gelernt beim Schmied"
+
+msgid "UI_HEIR_PERK_SMITH"
+msgstr "Gerät {percent} % billiger"
+
+msgid "UI_HEIR_FROM_CARPENTER"
+msgstr "gelernt in der Zimmerei"
+
+msgid "UI_HEIR_PERK_CARPENTER"
+msgstr "Bauen {percent} % billiger"
+
+msgid "UI_HEIR_FROM_OFFICE"
+msgstr "gelernt im Kontor"
+
+msgid "UI_HEIR_PERK_OFFICE"
+msgstr "{percent} % mehr Erlös"
+
+msgid "UI_HEIR_FROM_OFFICIAL"
+msgstr "gelernt im Amt"
+
+msgid "UI_HEIR_PERK_OFFICIAL"
+msgstr "Vogt milder"
+
+msgid "UI_HEIR_FROM_NONE"
+msgstr "halbe Lehre"
+
+msgid "UI_HEIR_PERK_NONE"
+msgstr "fängt neu an"
