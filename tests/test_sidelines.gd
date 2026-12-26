@@ -150,3 +150,44 @@ func test_save_and_computer_farms() -> void:
 		if move["type"] == "buy_sideline":
 			bought[move["sideline"]] = true
 	ok(bought.size() >= 3, "gekauft: %s" % [bought.keys()])
+
+
+## Der Gemüsegarten zählt in der Anzeige mit: Genau der angezeigte Bedarf im Lager reicht, nichts wird zugekauft.
+func test_shown_food_need_counts_the_garden() -> void:
+	for season: int in 4:
+		for garden: bool in [false, true]:
+			var game: Game = _game()
+			to_season(game, season)
+			var farm: Dictionary = game.state["farms"][0]
+			if garden:
+				farm["sidelines"] = {"garden": int(game.state["round"])}
+			farm["money"] = 5000
+			var me: Dictionary = game.view(0)["me"]
+			same(me["food_need"], me["food_by_season"][season], "laufende Jahreszeit")
+			farm["stock"]["rye"] = me["food_need"]
+			farm["stock"]["oats"] = 0
+			game.state["report"] = []
+			Closing.close_round(game.data, game.state)
+			var bought: Array = game.state["report"].filter(func(e: Dictionary) -> bool: return e["key"] == "CLOSE_FOOD_BOUGHT" and int(e["to"]) == 0)
+			same(bought, [], "nichts zugekauft, Jahreszeit %d, Garten %s" % [season, garden])
+
+
+## Jede Sache hat ihren festen Platz, und die Sicht liest sich nach dem Laden genauso wie davor.
+func test_places_stay_and_the_view_survives_loading() -> void:
+	var game: Game = _game()
+	var who: int = game.current_farm()
+	for id: String in ["geese", "garden", "henhouse"]:
+		accept(game, _move(game, "buy_sideline", id))
+	var places: Callable = func() -> Array: return game.view(who)["farms"][who]["sidelines"].map(func(s: Dictionary) -> Array: return [s["id"], s["place"]])
+	same(places.call(), [["henhouse", 3], ["garden", 2], ["geese", 1]], "Reihenfolge der Daten, Platz nach Kauf")
+	accept(game, _move(game, "clear_sideline", "garden"))
+	same(places.call(), [["henhouse", 3], ["geese", 1]], "keiner rückt auf")
+	accept(game, _move(game, "buy_sideline", "beehives"))
+	same(places.call(), [["henhouse", 3], ["beehives", 2], ["geese", 1]], "der freie Platz wird wieder belegt")
+	same(game.view(who)["me"]["sidelines"]["offers"].map(func(o: Dictionary) -> int: return o["place"]), [3, 0, 2, 1, 0, 0], "auch im Angebot")
+	var session: Session = Session.for_game(game)
+	var got: Dictionary = Session.from_data(game.data, Canon.parse(JSON.stringify(session.to_data()))["value"])
+	ok(got["ok"], "lädt nicht: " + got["reason"])
+	if got["ok"]:
+		for i: int in game.state["farms"].size():
+			same(JSON.stringify(got["session"].game.view(i)), JSON.stringify(game.view(i)), "Sicht von Hof %d" % i)

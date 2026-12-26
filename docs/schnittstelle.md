@@ -231,15 +231,16 @@ Stirbt der Kopf und es gibt Kinder, ist `heir_due` gesetzt und nur `choose_heir`
 `children[]`: `id`, `name`, `female`, `years`, `rounds`, `adult`, `gift`, `learned`, `trade` (gerade in der Lehre), `rounds_left`, `helps`
 ("" = hilft nicht), `apply[]` je Lehre `trade` (Text `TRADE_…`), `percent`, `parts`, `reason` und `bribe` {`percent`, `parts`, `reason`}.
 
-Außerdem `me.food_need` (Korn je Jahreszeit), `me.wish`, `farms[].married` und `farms[].children`. Gründe in `parts`: `source` „situation“ mit
+Außerdem `me.food_need` (Korn, das in der laufenden Jahreszeit aus dem Lager gegessen wird, Gemüsegarten schon abgezogen),
+`me.food_by_season` (dasselbe für Frühling, Sommer, Herbst, Winter), `me.wish`, `farms[].married` und `farms[].children`. Gründe in `parts`: `source` „situation“ mit
 `id` house, present, dance, brag, gift, bribe, apprenticed (Text `INFLUENCE_SITUATION_…`) und `source` „reputation“. Was die Helfer getan haben,
 steht als `CHORE_…` im Bericht, mit `n`, `money` und `d_<ware>` (Änderung mit Vorzeichen).
 
 ## Nebenbei
 
-`me.sidelines`: `slots`, `free`, `offers[]` mit `id` (Text `SIDELINE_…`), `price`, `owned`, `reason` (Kaufen), `clear_reason`, `income[]` und
+`me.sidelines`: `slots`, `free`, `offers[]` mit `id` (Text `SIDELINE_…`), `price`, `owned`, `place` (fester Platz 1 bis `slots`, 0 = nicht da; verschiebt sich nicht, wenn ein anderer geräumt wird), `reason` (Kaufen), `clear_reason`, `income[]` und
 `grain[]` je Jahreszeit, `weather_low`/`weather_high` (Bienen), `fox_percent`, `bonus`, `bonus_with`, `after_rounds`, `ripe_in`.
-`farms[].sidelines` sehen alle. Jeder Ertrag kommt als `CLOSE_SIDELINE` in den Bericht, `args.sideline` sagt, an welchem Gebäude die Münze
+`farms[].sidelines` sehen alle: je Sache `{id, place}`, in der Reihenfolge der Daten. Jeder Ertrag kommt als `CLOSE_SIDELINE` in den Bericht, `args.sideline` sagt, an welchem Gebäude die Münze
 aufsteigt; ein Fuchs als `CLOSE_FOX`.
 
 ## Chancen und Fähigkeiten

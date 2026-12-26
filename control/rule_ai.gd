@@ -133,9 +133,9 @@ func _buy_quote(view: Dictionary, good: String, qty: int, level: int) -> Diction
 	return Market.quote(data, {"market": {good: {"level": level}}, "farms": view["farms"]}, good, qty, true, view["market"][good]["buy_percent"])
 
 
-## Korn je Jahreszeit, mit dem Gesinde, das schon zugesagt ist.
-func _food(me: Dictionary) -> int:
-	return int(me["food_need"]) + maxi(0, int(me["hands_next"]) - int(me["hands"])) * int(data["rules"]["food"]["per_person"])
+## Korn in dieser Jahreszeit, mit dem Gesinde, das schon zugesagt ist.
+func _food(me: Dictionary, season: int) -> int:
+	return int(me["food_by_season"][season % 4]) + maxi(0, int(me["hands_next"]) - int(me["hands"])) * int(data["rules"]["food"]["per_person"])
 
 
 ## Was bis Martini sicher noch abgeht, damit niemand Kühe vom Zins kauft.
@@ -423,7 +423,10 @@ func _free(view: Dictionary, good: String) -> int:
 	var me: Dictionary = view["me"]
 	var stock: Dictionary = me["stock"]
 	var season: int = view["season"]
-	var food: int = _food(me) * int([1, 0, 3, 2][season]) * 108 / 100
+	var food: int = 0
+	for k: int in [1, 0, 3, 2][season]:
+		food += _food(me, season + k)
+	food = food * 108 / 100
 	var seed_oats: int = 0
 	if season == AUTUMN or season == WINTER:
 		for field: Dictionary in me["fields"]:

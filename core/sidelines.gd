@@ -1,6 +1,7 @@
 extends RefCounted
 ## Nebenbei (Regel 17): kleine Einkünfte ohne Arbeit. Drei Plätze, sechs Sachen (sidelines.json), jede je Hof nur einmal.
-## Ein Hof führt in sidelines je Sache die Runde, in der er sie gekauft hat.
+## Ein Hof führt in sidelines je Sache die Runde, in der er sie gekauft hat, und in side_places, was auf welchem Platz steht
+## ("" = frei). Der Platz bleibt, auch wenn ein anderer geräumt wird.
 ## Eintrag: price, income und grain je Jahreszeit (grain = Scheffel weniger für die Küche), by_weather = Ertrag je Wetter,
 ## fox_percent = so oft holt der Fuchs den Ertrag einer Runde, bonus_with/bonus = Zuschlag, wenn auch jenes auf dem Hof steht,
 ## after_rounds = so lange trägt es nichts, needs_retired = erst, wenn Mudder auf dem Altenteil ist.
@@ -29,6 +30,7 @@ static func buy(data: Dictionary, state: Dictionary, farm: Dictionary, id: Strin
 	var cost: int = data["sidelines"][id]["price"]
 	farm["money"] -= cost
 	farm["sidelines"][id] = state["round"]
+	farm["side_places"][farm["side_places"].find("")] = id
 	return [{"key": "SIDELINE_BOUGHT", "args": {"thing": "SIDELINE_" + id.to_upper(), "money": cost}}]
 
 
@@ -39,6 +41,7 @@ static func check_clear(farm: Dictionary, id: String) -> String:
 ## Räumen gibt kein Geld zurück.
 static func clear(farm: Dictionary, id: String) -> Array:
 	farm["sidelines"].erase(id)
+	farm["side_places"][farm["side_places"].find(id)] = ""
 	return [{"key": "SIDELINE_CLEARED", "args": {"thing": "SIDELINE_" + id.to_upper()}}]
 
 
@@ -82,6 +85,17 @@ static func close(data: Dictionary, state: Dictionary, farm: Dictionary, season:
 	return out
 
 
+## Platz 1 bis slots, 0 = steht nicht auf dem Hof.
+static func place(farm: Dictionary, id: String) -> int:
+	return farm["side_places"].find(id) + 1
+
+
+## Was alle am Hof sehen, in der Reihenfolge der Daten.
+static func public(data: Dictionary, farm: Dictionary) -> Array:
+	return data["sidelines"].keys().filter(func(id: String) -> bool: return farm["sidelines"].has(id)).map(
+		func(id: String) -> Dictionary: return {"id": id, "place": place(farm, id)})
+
+
 ## Alles für die Anzeige.
 static func view(data: Dictionary, state: Dictionary, farm: Dictionary) -> Dictionary:
 	var offers: Array = []
@@ -89,7 +103,7 @@ static func view(data: Dictionary, state: Dictionary, farm: Dictionary) -> Dicti
 		var s: Dictionary = data["sidelines"][id]
 		var owned: bool = farm["sidelines"].has(id)
 		var weather: Array = s["by_weather"].values()
-		offers.append({"id": id, "price": s["price"], "owned": owned, "reason": check_buy(data, farm, id), "clear_reason": check_clear(farm, id),
+		offers.append({"id": id, "price": s["price"], "owned": owned, "place": place(farm, id), "reason": check_buy(data, farm, id), "clear_reason": check_clear(farm, id),
 			"income": s["income"].duplicate(), "grain": s["grain"].duplicate(), "weather_low": 0 if weather.is_empty() else weather.min(), "weather_high": 0 if weather.is_empty() else weather.max(),
 			"fox_percent": s["fox_percent"], "bonus": s["bonus"], "bonus_with": s["bonus_with"], "after_rounds": s["after_rounds"],
 			"ripe_in": maxi(0, int(farm["sidelines"][id]) + int(s["after_rounds"]) - int(state["round"])) if owned else s["after_rounds"]})

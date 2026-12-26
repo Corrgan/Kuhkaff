@@ -2,7 +2,7 @@ extends RefCounted
 ## Prüft beim Laden, ob ein Spielstand die erwartete Form hat. Schützt vor Abstürzen, nicht vor Schummeln.
 
 ## Felder mit wechselndem Inhalt: Hier zählt nur der Typ.
-const FREE: Array[String] = ["report", "ranking", "rumour", "quirks", "sale", "info", "bids", "blocked", "lies", "bust_rounds", "order", "sales", "offers", "farms", "cows", "fields", "meadows", "traits", "tools", "contracts", "used", "partner", "kids", "suitors", "sidelines"]
+const FREE: Array[String] = ["report", "ranking", "rumour", "quirks", "sale", "info", "bids", "blocked", "lies", "bust_rounds", "order", "sales", "offers", "farms", "cows", "fields", "meadows", "traits", "tools", "contracts", "used", "partner", "kids", "suitors", "sidelines", "side_places"]
 const OFFER: Array[String] = ["trader", "cow", "spans", "told", "ask", "floor", "seen"]
 const SALE: Array[String] = ["price", "floor", "told", "seen"]
 const Family := preload("res://core/family.gd")
@@ -40,6 +40,10 @@ static func fits(data: Dictionary, fresh: Dictionary, loaded: Dictionary) -> boo
 		for id: Variant in farm["sidelines"]:
 			if not data["sidelines"].has(id) or typeof(farm["sidelines"][id]) != TYPE_INT:
 				return false
+		# Jede Sache steht auf genau einem Platz.
+		var places: Array = farm["side_places"]
+		if places.size() != int(data["rules"]["sidelines"]["slots"]) or places.filter(func(id: Variant) -> bool: return typeof(id) != TYPE_STRING or id != "").size() != (farm["sidelines"] as Dictionary).size() or not farm["sidelines"].keys().all(func(id: String) -> bool: return places.has(id)):
+			return false
 		if not _family_fits(data, farm) or not _town_fits(data, farm):
 			return false
 		for part: String in ["fields", "meadows", "cows"]:

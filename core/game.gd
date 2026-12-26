@@ -144,7 +144,7 @@ func _new_farm(f: Dictionary, count: int) -> Dictionary:
 		"corvee": "none", "land_bid": "", "laborers": 0, "bids": [], "blocked": [], "lies": [], "memory": [],
 		"traits": [], "bailiff": "", "caught": false, "distrust": 0, "tricks": {},
 		"xp": 0, "xp_rest": 0, "owed": {}, "bonus_points": 0, "relearned": 0, "used": [], "armed": false, "free_harvest": false,
-		"sidelines": {}, "tools": [], "work_left": Smith.no_work_left(), "buildings": Carpenter.new_buildings(data, state), "site": "",
+		"sidelines": {}, "side_places": range(data["rules"]["sidelines"]["slots"]).map(func(_i: int) -> String: return ""), "tools": [], "work_left": Smith.no_work_left(), "buildings": Carpenter.new_buildings(data, state), "site": "",
 		"stats": {"bought": 0, "spent": 0, "sold": 0, "earned": 0, "looks": 0, "near_bought": 0, "near_spent": 0, "near_sold": 0, "near_earned": 0, "tricks": 0, "caught": 0,
 			"contracts_taken": 0, "contracts_done": 0, "contracts_near": 0, "contracts_failed": 0},
 	}
@@ -756,7 +756,9 @@ func _try(move: Dictionary, events: Array) -> int:
 func _spare_stock(farm: Dictionary, good: String) -> int:
 	var keep: int = 0
 	if good == "rye":
-		keep = Family.food_need(data, state, farm) * 4
+		var need: int = Family.food_need(data, state, farm)
+		for s: int in 4:
+			keep += maxi(0, need - Sidelines.grain(data, farm, s))
 	elif good == "oats":
 		for field: Dictionary in farm["fields"]:
 			keep += Talents.seed_need(data, farm, data["crops"]["oats"]) if field["crop"] == "" else 0
