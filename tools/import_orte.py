@@ -296,6 +296,45 @@ def windows():
         entry("ui_bild_" + name, rgba(a.n if isinstance(a, Blatt) else a))
 
 
+# Kandidaten aus den Anzeigen; welche Figur es wird, entscheidet die Oberfläche.
+PEOPLE = ("elske", "levke", "wobke", "fiete", "onno", "hauke")
+
+
+def family():
+    """Gesichter für Krug, Familienfenster und Lehre, dazu die Symbole der Wahlpunkte."""
+    heads = {name: F.HB.brustbild(getattr(F.HB, name)) for name in PEOPLE}
+    for name, a in heads.items():
+        entry("ui_mensch_" + name, rgba(a[2:58, 15:69]))
+        entry("ui_gross_" + name, rgba(a[2:62, 6:78]))
+    heads.update(du=F.HB.brustbild(F.du), mudder=F.HB.brustbild(F.mudder), tochter=F.HB.brustbild(F.gesche_gross), sohn=F.HB.brustbild(F.hinnerk_gross))
+    for name, a in heads.items():
+        top = {"du": 8, "mudder": 9}.get(name, 4)
+        entry("ui_wand_" + name, rgba(a[top:top + 50, 24:61]))
+    for name, wer, top in (("maedchen", F.gesche, 15), ("junge", F.hinnerk, 15), ("tochter", F.gesche_gross, 6), ("sohn", F.hinnerk_gross, 6)):
+        entry("ui_kind_" + name, rgba(F.HB.brustbild(wer)[top:top + 47, 18:66]))
+    for sign in ("ring", "strauss", "geige", "hof"):
+        entry("ui_zeichen_" + sign, rgba(T.zeichen(sign)))
+    for trade, symbol in (("smith", "schmied"), ("carpenter", "zimmerei"), ("office", "kontor"), ("official", "lehnsherr")):
+        entry("ui_stelle_" + trade, rgba(T.SYMBOL[symbol]))
+    banner("krug", T.krug_bild(224))
+    banner("familie", F.stube(268))
+
+
+def city(k):
+    """Die Stadt aus dem Entwurf, dazu links der Krug. Er steht im Entwurf nur auf seinem eigenen Ausschnitt."""
+    make = A.Ansicht.male
+
+    def with_tavern(view, choice):
+        view.spiel("krug", 84, 190, gruppe="tavern")
+        # Der Rauch bekommt keinen Umriss.
+        view.dinge = [d[:5] + ("",) if d[5] == "tavern" and d[2] + d[0].shape[0] < 140 else d for d in view.dinge]
+        A.Ansicht.male = make
+        return make(view, choice)
+
+    A.Ansicht.male = with_tavern
+    return A.stadt(k, [{}] * 8, None)
+
+
 def sheet(w, h):
     return Blatt(np.full((h, w), -1, np.int16), b=w, h=h)
 
@@ -342,12 +381,13 @@ def talents():
 def main():
     os.makedirs(OUT, exist_ok=True)
     herd = lambda: {"herd": list(spots), "herd_poses": ["steht-rechtsunten", "steht-rechtsunten", "steht-linksunten", "steht-linksunten"][:len(spots)]}
-    place("city", lambda k: A.stadt(k, [{}] * 8, None), {"viehmarkt": "market", "kontor": "office"}, [1], herd)
+    place("city", city, {"viehmarkt": "market", "kontor": "office", "tavern": "tavern"}, [1], herd)
     place("manor", lambda k: A.gutshof(k, None), {"gut": "lord"}, [0, 1, 2, 3], dict)
     place("carpenter", lambda k: A.zimmerplatz(k, None), {"werkstatt": "workshop"}, [0, 1, 2, 3], dict)
     place("smithy", lambda k: S.dorfschmiede(k, None), {"schmiede": "smith"}, [0, 1, 2, 3], dict)
     Z.KARTE.jz = 1
     windows()
+    family()
     talents()
     with open(os.path.join(ROOT, "assets/graphics_orte.json"), "w", encoding="utf-8") as f:
         f.write("{\n" + ",\n".join('%s: %s' % (json.dumps(k), json.dumps(v, ensure_ascii=False)) for k, v in sorted(table.items())) + "\n}\n")

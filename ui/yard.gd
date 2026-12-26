@@ -15,6 +15,7 @@ const Truhe := preload("res://ui/yard_window.gd")
 const Rim := preload("res://ui/yard_rim.gd")
 const AtPlace := preload("res://ui/yard_place.gd")
 const Talents := preload("res://ui/yard_talents.gd")
+const Deal := preload("res://ui/yard_deal.gd")
 
 const NATIVE := Vector2(480, 270)
 const SCALES: Array[int] = [8, 4, 2]
@@ -38,13 +39,14 @@ var _tiles := Truhe.new(self)
 var _rim := Rim.new(self)
 var _house := AtPlace.new(self)
 var talents := Talents.new(self)
+var deal := Deal.new(self)
 var location: String = "yard"
 var places: Array[Dictionary] = []
 ## Plätze aller Orte, für Wimpel und LT und RT.
 var everywhere: Array[Dictionary] = []
 ## Wird gerade ein Gebot eingestellt? Dann gehört die Menge zum Bieten, nicht zum Hauptpunkt der Kachel.
 var bidding: bool = false
-## Gewählter Platz und worin man gerade steckt: „yard“, „menu“, „tiles“, „ask“, „pick“, „count“, „talents“, „master“.
+## Gewählter Platz und worin man gerade steckt: „yard“, „menu“, „tiles“, „ask“, „pick“, „count“, „talents“, „master“, „deal“.
 var at: String = ""
 var mode: String = "yard"
 var choice: int = 0
@@ -191,8 +193,10 @@ func show_view(v: Dictionary) -> void:
 		mode = "yard"
 	if mode == "pick":
 		mode = "tiles"
-	if mode in ["tiles", "ask", "count"]:
+	if mode in ["tiles", "ask", "count", "deal"]:
 		_load(false)
+	if mode == "deal" and deal.spec().is_empty():
+		mode = "tiles"
 	choice = clampi(choice, 0, maxi(0, place()["options"].size() - 1))
 	touch()
 
@@ -237,7 +241,7 @@ func options() -> Array:
 
 
 func tile_now() -> Dictionary:
-	return window["tiles"][tile] if mode in ["tiles", "ask", "count", "pick"] else {}
+	return window["tiles"][tile] if mode in ["tiles", "ask", "count", "pick", "deal"] else {}
 
 
 ## Die Menge, die gerade eingestellt wird.
@@ -367,6 +371,8 @@ func _move(way: String) -> void:
 	match mode:
 		"talents", "master":
 			talents.move(way)
+		"deal":
+			deal.move(way)
 		"yard":
 			var next: String = neighbor(at, way)
 			if next != "":
@@ -397,6 +403,8 @@ func _confirm() -> void:
 	match mode:
 		"talents", "master":
 			talents.confirm()
+		"deal":
+			deal.confirm()
 		"yard":
 			if place()["options"].is_empty():
 				say(place()["line"])
@@ -411,6 +419,8 @@ func _confirm() -> void:
 				say(t["reason"])
 			elif t["act"].has("pick"):
 				_pick()
+			elif t["act"].has("deal"):
+				deal.open(t["act"]["deal"][0], t["act"]["deal"][1])
 			elif t["act"].has("ask"):
 				mode = "ask"
 			elif t["act"].has("count"):
@@ -459,6 +469,8 @@ func _step_back() -> void:
 			map.glide(_aim())
 		"master":
 			mode = "talents"
+		"deal":
+			mode = "tiles"
 		"menu":
 			mode = "yard"
 		"tiles":
@@ -492,6 +504,8 @@ func tile_id() -> String:
 ## X: sofort das Wichtigste.
 func _quick() -> void:
 	match mode:
+		"deal":
+			deal.quick()
 		"yard":
 			if int(place()["quick"]) >= 0:
 				_do(place()["options"][place()["quick"]])
@@ -656,7 +670,10 @@ func _gui_input(event: InputEvent) -> void:
 	_note_device(event)
 	if event is InputEventMouseMotion:
 		var over: String = _zone(event.position / unit())
-		if over.begins_with("talent:") and mode == "talents":
+		if over.begins_with("row:") and mode == "deal":
+			deal.pick = int(over.get_slice(":", 1))
+			touch()
+		elif over.begins_with("talent:") and mode == "talents":
 			talents.pick = int(over.get_slice(":", 1))
 			touch()
 		elif over.begins_with("master:") and mode == "master":
@@ -688,6 +705,9 @@ func _press(button: int, id: String) -> void:
 			if id == "end":
 				_mouse_hold = true
 				command("hold")
+			elif id.begins_with("row:"):
+				deal.pick = int(id.get_slice(":", 1))
+				command("a")
 			elif id.begins_with("talent:"):
 				talents.pick = int(id.get_slice(":", 1))
 				command("a")
@@ -716,7 +736,7 @@ func _on_picked(role: String) -> void:
 	pad = false
 	if mode in ["ask", "count", "pick"]:
 		return
-	if mode in ["talents", "master"]:
+	if mode in ["talents", "master", "deal"]:
 		return
 	if role == "" or role == at and mode != "yard":
 		command("b")
@@ -796,7 +816,7 @@ func _aim() -> Vector2:
 		# Neben Fenster und Schild bleibt das Haupthaus zu sehen.
 		var taken: float = 300 * q
 		from.x = minf(from.x, r.position.x - taken)
-	elif mode in ["tiles", "ask", "count", "pick"]:
+	elif mode in ["tiles", "ask", "count", "pick", "deal"]:
 		var wide: float = (_tiles.width() + 2) * q
 		var free: float = seen.x - wide
 		if r.size.x > free:
@@ -851,6 +871,8 @@ func _draw() -> void:
 		_tiles.draw_window()
 	elif mode in ["talents", "master"]:
 		talents.draw()
+	elif mode == "deal":
+		deal.draw()
 	_rim.draw_note(_rim.draw_hints())
 
 
@@ -862,6 +884,8 @@ func hints() -> Array:
 	match mode:
 		"talents", "master":
 			out = talents.hints()
+		"deal":
+			out = deal.hints()
 		"yard":
 			if not place()["options"].is_empty():
 				out.append([["a"], Texts.say("UI_DO_OPEN"), 0])

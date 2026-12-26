@@ -24,7 +24,7 @@
 - Erbenwahl: eigenes Blatt nach dem Entwurf 11. Die Kinder haben noch keine eigenen Gesichter; es stehen die vier Köpfe aus dem Entwurf (Mädchen, Junge, Frau, Mann). B öffnet das Menü, die Wahl kommt danach wieder.
 - Blätter und Verkaufsfenster liegen auf einem Brett ohne Maserung; die Fenster auf dem Hof behalten ihre.
 - Abschluss: Tod, Erbe, Notverkauf, Hunger, Krankheit, Geburt und Lehre des eigenen Hofs stehen vorn.
-- Talente: Haupthaus → Talente. Die aktiven Meisterstücke stehen erst nach dem Lernen am Ort: „Alle Mann“ beim Acker, „Handschlag“ beim Viehmarkt, „Kuhflüsterer“ bei der Kuh auf dem Markt. Umlernen kommt mit dem Krug.
+- Talente: Haupthaus → Talente. Die aktiven Meisterstücke stehen erst nach dem Lernen am Ort: „Alle Mann“ beim Acker, „Handschlag“ beim Viehmarkt, „Kuhflüsterer“ bei der Kuh auf dem Markt. Umlernen steht im Krug.
 - Talentfenster: Tasten heißen wie überall LB und RB (Vorlage L und R). Langer Baumname ohne Zeichen.
 - Heubedarf: gerechnet wie im Kern, dazu das Heu, das vor dem Füttern verdirbt. Wer genau so viel lagert, bei dem hungert keine sichtbare Kuh.
 - Heile Häuser beim Flicken zeigen Dachrand und Giebel.
@@ -32,3 +32,8 @@
 - Zu Fron, Land und Gesinde sagt der Regelkern nichts; die Antwortsätze stehen in der Oberfläche.
 - „Alles liefern“ nimmt nur Waren; Kühe liefert man an ihrem Zettel.
 - Die Zettelbilder für Roggen und Heu sind nach dem Muster der Entwürfe neu zusammengesetzt, für Milch und Hafer stammen sie aus dem Entwurf.
+- Krug: steht in der Stadt links. Anzeigen und Umlernen. Beim Umlernen ist die Kachel mit dem Preis die Rückfrage.
+- Antrag: Geschenk, Tanzen und Schönreden werden dazugeschaltet; erst „Antrag machen“ schickt ab.
+- Familie: Haupthaus → Familie. Gelernt beim Schmied: A am Kind öffnet den Feldplan; im Kontor: den Verkaufsplan (nie, heutiger Preis, +20 %, +40 %).
+- Gesichter im Krug: je drei für Frauen und Männer. Zwei Anzeigen derselben Jahreszeit können gleich aussehen (der Kern würfelt das Aussehen frei).
+- Zurück aus Feldplan oder Verkaufsplan führt ins Haupthaus, nicht ins Familienfenster.

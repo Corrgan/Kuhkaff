@@ -17,7 +17,7 @@ const Texts := preload("res://io/texts.gd")
 
 const LOCATIONS: Dictionary = {
 	"yard": {"map": "res://assets/map.json", "start": "cows", "pages": ["fields", "cows", "goods", "people", "near"]},
-	"city": {"map": "res://assets/map_city.json", "start": "market", "pages": ["market", "office"]},
+	"city": {"map": "res://assets/map_city.json", "start": "market", "pages": ["market", "office", "tavern"]},
 	"manor": {"map": "res://assets/map_manor.json", "start": "lord", "pages": ["lord"]},
 	"carpenter": {"map": "res://assets/map_carpenter.json", "start": "workshop", "pages": ["carpenter"]},
 	"smithy": {"map": "res://assets/map_smithy.json", "start": "smith", "pages": ["smith"]},

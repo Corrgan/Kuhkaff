@@ -53,6 +53,8 @@ func _go() -> void:
 				await _area()
 			"talents":
 				await _talents()
+			"family":
+				await _family()
 	print("%d Bilder in %s %s" % [taken, folder, hand.trouble])
 	quit(0 if hand.trouble == "" else 1)
 
@@ -163,6 +165,73 @@ func _talents() -> void:
 	await hand.command("a")
 	await hand.settle()
 	await shot("meister-ort-angebot")
+	await hand.leave()
+
+
+## Krug, Familie und Lehre wie in den Vorlagen 10 und 11.
+func _family() -> void:
+	await hand.begin(7, 1, 8)
+	for down: bool in [true, false]:
+		hand.pad(JOY_BUTTON_LEFT_STICK, down)
+	var state: Dictionary = main.game.play.session.game.state
+	var farm: Dictionary = state["farms"][0]
+	farm["money"] = 2000
+	# Ledig, ohne Kinder, mit drei Anzeigen am Brett.
+	farm["partner"] = {}
+	farm["retired"] = false
+	farm["kids"] = []
+	farm["proposed"] = false
+	farm["suitors"] = [{"id": 8001, "name": "Elske", "female": true, "kind": "diligent", "look": 0},
+		{"id": 8002, "name": "Onno", "female": false, "kind": "cow", "look": 1}, {"id": 8003, "name": "Wobke", "female": true, "kind": "acre", "look": 2}]
+	main.game.refresh()
+	await hand.frames(4)
+	await hand.go_to("tavern")
+	await shot("krug-stadt")
+	await hand.command("a")
+	await hand.settle()
+	await shot("krug-auswahl")
+	await hand.pick_option("suitors")
+	await shot("krug-anzeigen")
+	await hand.command("a")
+	await shot("krug-antrag")
+	await hand.row("present")
+	await hand.row("brag")
+	await shot("krug-antrag-mit")
+	await hand.leave()
+	await hand.option("people", "family")
+	await shot("familie-ohne-kinder")
+	await hand.leave()
+	farm["partner"] = {"name": "Levke", "female": true, "kind": "cow", "look": 1}
+	farm["retired"] = true
+	var round_: int = state["round"]
+	var kid := {"id": 9001, "name": "Gesche", "female": true, "born": round_ - 12, "gift": "smith", "learned": "", "trade": "", "until": 0, "asked": -1}
+	farm["kids"] = [kid, kid.merged({"id": 9002, "name": "Hinnerk", "female": false, "born": round_ - 40, "gift": "carpenter"}, true),
+		kid.merged({"id": 9003, "name": "Wiebke", "born": round_ - 70, "learned": "smith"}, true), kid.merged({"id": 9004, "name": "Jan", "female": false, "born": round_ - 70, "learned": "office"}, true)]
+	main.game.refresh()
+	await hand.frames(4)
+	await hand.option("people", "family")
+	await shot("familie")
+	await hand.to_tile("9002")
+	await hand.command("a")
+	await shot("familie-lehre")
+	await hand.command("x")
+	await shot("familie-lehre-zugesteckt")
+	await hand.command("b")
+	await hand.tile("9003")
+	await shot("familie-feldplan")
+	await hand.command("a")
+	await shot("familie-feldplan-wahl")
+	await hand.leave()
+	await hand.option("people", "family")
+	await hand.tile("9004")
+	await shot("familie-verkaufsplan")
+	await hand.command("a")
+	await shot("familie-verkaufsplan-wahl")
+	await hand.leave()
+	await hand.go_to("tavern")
+	await hand.command("a")
+	await hand.settle()
+	await shot("krug-verheiratet")
 	await hand.leave()
 
 

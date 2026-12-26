@@ -47,30 +47,45 @@
    "role": "office"
   },
   {
-   "art": "ort_city_vorn2",
+   "art": "ort_city_tavern",
+   "at": [
+    170,
+    236
+   ],
+   "role": "tavern"
+  },
+  {
+   "art": "ort_city_vorn3",
    "at": [
     477,
     235
    ]
   },
   {
-   "art": "ort_city_vorn3",
+   "art": "ort_city_vorn4",
    "at": [
     318,
     241
    ]
   },
   {
-   "art": "ort_city_vorn4",
+   "art": "ort_city_vorn5",
    "at": [
     529,
     281
    ]
   },
   {
-   "art": "ort_city_vorn5",
+   "art": "ort_city_vorn6",
    "at": [
     482,
+    295
+   ]
+  },
+  {
+   "art": "ort_city_vorn7",
+   "at": [
+    149,
     295
    ]
   }

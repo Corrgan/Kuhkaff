@@ -125,7 +125,6 @@ func draw() -> void:
 	_tabs(pen)
 	var talents: Array = _now()["talents"]
 	var open_: Array = []
-	var lit: Array = []
 	for i: int in talents.size():
 		var t: Dictionary = talents[i]
 		var why: String = _reason(t)

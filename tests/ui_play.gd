@@ -20,12 +20,19 @@ const Run := preload("res://tests/run.gd")
 ## Die Oberfläche handelt nur in ganzen Groschen; der Vergleichsspieler muss das auch.
 class Whole extends RuleAi:
 	func next_moves(view: Dictionary) -> Array:
-		return super(view).map(func(move: Dictionary) -> Dictionary:
+		var whole: Array = []
+		for move: Dictionary in super(view):
 			var out: Dictionary = move.duplicate(true)
 			for key: String in ["amount", "price", "floor"]:
 				if out.has(key):
 					out[key] = maxi(12, int(out[key]) / 12 * 12)
-			return out)
+			# Die Oberfläche flickt ein Gebäude oder alle auf einmal, nichts dazwischen.
+			if out["type"] == "repair" and (out["buildings"] as Array).size() > 1:
+				for b: String in out["buildings"]:
+					whole.append(out.merged({"buildings": [b]}, true))
+			else:
+				whole.append(out)
+		return whole
 
 
 func _initialize() -> void:
@@ -102,8 +109,8 @@ func _go() -> void:
 func _reference(data: Dictionary, config: Dictionary, character: String, rounds: int) -> Session:
 	var session: Session = Session.for_game(Core.create(data, config)["game"])
 	session.controllers[0] = Whole.new(data, data["characters"][character])
-	# Eigene Zettel und Familie kann die Bedienung noch nicht. Stufen raus, sobald ui_driver.gd deren Züge kann.
-	session.controllers[0].closed = ["post", "court", "apprentice"]
+	# Eigene Zettel kann die Bedienung noch nicht.
+	session.controllers[0].closed = ["post"]
 	while (rounds == 0 or int(session.game.state["round"]) < rounds) and session.step():
 		pass
 	return session

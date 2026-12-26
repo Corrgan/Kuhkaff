@@ -2732,3 +2732,204 @@ msgstr "Alle Mann"
 
 msgid "UI_WHISPER"
 msgstr "Kuhflüsterer"
+
+msgid "UI_PLACE_TAVERN"
+msgstr "Krug"
+
+msgid "UI_LINE_SUITORS"
+msgstr "Anzeigen am Brett: {n}"
+
+msgid "UI_LINE_TAKEN"
+msgstr "{name} passt auf dich auf"
+
+msgid "UI_ADS"
+msgstr "Anzeigen"
+
+msgid "UI_ADS_HINT"
+msgstr "Wer einen Hof sucht. Einmal je Jahreszeit darfst du fragen."
+
+msgid "UI_NO_SUITORS"
+msgstr "Am Brett hängt nichts."
+
+msgid "UI_RELEARN"
+msgstr "Umlernen"
+
+msgid "UI_RELEARN_HINT"
+msgstr "Alle Talentpunkte zurück. Wird jedes Mal teurer."
+
+msgid "UI_DO_RELEARN"
+msgstr "Umlernen"
+
+msgid "UI_ACRES"
+msgstr "{n} Äcker"
+
+msgid "UI_ACRES_ONE"
+msgstr "1 Acker"
+
+msgid "UI_COWS"
+msgstr "{n} Kühe"
+
+msgid "UI_COWS_ONE"
+msgstr "1 Kuh"
+
+msgid "UI_CALVES"
+msgstr "{n} Kälber"
+
+msgid "UI_CALVES_ONE"
+msgstr "1 Kalb"
+
+msgid "UI_HARDWORKING"
+msgstr "fleißig"
+
+msgid "UI_DOWRY_CHANCE"
+msgstr "Mitgift"
+
+msgid "UI_CHANCE"
+msgstr "Chance"
+
+msgid "UI_PROPOSE"
+msgstr "Antrag machen"
+
+msgid "UI_PROPOSE_COST"
+msgstr "Korb: {n} Ansehen weg"
+
+msgid "UI_PRESENT"
+msgstr "Geschenk"
+
+msgid "UI_DANCE"
+msgstr "Tanzen"
+
+msgid "UI_BRAG"
+msgstr "Hof schönreden"
+
+msgid "UI_BRAG_RISK"
+msgstr "{n} von 10 Mal:"
+
+msgid "UI_BRAG_LOSS"
+msgstr "{n} Ansehen weg"
+
+msgid "UI_DO_ASK_HAND"
+msgstr "Fragen"
+
+msgid "UI_DO_WITH"
+msgstr "Dazu"
+
+msgid "UI_DO_WITHOUT"
+msgstr "Doch nicht"
+
+msgid "UI_DO_SLIP"
+msgstr "Zustecken"
+
+msgid "UI_FAMILY"
+msgstr "Familie"
+
+msgid "UI_FAMILY_HINT"
+msgstr "Wer am Tisch sitzt. Kinder: {n}."
+
+msgid "UI_NO_KIDS"
+msgstr "Keine Kinder"
+
+msgid "UI_NO_KIDS_HINT"
+msgstr "Kommt Zeit, kommt Kind. Vorher braucht es jemanden aus dem Krug."
+
+msgid "UI_ADULT_HEAD_1"
+msgstr "führst"
+
+msgid "UI_ADULT_HEAD_2"
+msgstr "den Hof"
+
+msgid "UI_ADULT_WORKS_1"
+msgstr "arbeitet"
+
+msgid "UI_ADULT_WORKS_2"
+msgstr "mit"
+
+msgid "UI_ADULT_KNOWS_1"
+msgstr "weiß alles"
+
+msgid "UI_ADULT_KNOWS_2"
+msgstr "besser"
+
+msgid "UI_ADULT_RESTS_1"
+msgstr "auf dem"
+
+msgid "UI_ADULT_RESTS_2"
+msgstr "Altenteil"
+
+msgid "UI_MUDDER"
+msgstr "Mudder"
+
+msgid "UI_KID_APPRENTICE"
+msgstr "Lehre: {trade}"
+
+msgid "UI_KID_LEFT"
+msgstr "Runden: {n}"
+
+msgid "UI_KID_LEARNED"
+msgstr "gelernt:"
+
+msgid "UI_KID_GIFT"
+msgstr "Begabt für: {trade}"
+
+msgid "UI_KID_GIFT_UNKNOWN"
+msgstr "Was in dem Kind steckt, weiß noch keiner."
+
+msgid "UI_CHORES_SMITH"
+msgstr "Gelernt beim Schmied: kümmert sich um die Felder nach deinem Plan."
+
+msgid "UI_CHORES_CARPENTER"
+msgstr "Gelernt in der Zimmerei: flickt nebenbei."
+
+msgid "UI_CHORES_OFFICE"
+msgstr "Gelernt im Kontor: verkauft, wenn der Preis stimmt."
+
+msgid "UI_CHORES_OFFICIAL"
+msgstr "Gelernt im Amt: regelt den Frondienst."
+
+msgid "UI_DO_APPRENTICE"
+msgstr "Lehre suchen"
+
+msgid "UI_DO_APPLY"
+msgstr "Vorsprechen"
+
+msgid "UI_SEEKS"
+msgstr "sucht eine Lehre"
+
+msgid "UI_FEE"
+msgstr "Lehrgeld"
+
+msgid "UI_LASTS"
+msgstr "Dauer"
+
+msgid "UI_ROUNDS"
+msgstr "{n} Runden"
+
+msgid "UI_BRIBE"
+msgstr "Was zustecken"
+
+msgid "UI_BRIBE_RISK"
+msgstr "{n} von 10 Mal: {loss} Ansehen weg,"
+
+msgid "UI_BRIBE_CLOSED"
+msgstr "Geld weg, hier {n} Jahr zu"
+
+msgid "UI_DO_PLAN"
+msgstr "Feldplan"
+
+msgid "UI_DO_WISH"
+msgstr "Verkaufsplan"
+
+msgid "UI_FIELD_N"
+msgstr "Feld {n}"
+
+msgid "UI_PLAN_AUTO"
+msgstr "wie es passt"
+
+msgid "UI_PLAN_REST"
+msgstr "Brache"
+
+msgid "UI_WISH_FROM"
+msgstr "ab {money_text}"
+
+msgid "UI_WISH_NEVER"
+msgstr "nie"

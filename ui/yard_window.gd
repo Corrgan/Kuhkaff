@@ -65,9 +65,15 @@ func frame() -> Rect2:
 	return Rect2(yard.room().x - 2 - wide if right_side() else 2.0, y, wide, high)
 
 
+## Breite, die die Bilder an der Wand links von der Reihe brauchen.
+func _hung_wide() -> int:
+	var hung: Array = yard.window.get("hung", [])
+	return 0 if hung.is_empty() else 45 * hung.size() + 4
+
+
 func row() -> Rect2:
 	var box: Rect2 = frame()
-	return Rect2(box.position.x + 6, box.position.y + (50 if _pictured() else 22), box.size.x - 12, tile_size().y + (10 if _bidding() else 0))
+	return Rect2(box.position.x + 6 + _hung_wide(), box.position.y + (50 if _pictured() else 22), box.size.x - 12 - _hung_wide(), tile_size().y + (10 if _bidding() else 0))
 
 
 ## Legt den Streifen mit den Kacheln dorthin, wo das Fenster ist. Er schneidet ab, was darüber hinausrollt.
@@ -124,10 +130,26 @@ func draw_window() -> void:
 		var at: Vector2 = row().position + Vector2(yard.tile * step() - yard._roll, tile_size().y - 4)
 		yard.zones["do:left"] = Rect2(at + Vector2(3, 0), Vector2(14, 12))
 		yard.zones["do:right"] = Rect2(at + Vector2(tile_size().x - 17, 0), Vector2(14, 12))
+	if yard.window.has("hung"):
+		_hung(x + 6, row().position.y)
 	if yard.window.has("slots"):
 		_held(x, row().end.y + 4, box.size.x)
 	if yard.window.has("note"):
 		yard._pen.text(x + box.size.x / 2, box.end.y - 11, yard.window["note"], Pen.SAND, 0, Pen.INK)
+
+
+## Die Erwachsenen: gerahmtes Bild, Name, zwei Worte. Nur Anzeige.
+func _hung(x: float, y: float) -> void:
+	var all: Array = yard.window["hung"]
+	for i: int in all.size():
+		var at: float = x + 45 * i
+		yard._pen.patch("ui_brett_hell", at, y, 43, 56)
+		yard._pen.fill(at + 2, y + 2, 39, 52, Pen.INK)
+		yard._pen.art(all[i]["face"], at + 3, y + 3)
+		yard._pen.text(at + 22, y + 59, Pen.fit(yard._name(all[i]["name"]), 44), Pen.STRAW, 0, Pen.INK)
+		for j: int in all[i]["lines"].size():
+			yard._pen.text(at + 21.5, y + 70 + 9 * j, all[i]["lines"][j], Pen.SAND, 0, Pen.INK)
+	yard._pen.fill(x + 45 * all.size(), y, 1, tile_size().y, Pen.INK)
 
 
 func _banner(x: float, y: float, wide: float) -> void:

@@ -60,7 +60,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _people, _talents, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration]:
+	for part: Callable in [_reach, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration]:
 		if str(args["only"]) != "" and part.get_method() != args["only"]:
 			continue
 		motor.hits.clear()
@@ -545,6 +545,60 @@ func _talents() -> void:
 	same((farm["used"] as Array).has("cow_whisperer"), true, "Kuhflüsterer benutzt")
 	await hand.leave()
 	same(main.game.play.session.game.state["farms"][0]["used"].has("all_hands"), false, "im Frühling keine Ernte zu verschenken")
+
+
+## Krug und Familie: Antrag mit Zutaten, Lehre mit Umschlag, Umlernen, was die gelernten Kinder tun sollen.
+func _family() -> void:
+	await _start(7, 1, 4)
+	var state: Dictionary = main.game.play.session.game.state
+	var farm: Dictionary = state["farms"][0]
+	farm["partner"] = {}
+	farm["kids"] = []
+	farm["proposed"] = false
+	farm["suitors"] = [{"id": 8001, "name": "Elske", "female": true, "kind": "diligent", "look": 0}]
+	farm["money"] = 3000
+	farm["xp"] = TalentRules.xp_for(main.data, 5)
+	farm["traits"] = [{"id": "cow_eye", "level": 1}]
+	farm["relearned"] = 0
+	main.game.refresh()
+	await hand.frames(3)
+	var money: int = farm["money"]
+	await hand.perform({"type": "relearn", "farm": 0})
+	same([farm["traits"], money - int(farm["money"])], [[], 120], "Umlernen kostet 10 Groschen")
+	farm["traits"] = [{"id": "cow_eye", "level": 1}]
+	main.game.refresh()
+	await hand.frames(3)
+	await hand.leave()
+	money = farm["money"]
+	await hand.perform({"type": "relearn", "farm": 0})
+	same(money - int(farm["money"]), 240, "beim zweiten Mal 10 Groschen mehr")
+	await hand.leave()
+	money = farm["money"]
+	var days: int = farm["days"]
+	await hand.propose({"type": "propose", "farm": 0, "suitor": 8001, "present": true, "dance": true, "brag": false})
+	same([farm["proposed"], money - int(farm["money"]) >= 48 - 200, days - int(farm["days"]) >= 0], [true, true, true], "gefragt, mit Geschenk und Tanz")
+	var sent: Dictionary = main.game.play.session.log.back()
+	same([sent["type"], sent["present"], sent["dance"], sent["brag"]], ["propose", true, true, false], "genau der gewählte Antrag")
+	await hand.leave()
+	var born: int = int(state["round"]) - 12
+	var kid: Dictionary = {"id": 9001, "name": "Gesche", "female": true, "born": born, "gift": "smith", "learned": "", "trade": "", "until": 0, "asked": -1}
+	farm["kids"] = [kid, kid.merged({"id": 9002, "name": "Wiebke", "learned": "smith"}, true), kid.merged({"id": 9003, "name": "Jan", "female": false, "learned": "office"}, true)]
+	farm["money"] = 3000
+	main.game.refresh()
+	await hand.frames(3)
+	await hand.apprentice({"type": "apprentice", "farm": 0, "child": 9001, "trade": "carpenter", "bribe": true})
+	sent = main.game.play.session.log.back()
+	same([sent["type"], sent["child"], sent["trade"], sent["bribe"]], ["apprentice", 9001, "carpenter", true], "Lehre mit Umschlag")
+	await hand.leave()
+	await hand.perform({"type": "plan_field", "farm": 0, "field": 1, "crop": "rest"})
+	same(farm["fields"][1]["plan"], "rest", "Feld 2 soll brach liegen")
+	await hand.leave()
+	var good: String = main.game._view["me"]["wish"].keys()[0]
+	var price: int = (int(main.game._view["market"][good]["price"]) * 120 + 99) / 100
+	await hand.perform({"type": "set_wish", "farm": 0, "good": good, "price": price})
+	same(farm["wish"][good], price, "Verkaufsplan gesetzt")
+	await hand.leave()
+	same(yard().mode, "yard", "zurück auf den Hof")
 
 
 ## Freie Punkte liegen neben allen Feldern, und die beiden Spalten stehen spiegelgleich zur Truhe.

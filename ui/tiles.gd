@@ -17,6 +17,17 @@ static func draw(pen: Pen, x: float, y: float, t: Dictionary, on: bool, name: St
 	else:
 		pen.text(x + floorf(size.x / 2), y + 3.5, Pen.fit(name, size.x - 4), Pen.INK, 0)
 	match t["face"]:
+		"suitor":
+			pen.fill(x + 3, y + 10, 56, 58, Pen.INK)
+			pen.art(t["art"], x + 4, y + 11)
+			for i: int in t["gives"].size():
+				pen.text(x + 31, y + 72 + 9 * i, Pen.fit(t["gives"][i], size.x - 4), Pen.BROWN, 0)
+			pen.title(x + 31, y + 93, "%d %%" % int(t["percent"]), Pen.INK, 0)
+		"kid":
+			pen.fill(x + 4, y + 11, 50, 49, Pen.INK)
+			pen.art(t["art"], x + 5, y + 12)
+			for i: int in t["lines"].size():
+				pen.text(x + 29, y + 66 + 9 * i, Pen.fit(t["lines"][i], size.x - 2), Pen.INK, 0)
 		"offer":
 			_offer(pen, x, y, t, season, bid)
 		"lord":

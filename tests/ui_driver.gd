@@ -465,7 +465,7 @@ func set_amount(want: int) -> void:
 		if trouble != "" or by == 0:
 			return
 		if step > 0:
-			if absi(by) >= step * 5:
+			if absi(by) > step * 5:
 				await command("next" if by > 0 else "prev")
 			else:
 				await command("right" if by > 0 else "left")
@@ -623,6 +623,65 @@ func use_master(id: String, cow: int) -> void:
 			await offer(cow, id)
 
 
+## Was ein gelerntes Kind von sich aus tun soll: Kind wählen, Kachel, Punkt.
+func _chore(learned: String, list: String, id: String, what: String) -> void:
+	if _yard().mode != "tiles" or _yard().list != list:
+		await _window("people", "family", "family")
+		var kids: Array = main.game._view["me"]["family"]["children"].filter(func(k: Dictionary) -> bool: return k["learned"] == learned)
+		if kids.is_empty():
+			fail("Kein Kind mit Lehre " + learned)
+			return
+		await tile(str(kids[0]["id"]))
+	await tile(id)
+	await pick_option(what)
+
+
+## Die Oberfläche bietet nur wenige Preise an. Gesucht wird der Punkt, der genau den gewünschten setzt.
+func _wish_step(m: Dictionary) -> String:
+	if int(m["price"]) == 0:
+		return "never"
+	var today: int = main.game._view["market"][m["good"]]["price"]
+	for step: int in [0, 20, 40]:
+		if (today * (100 + step) + 99) / 100 == int(m["price"]):
+			return "plus%d" % step
+	return "?"
+
+
+## Eine Zeile im Blatt für Antrag oder Lehre wählen und drücken.
+func row(id: String) -> void:
+	var ids: Array = _yard().deal.spec()["rows"].map(func(r: Dictionary) -> String: return r["id"])
+	if not ids.has(id):
+		fail("Keine Zeile %s, nur %s" % [id, ids])
+		return
+	if device == "mouse":
+		await _click_at(_spot(_yard().zones["row:%d" % ids.find(id)]))
+	else:
+		for i: int in ids.size():
+			if _yard().deal.pick == ids.find(id) or trouble != "":
+				break
+			await command("down")
+		await command("a")
+	await settle()
+
+
+## Antrag im Krug: erst dazunehmen, dann fragen.
+func propose(m: Dictionary) -> void:
+	await _window("tavern", "suitors", "suitors")
+	await tile(str(m["suitor"]))
+	for extra: String in ["present", "dance", "brag"]:
+		if m[extra]:
+			await row(extra)
+	await row("ask")
+
+
+func apprentice(m: Dictionary) -> void:
+	await _window("people", "family", "family")
+	await tile(str(m["child"]))
+	if m["bribe"]:
+		await command("x")
+	await row(m["trade"])
+
+
 func perform(m: Dictionary) -> bool:
 	var type: String = m["type"]
 	if WHERE.has(type):
@@ -672,6 +731,17 @@ func perform(m: Dictionary) -> bool:
 				await command("x")
 		"buy_tool":
 			await tile(str(m["tool"]))
+		"propose":
+			await propose(m)
+		"apprentice":
+			await apprentice(m)
+		"relearn":
+			await _window("tavern", "relearn", "relearn")
+			await tile("relearn")
+		"plan_field":
+			await _chore("smith", "plan", "field%d" % m["field"], m["crop"] if m["crop"] != "" else "auto")
+		"set_wish":
+			await _chore("office", "wish", m["good"], _wish_step(m))
 		"choose_heir":
 			await press("heir:%d" % m["child"])
 			await press("heir_yes")
