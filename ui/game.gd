@@ -113,6 +113,11 @@ func _process(_delta: float) -> void:
 			wants.emit("report")
 		return
 	var who: int = play.actor()
+	# Ist der eigene Hof gerade gefallen, kommt sein Abschlussblatt, bevor die Nachbarn weiterspielen.
+	if who < 0 and viewer >= 0 and not (play.reports[viewer] as Dictionary).is_empty() and not bool(play.view(viewer)["farms"][viewer]["alive"]):
+		_wake(true)
+		wants.emit("report")
+		return
 	if who < 0:
 		_wake(false)
 		play.advance()

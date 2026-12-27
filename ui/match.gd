@@ -91,7 +91,8 @@ func _step() -> bool:
 					sold.emit(h)
 	for h: int in humans:
 		var now: Dictionary = view(h)
-		if int(now["round"]) != round_before or now["phase"] == "over":
+		# Wer schon gefallen ist, behält das Blatt der Runde, in der es geschah, bis es gelesen ist.
+		if public["farms"][h]["alive"] and (int(now["round"]) != round_before or now["phase"] == "over"):
 			reports[h] = {"round": round_before, "before": _own_before[h]["things"], "after": _belongings(now), "lines": now["report"]}
 			feed[h] = []
 	return true

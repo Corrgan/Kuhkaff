@@ -70,7 +70,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _sidelines, _free_plots, _side_coins, _carpenter, _workshops, _office, _own_notice, _own_served, _sounds, _heir, _report_order, _sell_list, _list_form, _arrows, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder_after_load, _mudder]:
+	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _sidelines, _free_plots, _side_coins, _carpenter, _workshops, _office, _own_notice, _own_served, _sounds, _heir, _report_order, _sell_list, _list_form, _fallen, _arrows, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder_after_load, _mudder]:
 		if str(args["only"]) != "" and part.get_method() != args["only"]:
 			continue
 		motor.hits.clear()
@@ -764,6 +764,32 @@ func _list_form() -> void:
 	same(moves().map(func(m: Dictionary) -> String: return m["type"]), ["list_cow"], "die Kuh steht am Markt")
 	await hand.press("trade_close")
 	root.size = was
+
+
+## Fällt der eigene Hof, sieht man das sofort und nicht erst nach der letzten Runde. Danach geht es bis zum Endstand.
+func _fallen() -> void:
+	await _start(7, 1, 4)
+	var farm: Dictionary = main.game.play.session.game.state["farms"][0]
+	farm["money"] = -1000000
+	farm["bust"] = 2
+	var round_: int = main.game.play.session.game.state["round"]
+	await hand.hold_end()
+	for i: int in 900:
+		if main.sheet_name != "":
+			break
+		await process_frame
+	same([main.sheet_name, farm["alive"]], ["report", false], "das Abschlussblatt zum Untergang")
+	var report: Dictionary = main.game.play.reports[0]
+	same(int(report.get("round", -1)), round_, "von der Runde, in der er fiel")
+	ok((report.get("lines", []) as Array).any(func(e: Dictionary) -> bool: return e["key"] == "CLOSE_FARM_LOST"), "mit der Zeile, dass der Hof weg ist")
+	await hand.press("next")
+	for i: int in 3000:
+		if main.sheet_name == "over":
+			break
+		await process_frame
+	same(main.sheet_name, "over", "die Nachbarn spielen zu Ende")
+	await hand.press("again")
+	same(main.sheet_name, "start", "und zurück zum Startbild")
 
 
 ## In jedem Blatt und im Handelsfenster führt von jedem Knopf ein Weg mit den Pfeilen zu jedem anderen, so wie Godot
