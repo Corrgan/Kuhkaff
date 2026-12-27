@@ -14,12 +14,16 @@ Grundsatz: `ui/pages/*.gd` beschreiben nur (Sicht hinein, Beschreibung heraus), 
 
 ## Neuer Ort
 
-Vorbereitet, aber noch nicht umschaltbar. Es fehlt:
-1. Karte `assets/map_<ort>.json` nach dem Muster von `assets/map.json`; `role` der Dinge = Kennung der Plätze. Dazu ein Eintrag in `LOCATIONS`.
-2. `ui/map.gd`: `show_view()` liest `fields`, `meadows`, `cows` und `figures` fest aus dem Plan, `yard.gd` `_aim()` liest `home`. An anderen Orten fehlen sie.
-3. `ui/game.gd` legt die Karte fest für „yard“ an. Zum Wechseln braucht `map.gd` eine Funktion, die alles abräumt und den neuen Plan aufstellt.
-4. `yard.gd`: `location` setzen, Plätze neu bauen, `at` auf `start`. `_turn_page()` tut in der Hofansicht noch nichts, dort gehört der Ortswechsel hin.
-5. Wimpel und RT/LT (`open_places()`) kennen nur die Plätze des gezeigten Orts. Für alle Orte muss `places` ortsübergreifend gebaut werden.
+Die Orte stehen in `LOCATIONS` in `ui/places.gd`, heute Hof, Stadt, Gutshof, Zimmerei und Schmiede. Gewechselt wird draußen mit LB und RB, mit der Maus
+am Kartenwechsler. Ein weiterer Ort braucht:
+
+1. Eine Karte `assets/map_<ort>.json` nach dem Muster der vorhandenen, etwa `assets/map_smithy.json`; `role` der Dinge = Kennung der Plätze. Die vorhandenen
+   Karten der Orte schreibt `tools/import_orte.py`.
+2. Die Seiten in `ui/pages/<seite>.gd`, wie oben.
+3. In `ui/places.gd` ein Eintrag in `LOCATIONS` (`map`, `start`, `pages`) und in `ORDER`, der Reihenfolge für LB und RB.
+
+Den Rest macht die Oberfläche selbst: `game.map_for()` baut die Karte beim ersten Besuch auf, `yard.visit()` wechselt dorthin, Wimpel und RT/LT kennen
+die Plätze aller Orte.
 
 ## Hinweiszeile, Info, Mengen, Rückfrage
 
@@ -40,7 +44,8 @@ spielt ganze Partien und vergleicht den Prüfwert mit einer Partie ohne Oberflä
 ## Bekannte Fallen
 
 - **Arbeitstage:** `ui/pages/fields.gd` liest sie aus `rules["work"]`. Sobald es Werkzeug gibt, muss es `me["work"]` sein, sonst stimmen sie nicht mehr.
-- `tools/check.sh` lässt als Karte nur `assets/map.json` zu und `tests/test_assets.gd` prüft nur diese. Beides für neue Karten erweitern.
+- `tools/check.sh` lässt als Karten `assets/map.json` und `assets/map_<ort>.json` zu. `tests/test_assets.gd` prüft bei jeder Karte eines Orts, dass sie
+  zu einem Eintrag in `LOCATIONS` gehört, der Boden so groß wie die Karte ist und nur bekannte Bilder vorkommen.
 - Ein Text in `de.po` ohne Verwendung und ein Zeichen, das eine der beiden Schriften nicht kennt, sind Testfehler. Neue große Zeichen: `MORE_TITLE` in `import_ui.py`.
 - Nie zeichnen lassen, ohne `touch()` zu rufen: Gezeichnet wird nur nach einer Änderung.
 - Nach einem Zug ist die Sicht erst im nächsten Bild neu (`game._dirty`). Im Test vor dem Prüfen `await hand.settle()`.
@@ -49,17 +54,3 @@ spielt ganze Partien und vergleicht den Prüfwert mit einer Partie ohne Oberflä
   zeichnet, nimmt `_on_screen()` und nie Kartenpunkte direkt; für Abstände auf der Karte `_per_point()`.
 - Typisierte Felder: `Array[String]` nimmt kein `[]` aus einem Ausdruck mit `if`, das fällt erst beim Ausführen auf.
 - Kachelgröße (`Tiles.SIZE`, `STEP`), Fensterhöhe und Titelbild sind auf den Stall zugeschnitten und müssen für größere Kacheln ins Fenster wandern.
-
-## Vorschlag: yard.gd teilen, bevor Fenster dazukommen
-
-Zuerst nur verschieben, Verhalten gleich, Tests grün, eigener Commit. Zeilen nach heutigem Stand:
-
-| Datei | Inhalt | Zeilen |
-|---|---|---|
-| `ui/yard.gd` | Zustand, Ablauf, Befehle, Eingaben, Kartenausschnitt (`_aim`) | 1–686 |
-| `ui/yard_rim.gd` | Rand: Leiste, Porträt, Wimpel, Feierabend, Tastenbilder, Hinweiszeile, Meldung | 766–995 |
-| `ui/yard_place.gd` | am Gebäude: Schild, Vorräte, Auswahl, Sprechblase | 998–1056, 1184–1200 |
-| `ui/yard_window.gd` | Kachelfenster: Maße, Rollen, Streifen, Pfeile, Rückfrage, Menge, Erklärung | 698–729, 1059–1181 |
-
-Die drei Zeichner bekommen `yard` übergeben, lesen seinen Zustand und tragen nur `zones` und `_solid` ein. `hints()` bleibt in `yard.gd`, weil es zu den Befehlen
-gehört. Reihenfolge: erst `yard_window.gd`, dort kommt am meisten dazu.
