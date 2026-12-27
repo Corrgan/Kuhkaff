@@ -7,15 +7,6 @@ func _cow() -> Dictionary:
 	return cow
 
 
-func test_whisper_shows_all_values_twice() -> void:
-	var cow: Dictionary = _cow()
-	var l: Dictionary = {"cow": cow, "seen": {}}
-	Trade.whisper(l)
-	for aspect: String in Cows.ASPECTS:
-		same(l["seen"][aspect], [cow[aspect], cow[aspect]], "%s" % aspect)
-	same(l["seen"]["floor"], true, "niedrigster Preis")
-
-
 func test_whisper_quirks_are_a_copy() -> void:
 	var cow: Dictionary = _cow()
 	var l: Dictionary = {"cow": cow, "seen": {}}

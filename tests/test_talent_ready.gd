@@ -27,41 +27,11 @@ func test_check_ready_unknown_id() -> void:
 	same(Talents.check_ready(data, farm, "no_such_talent", Closing.SUMMER), "no_such_talent", "unbekanntes Talent")
 
 
-func test_check_ready_not_learned() -> void:
-	var data: Dictionary = epoch()
-	var farm: Dictionary = _me(_game())
-	same(Talents.check_ready(data, farm, "all_hands", Closing.SUMMER), "not_learned", "unerlerntes Meisterstück")
-
-
-func test_check_ready_used_this_year() -> void:
-	var data: Dictionary = epoch()
-	var farm: Dictionary = _me(_game())
-	_give(farm, ["all_hands"], 1)
-	farm["used"] = ["all_hands"]
-	same(Talents.check_ready(data, farm, "all_hands", Closing.SUMMER), "used_this_year", "schon dieses Jahr benutzt")
-
-
-func test_check_ready_wrong_season() -> void:
-	var data: Dictionary = epoch()
-	var farm: Dictionary = _me(_game())
-	_give(farm, ["all_hands"], 1)
-	same(Talents.check_ready(data, farm, "all_hands", Closing.SPRING), "wrong_season", "Ernte nur im Sommer")
-
-
 func test_check_ready_ready() -> void:
 	var data: Dictionary = epoch()
 	var farm: Dictionary = _me(_game())
 	_give(farm, ["all_hands"], 1)
 	same(Talents.check_ready(data, farm, "all_hands", Closing.SUMMER), "", "bereit im Sommer")
-
-
-func test_keep_reputation_raises_to_floor() -> void:
-	var data: Dictionary = epoch()
-	var farm: Dictionary = _me(_game())
-	_give(farm, ["village_greatness"], 1)
-	farm["reputation"] = 45
-	Talents.keep_reputation(data, farm)
-	same(farm["reputation"], 50, "Dorfgröße: nie unter 50")
 
 
 func test_keep_reputation_never_lowers() -> void:

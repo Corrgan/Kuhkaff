@@ -24,7 +24,7 @@ func test_health_cap_is_100_until_old_years_and_never_below_10() -> void:
 	var drop: int = int(c["old_health_drop"])
 	same(Cows.health_cap(data, 0), 100, "junges Kalb: 100")
 	same(Cows.health_cap(data, old_years * 4), 100, "bis zum alten Jahr: 100")
-	same(Cows.health_cap(data, (old_years + 1) * 4), 100 - drop, "ein Vierteljahr später: 100 minus Abzug")
+	same(Cows.health_cap(data, (old_years + 1) * 4), 100 - drop, "ein Jahr später: 100 minus Abzug")
 	same(Cows.health_cap(data, 100), 10, "sehr alt: nie unter 10")
 
 
