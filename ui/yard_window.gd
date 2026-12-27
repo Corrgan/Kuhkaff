@@ -104,7 +104,7 @@ func frame() -> Rect2:
 	y = minf(y, yard.room().y - FOOT - 2 - most)
 	var counting: bool = yard.mode == "count" and not yard.window.has("slots")
 	# Ohne Reserve an dieser Ware braucht es nur die üblichen Zeilen.
-	high += (_count_high() - 2.0 if yard.count_now().has("kept") else minf(_strip_high(), 44.0)) if counting else _buttons_high()
+	high += (_count_high() - 2.0 if yard.count_now().has("kept") or yard.count_now().has("said") else minf(_strip_high(), 44.0)) if counting else _buttons_high()
 	return Rect2(yard.room().x - 2 - wide if right_side() else 2.0, y, wide, high)
 
 
@@ -250,6 +250,8 @@ func _count(box: Rect2) -> void:
 	var less: bool = yard.amount > int(c["least"])
 	var at: float = x + 3
 	for part: Array in [["prev", "-10", less], ["left", "-1", less], ["", "", true], ["right", "+1", more], ["next", "+10", more], ["x", Texts.say("UI_DO_MOST"), more]]:
+		if part[0] == "x" and c.has("no_most"):
+			continue
 		if part[0] == "":
 			pen.title(at + 17, y + 6, Texts.money(yard.amount, "SHORT") if c.get("in_tile", false) or c.get("money", false) else str(yard.amount), Pen.WHITE, 0, Pen.INK)
 			at += 36
@@ -261,6 +263,8 @@ func _count(box: Rect2) -> void:
 	var wide_buy: float = clampf(ceilf(Pen.width(buy)) + 14, 70, box.size.x - 70)
 	yard._rim.button(pen, Rect2(x + 3, y + 19, wide_buy, 15), buy, "a", "" if yard.amount > 0 else c.get("kept", " "), "knopf_messing", said[1])
 	yard._rim.button(pen, Rect2(box.end.x - 4 - 3 - 44, y + 19, 44, 15), Texts.say("UI_BACK"), "b")
+	if c.has("said"):
+		pen.text(box.position.x + box.size.x / 2, y + 37, said[1], Pen.SAND, 0, Pen.INK)
 	if c.has("cost"):
 		var warn: String = yard.warning(int(c["cost"].call(yard.amount)))
 		if warn != "":
@@ -271,7 +275,7 @@ func _count_high() -> float:
 	var c: Dictionary = yard.count_now()
 	if c.has("kept"):
 		return _kept_high(Texts.say("UI_KEPT_FREE") if yard.released else c["kept"])
-	return 36.0 if not c.has("cost") else 46.0
+	return 46.0 if c.has("cost") or c.has("said") else 36.0
 
 
 func _kept_high(line: String) -> float:

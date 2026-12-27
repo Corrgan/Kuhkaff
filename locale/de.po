@@ -3556,7 +3556,7 @@ msgid "UI_OWN_DOWN_HINT"
 msgstr "Gesucht: {n} {unit} {what}. Du bekommst {money} zurück."
 
 msgid "UI_OWN_PRICE"
-msgstr "Heute {money} das Stück. Frist: {when}."
+msgstr "Heute {money} {per}. Frist: {when}."
 
 msgid "UI_OWN_POST"
 msgstr "Aushängen"
@@ -3567,5 +3567,17 @@ msgstr "Weiter"
 msgid "UI_OWN_FOR"
 msgstr "{n} {unit} {what}, {when}"
 
-msgid "UI_OWN_EACH"
-msgstr "das Stück"
+msgid "UI_PER_RYE"
+msgstr "je Scheffel"
+
+msgid "UI_PER_OATS"
+msgstr "je Scheffel"
+
+msgid "UI_PER_HAY"
+msgstr "je Fuder"
+
+msgid "UI_PER_MILK"
+msgstr "je Kanne"
+
+msgid "UI_LINE_OFFICE_ONE"
+msgstr "1 Aushang, {held} angenommen"

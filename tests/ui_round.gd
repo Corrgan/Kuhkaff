@@ -69,7 +69,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _sidelines, _free_plots, _side_coins, _carpenter, _workshops, _office, _own_notice, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder_after_load, _mudder]:
+	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _sidelines, _free_plots, _side_coins, _carpenter, _workshops, _office, _own_notice, _own_served, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder_after_load, _mudder]:
 		if str(args["only"]) != "" and part.get_method() != args["only"]:
 			continue
 		motor.hits.clear()
@@ -1574,6 +1574,17 @@ func _own_notice() -> void:
 	var qty: int = yard().amount
 	await hand.command("a")
 	same([yard().mode, yard().count_now().get("money", false)], ["count", true], "dann der Preis")
+	Pen.seen = []
+	Pen.watch = true
+	yard().touch()
+	await hand.frames(3)
+	Pen.watch = false
+	ok(Pen.seen.any(func(s: Array) -> bool: return s[0] == "text" and str(s[1]).begins_with("%d Scheffel Roggen" % qty)), "beim Preis steht im Fenster, wofür er gilt")
+	var offered: int = yard().amount
+	same(yard().zones.has("btn:x"), false, "im Preisschritt gibt es kein „Alles“")
+	if hand.device != "mouse":
+		await hand.command("x")
+	same(yard().amount, offered, "und X setzt nicht das ganze Geld")
 	await hand.command("b")
 	same([yard().mode, yard().amount, yard().count_now().has("next")], ["count", qty, true], "zurück zur Menge")
 	await hand.command("a")
@@ -1589,6 +1600,65 @@ func _own_notice() -> void:
 	await hand.settle()
 	same([state["contracts"].filter(func(c: Dictionary) -> bool: return int(c["owner"]) == 0).size(), int(state["farms"][0]["money"])], [0, 2000], "abgenommen, Geld zurück")
 	await hand.leave()
+
+
+## Wozu der eigene Zettel da ist: Ein Mensch hängt aus, der nächste am selben Gerät nimmt an und liefert.
+func _own_served() -> void:
+	# Vier Menschen: Kein Computerhof greift dazwischen zu. Wer in dieser Jahreszeit anfängt, hängt aus.
+	await hand.begin(7, 1, 4, 4)
+	var first: int = await _seated(-1)
+	var state: Dictionary = main.game.play.session.game.state
+	var buyer: Dictionary = state["farms"][first]
+	buyer["money"] = 2000
+	buyer["stock"]["rye"] = 0
+	main.game.refresh()
+	await hand.frames(3)
+	await hand.option("office", "own")
+	await hand.to_tile("rye")
+	await hand.command("a")
+	await hand.command("a")
+	await hand.command("a")
+	await hand.settle()
+	var mine: Array = state["contracts"].filter(func(c: Dictionary) -> bool: return int(c["owner"]) == first)
+	same(mine.size(), 1, "der erste Hof hat ausgehängt")
+	if mine.is_empty():
+		return
+	var id: int = mine[0]["id"]
+	var qty: int = mine[0]["qty"]
+	var price: int = mine[0]["price"]
+	await hand.leave()
+	await hand.hold_end()
+	var next: int = await _seated(first)
+	var seller: Dictionary = state["farms"][next]
+	seller["stock"]["rye"] = 40
+	main.game.refresh()
+	await hand.frames(3)
+	var money: int = seller["money"]
+	var rye: int = seller["stock"]["rye"]
+	var had: int = buyer["stock"]["rye"]
+	await hand.perform({"type": "take_contract", "farm": next, "contract": id})
+	await hand.perform({"type": "deliver", "farm": next, "contract": id, "qty": qty, "cow": 0})
+	await hand.settle()
+	same([rye - int(seller["stock"]["rye"]), int(seller["money"]) - money], [qty, price], "der zweite gibt den Roggen her und bekommt das Geld")
+	same([int(buyer["stock"]["rye"]) - had, state["contracts"].any(func(c: Dictionary) -> bool: return int(c["id"]) == id)], [qty, false], "der erste hat den Roggen, der Zettel ist weg")
+	await hand.leave()
+
+
+## Bis ein Mensch davorsitzt: Abschlussblätter wegdrücken, bei der Übergabe Platz nehmen. Nicht wieder der Hof before.
+func _seated(before: int) -> int:
+	for i: int in 3000:
+		if hand.trouble != "":
+			break
+		if main.sheet_name == "report":
+			await hand.press("next")
+		elif main.sheet_name == "handover":
+			await hand.press("seat")
+		elif main.sheet_name == "" and main.game.awake and not main.game._dirty and main.game.play.actor() == main.game.viewer and main.game.viewer != before:
+			break
+		await process_frame
+	await hand.settle()
+	ok(main.game.viewer >= 0 and main.game.viewer != before, "ein Hof sitzt davor")
+	return main.game.viewer
 
 
 ## Mudder: ein Jahr genau nach ihren Sätzen, mit dem Gerät dieses Laufs. Und eines, in dem keiner auf sie hört.

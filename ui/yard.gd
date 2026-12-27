@@ -636,7 +636,7 @@ func _quick() -> void:
 				_do(place()["options"][place()["quick"]])
 		"tiles":
 			_do(_second())
-		"count":
+		"count" when not count_now().has("no_most"):
 			amount = count_now()["most"]
 
 
@@ -1239,6 +1239,8 @@ func hints() -> Array:
 			out = [[["ways"], Texts.say("UI_AMOUNT"), 0], [["prev", "next"], Texts.say("UI_TEN_GR"), 0], [["a"], Texts.say("UI_BID"), 0], [["b"], Texts.say("UI_CANCEL"), 0]]
 		"count":
 			out = [[["prev", "next"], Texts.say("UI_DO_TEN"), 0], [["x"], Texts.say("UI_DO_MOST"), 0], [["a"], count_now().get("label", tile_now()["act"]["label"]), 0], [["b"], Texts.say("UI_BACK"), 0]]
+			if count_now().has("no_most"):
+				out.remove_at(1)
 			if count_now().has("kept"):
 				out.insert(2, [["page_next"], Texts.say("UI_KEEP_AGAIN" if released else "UI_KEEP_RELEASE"), 0])
 	return out
