@@ -788,6 +788,14 @@ func perform(m: Dictionary) -> bool:
 		"choose_heir":
 			await press("heir:%d" % m["child"])
 			await press("heir_yes")
+		"post_contract":
+			await option("office", "own")
+			await tile(m["good"])
+			await set_amount(m["qty"])
+			await command("a")
+			await set_amount(m["price"])
+			await command("a")
+			await settle()
 		"take_contract":
 			await tile("c%d" % m["contract"])
 		"deliver":
