@@ -1769,7 +1769,7 @@ msgid "HELP_BUST_HEAD"
 msgstr "Pleite"
 
 msgid "HELP_BUST_TEXT"
-msgstr "Wer beim Abschluss im Minus ist, verliert zuerst seine Vorräte. Reicht das nicht, hilft beim ersten Mal die Verwandtschaft. Beim zweiten Mal nimmt der Vogt Vieh mit. Beim dritten Mal ist der Hof weg."
+msgstr "Wer beim Abschluss im Minus ist, verliert zuerst seine Vorräte. Danach werden Kühe über den Anfangsbestand notverkauft. Reicht das nicht, hilft beim ersten Mal die Verwandtschaft. Beim zweiten Mal nimmt der Vogt Vieh mit. Beim dritten Mal ist der Hof weg."
 
 msgid "HELP_SCORE_HEAD"
 msgstr "Endstand"
