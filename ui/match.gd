@@ -16,6 +16,8 @@ signal sold(human: int)
 var session: Session
 var data: Dictionary
 var humans: Array[int] = []
+## Gefallene Menschen, die erst noch ans Gerät müssen.
+var to_seat: Array[int] = []
 ## Je Mensch: Meldungen aus Zügen, neueste zuletzt.
 var feed: Dictionary = {}
 ## Je Mensch: {round, before, after, lines} des letzten Abschlusses, leer = schon gelesen.
@@ -33,6 +35,19 @@ static func start(epoch: Dictionary, new_session: Session) -> RefCounted:
 			game.feed[i] = []
 			game.reports[i] = {}
 	return game
+
+
+## Ein Mensch, dessen Hof gefallen ist und der sein Blatt noch nicht gelesen hat; -1 = keiner.
+func fallen() -> int:
+	for h: int in humans:
+		if not (reports[h] as Dictionary).is_empty() and not bool(session.game.state["farms"][h]["alive"]):
+			return h
+	return -1
+
+
+## Von den Menschen spielt keiner mehr mit, die Nachbarn machen den Rest unter sich aus.
+func watching() -> bool:
+	return not is_over() and humans.all(func(h: int) -> bool: return not bool(session.game.state["farms"][h]["alive"]))
 
 
 ## Der Mensch, der jetzt entscheiden muss; -1 = gerade keiner.
@@ -95,6 +110,9 @@ func _step() -> bool:
 		if public["farms"][h]["alive"] and (int(now["round"]) != round_before or now["phase"] == "over"):
 			reports[h] = {"round": round_before, "before": _own_before[h]["things"], "after": _belongings(now), "lines": now["report"]}
 			feed[h] = []
+			# Wer fällt, bekommt zu mehreren erst das Gerät, auch wenn er es zuletzt selbst hatte.
+			if not bool(session.game.state["farms"][h]["alive"]) and humans.size() > 1:
+				to_seat.append(h)
 	return true
 
 

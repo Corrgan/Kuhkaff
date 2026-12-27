@@ -160,6 +160,8 @@ static func money_bill(report: Dictionary, farm: String) -> Array:
 	var sums: Dictionary = {"income": 0, "rent": 0, "wages": 0, "other": 0, "emergency": 0}
 	var helped: bool = false
 	var seized: bool = false
+	var lost: bool = false
+	var side: int = 0
 	for e: Dictionary in report["lines"]:
 		var args: Dictionary = e["args"]
 		var money: int = int(args.get("money", 0))
@@ -178,7 +180,14 @@ static func money_bill(report: Dictionary, farm: String) -> Array:
 				helped = helped or args.get("farm", "") == farm
 			"CLOSE_SEIZED":
 				seized = seized or args.get("farm", "") == farm
-	if sums["rent"] == 0 and sums["emergency"] == 0 and not helped and not seized:
+			"CLOSE_SIDELINE":
+				side += money
+			"CLOSE_FARM_LOST":
+				lost = lost or args.get("farm", "") == farm
+	# Beim Untergang bleibt sonst nur die gestrichene Schuld im Rest, dann darf er so heißen.
+	if lost:
+		sums["income"] += side
+	if sums["rent"] == 0 and sums["emergency"] == 0 and not helped and not seized and not lost:
 		return []
 	var before: int = report["before"]["money"]
 	var after: int = report["after"]["money"]
@@ -187,7 +196,7 @@ static func money_bill(report: Dictionary, farm: String) -> Array:
 		rest -= int(sums[key])
 	var out: Array = [["UI_BILL_BEFORE", before, true]]
 	for part: Array in [["UI_BILL_INCOME", sums["income"]], ["UI_BILL_RENT", sums["rent"]], ["UI_BILL_WAGES", sums["wages"]], ["UI_BILL_OTHER", sums["other"]], ["UI_BILL_EMERGENCY", sums["emergency"]],
-			["UI_BILL_FAMILY" if helped else "UI_BILL_SEIZED" if seized else "UI_BILL_REST", rest]]:
+			["UI_BILL_FAMILY" if helped else "UI_BILL_SEIZED" if seized else "UI_BILL_WRITTEN_OFF" if lost and rest > 0 else "UI_BILL_REST", rest]]:
 		if int(part[1]) != 0:
 			out.append([part[0], part[1], false])
 	out.append(["UI_BILL_AFTER", after, true])

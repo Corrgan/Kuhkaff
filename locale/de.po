@@ -3060,6 +3060,9 @@ msgstr "Hilfe der Verwandtschaft"
 msgid "UI_BILL_SEIZED"
 msgstr "Pfändung, Erlass"
 
+msgid "UI_BILL_WRITTEN_OFF"
+msgstr "Schulden gestrichen"
+
 msgid "UI_BILL_REST"
 msgstr "Übriges"
 

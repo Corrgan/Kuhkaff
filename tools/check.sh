@@ -50,7 +50,7 @@ fi
 echo $? > "$logs/import.code"
 clean import
 say $? "Projekt lädt ohne Fehlermeldung"
-names=(import partie start bedienung runde-pad runde-keys erbe-maus maus plaetze-maus knoepfe fuehrung bericht)
+names=(import partie start bedienung runde-pad runde-keys erbe-maus maus plaetze-maus knoepfe zuschauen-maus fuehrung bericht)
 suites=()
 for f in tests/test_*.gd; do
 	f=${f#tests/test_}
@@ -68,6 +68,7 @@ jobs_of() {
 	echo "maus --script res://tests/ui_round.gd -- --device mouse --only _pointer"
 	echo "plaetze-maus --script res://tests/ui_round.gd -- --device mouse --only _free_plots"
 	echo "knoepfe --script res://tests/ui_round.gd -- --device mouse --only _every_button"
+	echo "zuschauen-maus --script res://tests/ui_round.gd -- --device mouse --only _fallen_watching"
 	echo "fuehrung --script res://tests/ui_round.gd -- --device mouse --only _mudder_leads"
 	echo "bericht --script res://tests/ui_report.gd"
 	echo "kacheln --script res://tests/ui_tiles.gd"
@@ -100,6 +101,8 @@ grep -q "^BESTANDEN" "$logs/plaetze-maus" && clean plaetze-maus
 say $? "Jeder freie Platz reagiert auf die Maus: $(grep -oE '[0-9]+ Prüfungen$' "$logs/plaetze-maus")"
 grep -q "^BESTANDEN" "$logs/knoepfe" && clean knoepfe
 say $? "Jeder Knopf in jedem Fenster mit der Maus, keine Kennung doppelt: $(grep -oE '[0-9]+ Prüfungen$' "$logs/knoepfe")"
+grep -q "^BESTANDEN" "$logs/zuschauen-maus" && clean zuschauen-maus
+say $? "Nach dem Untergang mit der Maus ins Menü: $(grep -oE '[0-9]+ Prüfungen$' "$logs/zuschauen-maus")"
 grep -q "^BESTANDEN" "$logs/fuehrung" && clean fuehrung
 say $? "Mudders Kasten führt von jeder Karte hin"
 grep -q "^BESTANDEN" "$logs/kacheln" && clean kacheln

@@ -45,6 +45,8 @@ var _dirty: bool = false
 var _from: String = ""
 ## Zuletzt benutztes Eingabegerät samt Taste, für Bericht und Einblendung.
 var device: String = "–"
+## Menü, solange man nach dem Untergang nur zuschaut.
+var _watch_menu: Button
 var overlay: DebugOverlay
 var _bug: Dictionary = {}
 var _bug_note: String = ""
@@ -76,6 +78,14 @@ func _ready() -> void:
 		return
 	data = loaded["data"]
 	_new_setup()
+	_watch_menu = Button.new()
+	_watch_menu.name = "WatchMenu"
+	_watch_menu.theme = Pixel.theme()
+	_watch_menu.text = Texts.say("UI_MENU")
+	_watch_menu.focus_mode = Control.FOCUS_NONE
+	_watch_menu.visible = false
+	_watch_menu.pressed.connect(show_menu)
+	add_child(_watch_menu)
 	overlay = DebugOverlay.new(self)
 	add_child(overlay)
 	show_start()
@@ -110,6 +120,18 @@ func _fit() -> void:
 	var window: Window = get_window()
 	var room: float = minf(window.size.x / 1280.0, window.size.y / 720.0)
 	window.content_scale_factor = maxf(floorf(room * 4.0) / 4.0, 0.75)
+
+
+## Spielen nur noch die Nachbarn, hört der Hof auf nichts mehr. Dann steht oben rechts ein Menüknopf.
+func _show_watch_menu() -> void:
+	_watch_menu.visible = sheet == null and game != null and game.visible and game.play.watching()
+	if not _watch_menu.visible:
+		return
+	var window: Window = get_window()
+	var unit: float = Sheet.zoom_for(window.size) / window.content_scale_factor
+	_watch_menu.scale = Vector2(unit, unit)
+	_watch_menu.position = Vector2(size.x - (_watch_menu.size.x + 4) * unit, 30 * unit)
+	_watch_menu.move_to_front()
 
 
 # --- Blätter ----------------------------------------------------------------------------------------
@@ -151,6 +173,7 @@ func _lock(on: bool) -> void:
 
 func _process(_delta: float) -> void:
 	Rumble.tick()
+	_show_watch_menu()
 	Sound.ambient(game.background() if game != null and game.visible else "")
 	if _dirty and sheet != null:
 		_dirty = false
@@ -258,6 +281,10 @@ func _input(event: InputEvent) -> void:
 		for pair: Array in [["ui_up", "menue_waehlen"], ["ui_down", "menue_waehlen"], ["ui_left", "menue_waehlen"], ["ui_right", "menue_waehlen"], ["ui_accept", "menue_bestaetigen"], ["ui_cancel", "menue_zurueck"]]:
 			if event.is_action_pressed(pair[0], true):
 				Sound.menu(pair[1])
+	if sheet == null and game != null and game.visible and game.play.watching() and (key and event.keycode == KEY_ESCAPE or event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START):
+		get_viewport().set_input_as_handled()
+		show_menu()
+		return
 	if key and event.keycode == KEY_F9:
 		get_viewport().set_input_as_handled()
 		report_bug()
@@ -717,10 +744,13 @@ func _report_read() -> void:
 
 
 func _after_report() -> void:
-	if game.play.is_over():
+	# Muss noch ein Gefallener ans Gerät, macht das Spiel selbst weiter.
+	if game.play.is_over() and game.play.fallen() < 0:
 		_open("over", Texts.say("UI_OVER_HEAD"), Vector2(380, 262))
 		return
 	close()
+	if game.play.is_over():
+		return
 	var round_: int = game.play.view(game.viewer)["round"]
 	if round_ != _shown_round:
 		_shown_round = round_
@@ -893,7 +923,7 @@ func _drop_heir() -> void:
 
 
 func _fill_handover() -> void:
-	var who: int = game.play.actor()
+	var who: int = game.next_seat()
 	var name: String = game.play.view(who)["me"]["name"]
 	sheet.page.text(Texts.say("UI_HANDOVER_TEXT", {"farm": name}), Look.INK, Look.HEAD)
 	_button("seat", Texts.say("UI_HANDOVER_GO", {"farm": name}), func() -> void:

@@ -105,19 +105,32 @@ func away() -> bool:
 func _process(_delta: float) -> void:
 	if locked():
 		return
+	# Ist ein Hof gefallen, kommt sein Blatt, bevor es weitergeht. Am Ende liest erst, wer gerade am Gerät sitzt.
+	var gone: int = play.fallen()
+	if gone >= 0 and not (play.is_over() and viewer >= 0 and not viewer in play.to_seat and not (play.reports[viewer] as Dictionary).is_empty()):
+		if gone == viewer and not gone in play.to_seat:
+			_wake(true)
+			wants.emit("report")
+			return
+		_wake(false)
+		if play.humans.size() > 1:
+			wants.emit("handover")
+		else:
+			take_seat(gone)
+		return
 	if play.is_over():
 		if _view.is_empty() or _view["phase"] != "over":
 			viewer = play.humans[0] if viewer < 0 else viewer
 			refresh_now()
 			_wake(false)
-			wants.emit("report")
-		return
-	var who: int = play.actor()
-	# Ist der eigene Hof gerade gefallen, kommt sein Abschlussblatt, bevor die Nachbarn weiterspielen.
-	if who < 0 and viewer >= 0 and not (play.reports[viewer] as Dictionary).is_empty() and not bool(play.view(viewer)["farms"][viewer]["alive"]):
-		_wake(true)
+		# Solange kein Blatt darüber liegt, fehlt noch das Ende.
 		wants.emit("report")
 		return
+	var who: int = play.actor()
+	# Ein nach dem Untergang geladener Stand hat noch keinen Platz, Bild und Menü brauchen einen.
+	if viewer < 0 and play.watching():
+		viewer = play.humans[0]
+		refresh_now()
 	if who < 0:
 		_wake(false)
 		play.advance()
@@ -154,9 +167,16 @@ func _process(_delta: float) -> void:
 		chatter()
 
 
+## Wer als Nächstes ans Gerät muss.
+func next_seat() -> int:
+	var gone: int = play.fallen()
+	return gone if gone >= 0 else play.actor()
+
+
 ## Ein Mensch setzt sich ans Gerät. Erst ab jetzt darf seine Sicht aufs Bild.
 func take_seat(who: int) -> void:
 	viewer = who
+	play.to_seat.erase(who)
 	bailiff.close()
 	trade.visible = false
 	_last_input = Time.get_ticks_msec()
