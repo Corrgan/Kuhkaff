@@ -3606,5 +3606,5 @@ msgstr "Leiser"
 msgid "UI_SOUND_LOUDER"
 msgstr "Lauter"
 
-msgid "UI_TEST_BUILD"
-msgstr "Testversion 27.12.2026, Nr. 4"
+msgid "UI_VERSION"
+msgstr "Fassung {v}"

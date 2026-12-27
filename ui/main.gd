@@ -386,7 +386,7 @@ func show_start() -> void:
 
 func _fill_start() -> void:
 	var page: Sheet.Page = sheet.page
-	page.text(Texts.say("UI_TEST_BUILD"), Pen.STRAW)
+	page.text(Texts.say("UI_VERSION", {"v": ProjectSettings.get_setting("application/config/version")}), Pen.STRAW)
 	var top: Container = page.flow()
 	_icon("go", "ui_glocke", Texts.say("UI_START_GO"), start_new, Texts.say("UI_START_GO_HINT"), _setup_reason(), "Main", top)
 	_button("load", Texts.say("UI_LOAD"), show_slots.bind(false, "start"), "", "", "Button", top)
