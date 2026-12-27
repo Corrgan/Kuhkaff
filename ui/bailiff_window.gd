@@ -7,11 +7,13 @@ const Amount := preload("res://ui/amount.gd")
 const Art := preload("res://ui/art.gd")
 const Page := preload("res://ui/page.gd")
 const Look := preload("res://ui/look.gd")
+const Pixel := preload("res://ui/pixel.gd")
+const Pen := preload("res://ui/pen.gd")
+const Sheet := preload("res://ui/sheet.gd")
 const Words := preload("res://ui/words.gd")
 const Texts := preload("res://io/texts.gd")
 
 const WIDE := Vector2(1280, 720)
-const BAR: float = 188.0
 ## Mindestabstand zwischen zwei aufsteigenden Beträgen.
 const GAP_MSEC: int = 700
 
@@ -20,6 +22,8 @@ var buttons: Array[Button] = []
 var _game: Control
 var _view: Dictionary = {}
 var _stage: Control
+## Die Bedienung in Bildpunkten, ganzzahlig vergrößert wie die Blätter.
+var _holder := Control.new()
 var _scene: Scene
 var _bar: PanelContainer
 var _rows: VBoxContainer
@@ -48,35 +52,59 @@ func _init(game: Control) -> void:
 	_scene = Scene.new("vogt_buehne", "vogt_warten")
 	_scene.finished.connect(_next)
 	_stage.add_child(_scene)
-	_head = _panel(Vector2(12, 12), Look.PAPER)
-	_head_text = _line(_head, 520)
-	_why = _panel(Vector2(860, 12), Look.PAPER_LIGHT)
-	_why_text = _line(_why, 390)
-	_bar = PanelContainer.new()
-	_bar.add_theme_stylebox_override("panel", Look.box(Look.WOOD, Look.INK, 3, 8))
-	_bar.position = Vector2(0, WIDE.y - BAR)
-	_bar.size = Vector2(WIDE.x, BAR)
-	_stage.add_child(_bar)
+	_holder.theme = Pixel.theme()
+	_holder.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_holder)
+	_head = _panel("Card", Control.PRESET_TOP_LEFT)
+	_head_text = _line(_head, 215)
+	_why = _panel("Card", Control.PRESET_TOP_RIGHT)
+	_why_text = _line(_why, 160)
+	_bar = _panel("", Control.PRESET_BOTTOM_WIDE)
+	_bar.mouse_filter = Control.MOUSE_FILTER_STOP
 	_rows = VBoxContainer.new()
-	_rows.alignment = BoxContainer.ALIGNMENT_CENTER
-	_rows.add_theme_constant_override("separation", 5)
+	_rows.add_theme_constant_override("separation", 2)
 	_bar.add_child(_rows)
 
 
-func _panel(at: Vector2, fill: Color) -> PanelContainer:
+func _panel(kind: String, corner: Control.LayoutPreset) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Look.box(fill, Look.WOOD, 3, 10))
-	p.position = at
+	p.theme_type_variation = kind
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stage.add_child(p)
+	p.set_anchors_and_offsets_preset(corner, Control.PRESET_MODE_MINSIZE, 0 if corner == Control.PRESET_BOTTOM_WIDE else 3)
+	if corner == Control.PRESET_TOP_RIGHT:
+		p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	elif corner == Control.PRESET_BOTTOM_WIDE:
+		p.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_holder.add_child(p)
 	return p
 
 
 func _line(into: PanelContainer, wide: float) -> Label:
-	var l: Label = Look.label("", Look.TEXT)
+	var l: Label = Pixel.label("", Pen.INK)
 	l.custom_minimum_size.x = wide
 	into.add_child(l)
 	return l
+
+
+func _ready() -> void:
+	get_window().size_changed.connect(_fit)
+	_fit()
+
+
+func _exit_tree() -> void:
+	get_window().size_changed.disconnect(_fit)
+
+
+func _fit() -> void:
+	var window: Window = get_window()
+	var zoom: int = Sheet.SCALES[-1]
+	for s: int in Sheet.SCALES:
+		if Sheet.NATIVE.x * s <= window.size.x and Sheet.NATIVE.y * s <= window.size.y:
+			zoom = s
+			break
+	_holder.scale = Vector2.ONE * (zoom / window.content_scale_factor)
+	_holder.size = Vector2(window.size) / zoom
 
 
 # --- Ablauf -----------------------------------------------------------------------------------------
@@ -165,6 +193,8 @@ func rebuild() -> void:
 		c.queue_free()
 	_why.visible = false
 	_head.visible = phase in ["choose", "done"]
+	# Die Leiste schrumpft wieder, wenn weniger Zeilen dastehen.
+	_bar.offset_top = 0
 	match phase:
 		"choose":
 			_head_text.text = Texts.say("UI_BAILIFF_ASKS", {"rent": Texts.money(_view["me"]["rent"]), "money": _view["me"]["money"]})
@@ -190,7 +220,7 @@ func _focus_first() -> void:
 func _button(id: String, text: String, reason: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size.y = 38
+	b.custom_minimum_size.y = 15
 	b.set_meta("id", id)
 	b.set_meta("reason", reason)
 	b.pressed.connect(func() -> void:
@@ -206,17 +236,17 @@ func _choice(c: Dictionary) -> void:
 	var b: Button = _button("answer:" + c["id"], Texts.say("ANSWER_" + str(c["id"]).to_upper()), reason, answer.bind(c["id"]))
 	b.theme_type_variation = "Locked" if reason != "" else "Button"
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_size_override("font_size", Look.TEXT)
+	var ink: Color = Pen.SAND if reason != "" else Pen.WHITE
 	var money: String = reason if reason != "" else Texts.say("UI_BAILIFF_PAYS", {"money": c["good"]}) if c["safe"] else Texts.say("UI_BAILIFF_ODDS", {"good": Texts.money(c["good"]), "bad": Texts.money(c["bad"])})
-	_right(b, money, "text", Look.TEXT, 130)
-	_right(b, Texts.say("UI_BAILIFF_SAFE") if c["safe"] else "%d %%" % int(c["percent"]), "bold", Look.HEAD, 14)
+	_right(b, money, ink, 40)
+	_right(b, Texts.say("UI_BAILIFF_SAFE") if c["safe"] else "%d %%" % int(c["percent"]), ink, 5)
 	b.mouse_entered.connect(_explain.bind(c, true))
 	b.mouse_exited.connect(_explain.bind(c, false))
 	b.focus_entered.connect(func() -> void: _explain(c, _why_open))
 
 
-func _right(b: Button, text: String, font: String, font_size: int, gap: float) -> void:
-	var l: Label = Look.label(text, font_size, Look.INK, font)
+func _right(b: Button, text: String, ink: Color, gap: float) -> void:
+	var l: Label = Pixel.label(text, ink)
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

@@ -3,7 +3,8 @@ extends Node2D
 ## Position und Maße in Bildpixeln der Szene; vergrößert wird nur über scale, ganzzahlig.
 
 const Art := preload("res://ui/art.gd")
-const Look := preload("res://ui/look.gd")
+const Pen := preload("res://ui/pen.gd")
+const Pixel := preload("res://ui/pixel.gd")
 const Texts := preload("res://io/texts.gd")
 
 signal finished
@@ -72,14 +73,18 @@ func _show(n: int) -> void:
 
 ## at ist die Mitte der untersten Zeile, width der Platz für den Umbruch.
 func _say(s: Dictionary) -> void:
-	var l: Label = Look.label(_says.get(s["text"], Texts.say(s["text"])), 22, Look.PAPER_LIGHT, "bold")
-	l.add_theme_color_override("font_outline_color", Look.INK)
-	l.add_theme_constant_override("outline_size", 8)
+	var l: Label = Pixel.label(_says.get(s["text"], Texts.say(s["text"])), Pen.WHITE, true)
+	# Die Schrift aus Punkten hat keinen Rand, dafür einen Schatten.
+	l.add_theme_color_override("font_shadow_color", Pen.INK)
+	l.add_theme_constant_override("shadow_offset_x", 1)
+	l.add_theme_constant_override("shadow_offset_y", 1)
 	l.add_theme_constant_override("line_spacing", -2)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	l.scale = Vector2.ONE / scale
-	l.size = Vector2(int(s["width"]), 40) * scale
+	# Ein Schriftpunkt misst so viele Bildschirmpixel wie auf den Blättern.
+	var point: float = 4.0 if get_window().size.y >= 1080 else 2.0
+	l.scale = Vector2.ONE * (point / get_window().content_scale_factor) / scale
+	l.size = Vector2(int(s["width"]), 40) / l.scale
 	l.position = Art.vec(s["at"]) - Vector2(int(s["width"]) / 2, 40)
 	l.use_parent_material = false
 	add_child(l)
