@@ -2,7 +2,15 @@ extends RefCounted
 ## Einstellungen, die über Partien hinweg gelten.
 
 static var path: String = "user://einstellungen.json"
-static var debug: bool = false
+## Gilt gerade: gespeichert oder nur für diesen Start eingeschaltet. Umschalten setzt, was gespeichert wird.
+static var debug: bool:
+	get:
+		return _saved_debug or _start_debug
+	set(on):
+		_saved_debug = on
+		_start_debug = false
+static var _saved_debug: bool = false
+static var _start_debug: bool = false
 static var vibration: bool = true
 static var sound: bool = true
 ## Lautstärke 1 bis 10.
@@ -16,7 +24,7 @@ static var mudder_done: Array = []
 static var trouble: String = ""
 
 
-static func read() -> void:
+static func read(args: PackedStringArray = OS.get_cmdline_args() + OS.get_cmdline_user_args()) -> void:
 	trouble = ""
 	debug = false
 	vibration = true
@@ -44,7 +52,7 @@ static func read() -> void:
 			if typeof(json.data.get("mudder_done")) == TYPE_ARRAY:
 				mudder_done = json.data["mudder_done"]
 	# Der Startparameter gilt nur für diesen Start und wird nicht gespeichert.
-	debug = debug or OS.get_cmdline_args().has("--debug") or OS.get_cmdline_user_args().has("--debug")
+	_start_debug = args.has("--debug")
 
 
 static func _flag(from: Dictionary, key: String, usual: bool) -> bool:
@@ -55,4 +63,4 @@ static func _flag(from: Dictionary, key: String, usual: bool) -> bool:
 
 static func write() -> bool:
 	var file := FileAccess.open(path, FileAccess.WRITE)
-	return file != null and file.store_string(JSON.stringify({"debug": debug, "vibration": vibration, "sound": sound, "volume": volume, "list_auto": list_auto, "mudder": mudder, "mudder_done": mudder_done}))
+	return file != null and file.store_string(JSON.stringify({"debug": _saved_debug, "vibration": vibration, "sound": sound, "volume": volume, "list_auto": list_auto, "mudder": mudder, "mudder_done": mudder_done}))
