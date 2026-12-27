@@ -70,7 +70,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _sidelines, _free_plots, _side_coins, _carpenter, _workshops, _office, _own_notice, _own_served, _sounds, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder_after_load, _mudder]:
+	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _sidelines, _free_plots, _side_coins, _carpenter, _workshops, _office, _own_notice, _own_served, _sounds, _heir, _report_order, _sell_list, _list_form, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder_after_load, _mudder]:
 		if str(args["only"]) != "" and part.get_method() != args["only"]:
 			continue
 		motor.hits.clear()
@@ -739,6 +739,31 @@ func _sell_list() -> void:
 	await hand.frames(8)
 	_row_seen("Verkaufen")
 	await hand.press("trade_close")
+
+
+## Nach dem Ändern des Preises muss man wieder auf „Anbieten“ kommen, auch mit einer Macke darüber.
+func _list_form() -> void:
+	await _start(7, 1, 4)
+	var cow: Dictionary = main.game.play.session.game.state["farms"][0]["cows"][0]
+	cow["quirks"] = ["glutton"]
+	cow["revealed"] = true
+	cow["sale"] = {}
+	main.game.refresh()
+	# Nur bei dieser Größe führte kein Weg zurück.
+	var was: Vector2i = root.size
+	root.size = Vector2i(3840, 2118)
+	main.game.open_trade(int(cow["id"]))
+	await hand.frames(6)
+	await hand.press("own:%d" % cow["id"])
+	await hand.press("list")
+	await hand.press("price:+12")
+	await hand.press("floor:-12")
+	await hand.press("tell:glutton")
+	await hand.press("list_go")
+	ok(hand.trouble == "", "Anbieten ist nach dem Preis erreichbar: " + hand.trouble)
+	same(moves().map(func(m: Dictionary) -> String: return m["type"]), ["list_cow"], "die Kuh steht am Markt")
+	await hand.press("trade_close")
+	root.size = was
 
 
 func _row_seen(when: String) -> void:

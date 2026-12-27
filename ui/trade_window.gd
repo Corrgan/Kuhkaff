@@ -424,6 +424,7 @@ func _fill_list(_into: Page) -> void:
 	list.text(Texts.say("UI_LIST_FLOOR"))
 	var least: int = list.stepper("floor", 1, price, sale.get("floor", int(cow["value"]) * 9 / 10))
 	var told: Array = []
+	var switches: Array[Button] = []
 	if not (cow["quirks"] as Array).is_empty():
 		list.text(Texts.say("UI_TELL_TEXT"))
 		var tells: Container = list.flow()
@@ -431,11 +432,16 @@ func _fill_list(_into: Page) -> void:
 			var hidden: bool = list.amounts.get("hide:" + q, 1 if not sale.is_empty() and not sale["told"].has(q) else 0) == 1
 			if not hidden:
 				told.append(q)
-			list.button(tells, "tell:" + q, Texts.say("UI_TELL_NO" if hidden else "UI_TELL_YES", {"quirk": "QUIRK_" + q.to_upper()}), Texts.say("UI_TELL_HINT"), "", list.set_amount.bind("hide:" + q, 0 if hidden else 1), "Button" if hidden else "Chosen")
+			switches.append(list.button(tells, "tell:" + q, Texts.say("UI_TELL_NO" if hidden else "UI_TELL_YES", {"quirk": "QUIRK_" + q.to_upper()}), Texts.say("UI_TELL_HINT"), "", list.set_amount.bind("hide:" + q, 0 if hidden else 1), "Button" if hidden else "Chosen"))
 	var f: Container = list.flow()
 	var move: Dictionary = {"type": "list_cow", "cow": cow["id"], "price": price, "floor": least, "told": told}
-	list.button(f, "list_go", Texts.say("UI_LIST_GO", {"money": price}), Texts.say("UI_LIST_GO_HINT"), game.reason_for(move), _do.bind(move), "Main")
-	list.button(f, "form_close", Texts.say("UI_BACK"), Texts.say("UI_BACK_HINT"), "", _close_form)
+	var go: Button = list.button(f, "list_go", Texts.say("UI_LIST_GO", {"money": price}), Texts.say("UI_LIST_GO_HINT"), game.reason_for(move), _do.bind(move), "Main")
+	var back: Button = list.button(f, "form_close", Texts.say("UI_BACK"), Texts.say("UI_BACK_HINT"), "", _close_form)
+	# Sonst führt kein Pfeil zurück auf „Anbieten“: Die Macken darüber sind breiter als beide Knöpfe.
+	go.focus_neighbor_right = go.get_path_to(back)
+	back.focus_neighbor_left = back.get_path_to(go)
+	for s: Button in switches:
+		s.focus_neighbor_bottom = s.get_path_to(go)
 
 
 # --- Eingaben ---------------------------------------------------------------------------------------
