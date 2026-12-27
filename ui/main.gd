@@ -700,6 +700,7 @@ func _changes(page: Sheet.Page, before: Dictionary, after: Dictionary) -> void:
 
 
 func _report_read() -> void:
+	game.keep_coins(game.play.reports[game.viewer]["lines"])
 	game.play.reports[game.viewer] = {}
 	_after_report()
 

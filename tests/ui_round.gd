@@ -20,6 +20,7 @@ const Journal := preload("res://io/journal.gd")
 const Report := preload("res://io/report.gd")
 const Settings := preload("res://io/settings.gd")
 const Main := preload("res://ui/main.tscn")
+const Amount := preload("res://ui/amount.gd")
 const Mudder := preload("res://ui/mudder.gd")
 const Places := preload("res://ui/places.gd")
 const FieldsPage := preload("res://ui/pages/fields.gd")
@@ -67,7 +68,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _sidelines, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder_after_load, _mudder]:
+	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _sidelines, _free_plots, _side_coins, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder_after_load, _mudder]:
 		if str(args["only"]) != "" and part.get_method() != args["only"]:
 			continue
 		motor.hits.clear()
@@ -563,7 +564,6 @@ func _talents() -> void:
 	same(main.game.play.session.game.state["farms"][0]["used"].has("all_hands"), false, "im Frühling keine Ernte zu verschenken")
 
 
-## Krug und Familie: Antrag mit Zutaten, Lehre mit Umschlag, Umlernen, was die gelernten Kinder tun sollen.
 func _sidelines() -> void:
 	await _start(7, 1, 4)
 	var state: Dictionary = main.game.play.session.game.state
@@ -591,6 +591,7 @@ func _sidelines() -> void:
 	ok(main.game.yard.place("side0")["name"] == Texts.say("UI_SIDE_FREE"), "Der Platz ist wieder frei")
 
 
+## Krug und Familie: Antrag mit Zutaten, Lehre mit Umschlag, Umlernen, was die gelernten Kinder tun sollen.
 func _family() -> void:
 	await _start(7, 1, 4)
 	var state: Dictionary = main.game.play.session.game.state
@@ -1497,6 +1498,59 @@ func _mudder_after_load() -> void:
 	ok(not yard()._mudder.now.get("id", "") in ["house", ""], "nach dem Laden nicht wieder vorn: %s" % [yard()._mudder.now])
 	Settings.mudder = false
 	await hand.leave()
+
+
+## Alle drei abgesteckten Plätze reagieren auf die Maus, und alle führen auf den ersten freien.
+func _free_plots() -> void:
+	if hand.device != "mouse":
+		return
+	await _start(7, 1, 4)
+	for i: int in 3:
+		var area: Rect2 = yard()._on_screen(main.game.map.place_of("side%d" % i)).intersection(Rect2(4, 50, yard().room().x - 8, yard().room().y - 80))
+		var spot := Vector2.INF
+		var raw: Array = main.game.map._spots.filter(func(s: Dictionary) -> bool: return s["role"] == "side%d" % i)
+		for x: int in range(1, int(area.size.x), 2):
+			for y: int in range(1, int(area.size.y), 2):
+				var p: Vector2 = area.position + Vector2(x, y)
+				var node: Sprite2D = raw[0]["node"]
+				if spot == Vector2.INF and not yard()._has_point(p * yard().unit()) and node.is_pixel_opaque(node.to_local(main.game.map.get_global_transform() * (p * yard().unit()))):
+					spot = p
+		ok(spot != Vector2.INF, "Platz %d ist zu sehen" % (i + 1))
+		if spot == Vector2.INF:
+			continue
+		same(main.game.map.role_at(spot * yard().unit()), "side0", "Platz %d führt auf den ersten freien" % (i + 1))
+		await hand._click_at(spot * yard().unit())
+		await hand.settle()
+		same([yard().at, yard().mode], ["side0", "menu"], "Klick auf Platz %d öffnet die Auswahl" % (i + 1))
+		await hand.leave()
+
+
+## Nach dem Abschluss steigt am Gebäude eine Münze auf, je Sache eine. Nach dem Laden nicht noch einmal.
+func _side_coins() -> void:
+	# Im Herbst bringen Hühner und Gänse beide Geld.
+	await _start(7, 2, 4)
+	var farm: Dictionary = main.game.play.session.game.state["farms"][0]
+	farm["money"] = 3000
+	main.game.refresh()
+	await hand.frames(3)
+	for id: String in ["henhouse", "geese"]:
+		await hand.perform({"type": "buy_sideline", "farm": 0, "sideline": id})
+	await hand.leave()
+	var before: int = _coins_up().size()
+	await _day_over()
+	await hand.leave()
+	var risen: Array = _coins_up()
+	same([before, risen.size()], [0, 2], "je Sache eine Münze steigt auf")
+	main.save_to("1", false)
+	main.load_from("1")
+	await hand.settle()
+	await hand.frames(5)
+	same(_coins_up().size(), 0, "nach dem Laden nicht noch einmal")
+	await hand.leave()
+
+
+func _coins_up() -> Array:
+	return main.game.map._world.get_children().filter(func(n: Node) -> bool: return n is Amount)
 
 
 ## Mudder: ein Jahr genau nach ihren Sätzen, mit dem Gerät dieses Laufs. Und eines, in dem keiner auf sie hört.

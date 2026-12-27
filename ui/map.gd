@@ -31,6 +31,8 @@ var _plaids: Array[ShaderMaterial] = []
 var _spots: Array = []
 ## Rollen, die gerade auswählbar sind.
 var roles: Array = []
+## Stellen, die für eine andere gelten: {"side2": "side1"}. Klick und Überfahren wirken dort wie drüben.
+var alias: Dictionary = {}
 var _hover: String = ""
 var _marked: String = ""
 var _outline: Array[Node] = []
@@ -247,6 +249,11 @@ static func field_art(field: Dictionary, season: int) -> String:
 
 
 # --- Auswahl ----------------------------------------------------------------------------------------
+
+## Etwas, das in Kartenpunkten über allem steht, etwa eine aufsteigende Münze.
+func lift(node: Node2D) -> void:
+	_world.add_child(node)
+
 
 ## Häuser und Land einer Rolle, ohne Vieh und Leute: Die laufen nur mit, damit man sie anklicken kann.
 func _marks(role: String) -> Array:
@@ -478,14 +485,14 @@ func role_at(at: Vector2) -> String:
 	var best: Dictionary = {}
 	for s: Dictionary in _spots:
 		# Bei wenigen Höfen steht manches Haus leer.
-		if not roles.has(s["role"]):
+		if not roles.has(s["role"]) and not alias.has(s["role"]):
 			continue
 		var node: Sprite2D = s["node"]
 		if node.is_pixel_opaque(node.to_local(get_global_transform() * at)):
 			# Stehendes liegt über Feldern, weiter vorn über weiter hinten.
 			if best.is_empty() or best["node"].get_parent() == _fields or (node.get_parent() != _fields and node.position.y > best["node"].position.y):
 				best = s
-	return "" if best.is_empty() else best["role"]
+	return "" if best.is_empty() else alias.get(best["role"], best["role"])
 
 
 func _point_at(at: Vector2) -> void:

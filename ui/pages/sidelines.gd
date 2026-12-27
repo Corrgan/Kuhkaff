@@ -66,7 +66,7 @@ static func _thing(o: Dictionary, ui: Object) -> Dictionary:
 		effect = ["ui_k_muenze", Texts.say("UI_SIDE_RANGE", {"low": int(o["weather_low"]) / 12, "high": Texts.money(o["weather_high"], "SHORT")})]
 	# Welche der vier Jahreszeiten etwas bringen. Nach Wetter zahlt nur der Sommer.
 	var seasons: Array = range(4).map(func(s: int) -> bool: return int(o["income"][s]) > 0 or int(o["grain"][s]) > 0 or (s == 1 and int(o["weather_high"]) > 0))
-	var note: String = Texts.say("UI_SIDE_NOTE_" + id.to_upper(), {"n": grain, "money": int(o["bonus"]), "years": int(o["after_rounds"]) / 4 + 1})
+	var note: String = Texts.say("UI_SIDE_NOTE_" + id.to_upper(), {"n": grain, "money": int(o["bonus"]), "years": int(o["after_rounds"]) / 4})
 	var picture: String = "ui_neben_" + preload("res://ui/map.gd").picture_of(id) + ("_zu" if locked else "")
 	return Places.tile(id, _name(id), "side", {"art": picture, "effect": effect, "seasons": seasons, "price": Texts.money(o["price"], "SHORT"), "owned": o["owned"], "locked": locked,
 		"note": note, "details": [note], "reason": ui.reason_for(move), "act": Places.option(id, "", Texts.say("UI_BUY"), {"moves": [move]})})

@@ -37,6 +37,8 @@ var _maps: Dictionary = {}
 var _last_input: int = 0
 var _hands := Hands.new()
 var _sayings: Array = []
+## Je Hof die Münzen, die noch aufsteigen sollen.
+var _coins: Dictionary = {}
 var _dirty: bool = false
 ## Je Mensch: Besitz zu Beginn dieser und der letzten Runde, {round, now, before}.
 var _marks: Dictionary = {}
@@ -88,6 +90,12 @@ func locked() -> bool:
 	return focus_behavior_recursive == Control.FOCUS_BEHAVIOR_DISABLED
 
 
+## Nach dem Abschluss vorgemerkt. Steht nicht im Spielstand, nach dem Laden steigt also nichts noch einmal auf.
+func keep_coins(lines: Array) -> void:
+	_coins[viewer] = lines.filter(func(e: Dictionary) -> bool: return e["key"] == "CLOSE_SIDELINE") \
+		.map(func(e: Dictionary) -> Array: return [e["args"]["sideline"], int(e["args"]["money"])])
+
+
 ## Handelsfenster oder Vogt offen: Der Hof selbst ist dann nicht zu bedienen.
 func away() -> bool:
 	return trade.visible or bailiff.visible
@@ -131,6 +139,10 @@ func _process(_delta: float) -> void:
 		return
 	if Settings.list_auto and not away():
 		yard.offer_list()
+	# Die Münzen warten, bis der Hof zu sehen ist.
+	if _coins.has(viewer) and not away() and yard.mode == "yard" and yard.location == "yard" and not _dirty:
+		yard.show_coins(_coins[viewer])
+		_coins.erase(viewer)
 	if not away() and not _sayings.is_empty() and Time.get_ticks_msec() - _last_input > idle_msec:
 		_last_input = Time.get_ticks_msec()
 		chatter()

@@ -5,6 +5,8 @@ extends Control
 
 const Pen := preload("res://ui/pen.gd")
 const Art := preload("res://ui/art.gd")
+const Amount := preload("res://ui/amount.gd")
+const Look := preload("res://ui/look.gd")
 const Map := preload("res://ui/map.gd")
 const Hands := preload("res://ui/hands.gd")
 const Places := preload("res://ui/places.gd")
@@ -142,6 +144,26 @@ func _wire() -> void:
 		map.pointed.connect(_on_pointed)
 
 
+## Abgesteckt sind alle freien Plätze, wählbar ist der erste: Dorthin legt der Kern den Kauf. Die übrigen führen auf ihn.
+func _alias_free() -> void:
+	map.alias = {}
+	var free: Array = map.roles.filter(func(id: String) -> bool: return id.begins_with("side") and int(place(id)["quick"]) >= 0)
+	if free.is_empty():
+		return
+	for i: int in map.plan.get("sidelines", []).size():
+		if not map.roles.has("side%d" % i):
+			map.alias["side%d" % i] = free[0]
+
+
+## Was nebenbei etwas gebracht hat: je Gebäude steigt eine Münze auf. coins = [[sideline, Pfennig], …].
+func show_coins(coins: Array) -> void:
+	for coin: Array in coins:
+		for offer: Dictionary in _view["me"]["sidelines"]["offers"]:
+			if offer["id"] == coin[0] and offer["owned"]:
+				var r: Rect2 = map.place_of("side%d" % (int(offer["place"]) - 1))
+				map.lift(Amount.new(coin[1], Look.PAPER_LIGHT, r.get_center(), map.zoom))
+
+
 ## Geht an einen anderen Ort, ohne Auswahl und Fenster mitzunehmen.
 func visit(to: String) -> void:
 	location = to
@@ -158,6 +180,7 @@ func visit(to: String) -> void:
 func _here() -> void:
 	places.assign(everywhere.filter(func(p: Dictionary) -> bool: return p["location"] == location))
 	map.roles = places.map(func(p: Dictionary) -> String: return p["id"])
+	_alias_free()
 	map.show_view(_view)
 	if place().is_empty():
 		at = places[0]["id"]
