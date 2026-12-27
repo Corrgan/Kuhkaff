@@ -290,6 +290,11 @@ func _fill_heads() -> void:
 		b.custom_minimum_size.x = c[1]
 		if int(c[1]) == 0:
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Seitwärts zur Nachbarspalte. Von selbst nimmt Godot oft die breite Zeile darunter, dann fehlen Spalten.
+	var heads: Array[Node] = _heads.get_children().slice(1)
+	for i: int in heads.size() - 1:
+		heads[i].focus_neighbor_right = heads[i].get_path_to(heads[i + 1])
+		heads[i + 1].focus_neighbor_left = heads[i + 1].get_path_to(heads[i])
 
 
 func _sort_by(column: String) -> void:

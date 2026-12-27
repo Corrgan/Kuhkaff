@@ -70,7 +70,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _sidelines, _free_plots, _side_coins, _carpenter, _workshops, _office, _own_notice, _own_served, _sounds, _heir, _report_order, _sell_list, _list_form, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder_after_load, _mudder]:
+	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _sidelines, _free_plots, _side_coins, _carpenter, _workshops, _office, _own_notice, _own_served, _sounds, _heir, _report_order, _sell_list, _list_form, _arrows, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder_after_load, _mudder]:
 		if str(args["only"]) != "" and part.get_method() != args["only"]:
 			continue
 		motor.hits.clear()
@@ -764,6 +764,133 @@ func _list_form() -> void:
 	same(moves().map(func(m: Dictionary) -> String: return m["type"]), ["list_cow"], "die Kuh steht am Markt")
 	await hand.press("trade_close")
 	root.size = was
+
+
+## In jedem Blatt und im Handelsfenster führt von jedem Knopf ein Weg mit den Pfeilen zu jedem anderen, so wie Godot
+## die Nachbarn oben, unten, links und rechts wählt. „jeder Knopf“ klickt nur mit der Maus und nur auf dem Hof.
+func _arrows() -> void:
+	if hand.device != "pad":
+		return
+	var was: Vector2i = root.size
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(3840, 2118)]:
+		root.size = size
+		await hand.frames(4)
+		var at: String = "%dx%d " % [size.x, size.y]
+		main.show_start()
+		await _all_reach(at + "Startbild")
+		await hand.press("count:8")
+		await hand.press("more")
+		await _all_reach(at + "Startbild mit acht Höfen und mehr")
+		main.show_help("start")
+		await _all_reach(at + "Hilfe")
+		main.show_settings("start")
+		await _all_reach(at + "Einstellungen")
+		main._open("crash", "", Vector2(300, 130))
+		await _all_reach(at + "Absturzfrage")
+		await _start(17, 2, 8)
+		main.show_menu()
+		await _all_reach(at + "Menü")
+		main.save_to("1", true)
+		main.save_to("2", true)
+		for saving: bool in [true, false]:
+			main.show_slots(saving, "menu")
+			await _all_reach(at + ("Speichern" if saving else "Laden"))
+		main._on_wants("news")
+		await _all_reach(at + "Meldungen")
+		main._on_wants("short")
+		await _all_reach(at + "Warnung")
+		main._on_wants("handover")
+		await _all_reach(at + "Weitergeben")
+		main.close()
+		var f9 := InputEventKey.new()
+		f9.keycode = KEY_F9
+		f9.pressed = true
+		main._input(f9)
+		await _all_reach(at + "Fehlerbericht")
+		await hand.press("bug_cancel")
+		await _start(7, 1, 4)
+		var state: Dictionary = main.game.play.session.game.state
+		var farm: Dictionary = state["farms"][0]
+		for kid: Array in [["Fiete", 4], ["Wiebke", 30], ["Hinnerk", 28], ["Antje", 26]]:
+			farm["kids"].append({"id": state["next_id"], "name": kid[0], "female": false, "born": -int(kid[1]), "gift": "smith", "learned": "", "trade": "", "until": 0, "asked": -1})
+			state["next_id"] += 1
+		farm["heir_due"] = true
+		main.game.refresh()
+		await hand.frames(6)
+		await _all_reach(at + "Erbenwahl")
+		await hand.press("heir:%d" % farm["kids"][0]["id"])
+		await _all_reach(at + "Erbenwahl, Rückfrage")
+		await _start(7, 1, 4)
+		await hand.hold_end()
+		for i: int in 600:
+			if main.sheet_name == "report":
+				break
+			await process_frame
+		await _all_reach(at + "Abschluss")
+		await hand.press("next")
+		# Die letzte Runde: Feierabend, Abschlussblatt, weiter, Endstand.
+		await _start(7, 1, 8)
+		main.game.play.session.game.state["rounds"] = int(main.game.play.session.game.state["round"]) + 1
+		await hand.hold_end()
+		for i: int in 900:
+			if main.sheet_name == "report":
+				await hand.press("next")
+			if main.sheet_name == "over":
+				break
+			await process_frame
+		same(main.sheet_name, "over", at + "der Endstand ist da")
+		await _all_reach(at + "Endstand")
+		await _start(7, 1, 4)
+		_more_cows(9)
+		var cows: Array = main.game.play.session.game.state["farms"][0]["cows"]
+		for i: int in 4:
+			cows[i]["quirks"] = main.data["quirks"].keys().slice(0, i)
+			cows[i]["revealed"] = true
+			cows[i]["sale"] = {}
+		main.game.refresh()
+		main.game.open_trade(int(cows[0]["id"]))
+		await _all_reach(at + "Stall verkaufen")
+		for i: int in 4:
+			await hand.press("own:%d" % cows[i]["id"])
+			await hand.press("list")
+			await _all_reach(at + "Anbieten mit %d Macken" % i)
+			if i == 3:
+				await hand.press("price:+120")
+				await _all_reach(at + "Anbieten, Preis geändert")
+				await hand.press("list_go")
+				await _all_reach(at + "nach dem Anbieten")
+			else:
+				await hand.press("form_close")
+		await hand.press("trade_close")
+		await _start(21, 2, 4)
+		await hand.hold_end()
+		await hand.skip_film()
+		await _all_reach(at + "Vogt")
+		# Sein Klopfen kommt nach und nach, es soll nicht im nächsten Lauf gezählt werden.
+		await create_timer(0.9).timeout
+	root.size = was
+	await hand.frames(4)
+
+
+func _all_reach(where: String) -> void:
+	await hand.frames(8)
+	var buttons: Array = main.every_button().filter(func(b: Button) -> bool: return b.is_visible_in_tree())
+	var lost: Array = []
+	for from: Button in buttons:
+		var seen: Dictionary = {from: true}
+		var queue: Array = [from]
+		while not queue.is_empty():
+			var at: Control = queue.pop_front()
+			for side: int in Driver.SIDES:
+				var next: Control = at.find_valid_focus_neighbor(side)
+				if next != null and not seen.has(next):
+					seen[next] = true
+					queue.append(next)
+		var missing: Array = buttons.filter(func(b: Button) -> bool: return not seen.has(b))
+		if not missing.is_empty():
+			lost.append("%s → %s" % [from.get_meta("id"), missing.map(func(b: Button) -> String: return b.get_meta("id"))])
+	print("Pfeile %s: %d Knöpfe, %d mit Lücke" % [where, buttons.size(), lost.size()])
+	ok(not buttons.is_empty() and lost.is_empty(), "%s: jeder Knopf von jedem aus erreichbar, %d Knöpfe, fehlt %s %s" % [where, buttons.size(), lost.slice(0, 3), hand.trouble])
 
 
 func _row_seen(when: String) -> void:
