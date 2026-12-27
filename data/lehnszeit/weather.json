@@ -1,0 +1,14 @@
+[
+  {"id": "spring_wet", "season": 0, "weight": 25, "growth": -1, "hay_percent": 100, "feed_percent": 100},
+  {"id": "spring_grey", "season": 0, "weight": 48, "growth": 0, "hay_percent": 100, "feed_percent": 100},
+  {"id": "spring_mild", "season": 0, "weight": 27, "growth": 1, "hay_percent": 100, "feed_percent": 100},
+  {"id": "summer_hail", "season": 1, "weight": 10, "growth": -1, "hay_percent": 85, "feed_percent": 100},
+  {"id": "summer_rain", "season": 1, "weight": 16, "growth": -1, "hay_percent": 110, "feed_percent": 100},
+  {"id": "summer_drizzle", "season": 1, "weight": 46, "growth": 0, "hay_percent": 105, "feed_percent": 100},
+  {"id": "summer_sun", "season": 1, "weight": 28, "growth": 1, "hay_percent": 95, "feed_percent": 100},
+  {"id": "autumn_storm", "season": 2, "weight": 25, "growth": 0, "hay_percent": 100, "feed_percent": 100},
+  {"id": "autumn_fog", "season": 2, "weight": 75, "growth": 0, "hay_percent": 100, "feed_percent": 100},
+  {"id": "winter_mud", "season": 3, "weight": 45, "growth": 0, "hay_percent": 100, "feed_percent": 90},
+  {"id": "winter_frost", "season": 3, "weight": 40, "growth": 0, "hay_percent": 100, "feed_percent": 100},
+  {"id": "winter_long", "season": 3, "weight": 15, "growth": 0, "hay_percent": 100, "feed_percent": 125}
+]

@@ -1,0 +1,8 @@
+[
+  {"id": "henhouse", "price": 96, "income": [12, 12, 12, 12], "grain": [0, 0, 0, 0], "by_weather": {}, "fox_percent": 10, "bonus_with": "", "bonus": 0, "after_rounds": 0, "needs_retired": false},
+  {"id": "garden", "price": 60, "income": [0, 0, 0, 0], "grain": [0, 2, 2, 0], "by_weather": {}, "fox_percent": 0, "bonus_with": "", "bonus": 0, "after_rounds": 0, "needs_retired": false},
+  {"id": "beehives", "price": 120, "income": [0, 0, 0, 0], "grain": [0, 0, 0, 0], "by_weather": {"summer_hail": 24, "summer_rain": 36, "summer_drizzle": 60, "summer_sun": 96}, "fox_percent": 0, "bonus_with": "orchard", "bonus": 24, "after_rounds": 0, "needs_retired": false},
+  {"id": "geese", "price": 144, "income": [0, 0, 72, 0], "grain": [0, 0, 0, 0], "by_weather": {}, "fox_percent": 0, "bonus_with": "", "bonus": 0, "after_rounds": 0, "needs_retired": false},
+  {"id": "orchard", "price": 144, "income": [0, 0, 108, 0], "grain": [0, 0, 0, 0], "by_weather": {}, "fox_percent": 0, "bonus_with": "", "bonus": 0, "after_rounds": 12, "needs_retired": false},
+  {"id": "spinning", "price": 108, "income": [0, 0, 0, 60], "grain": [0, 0, 0, 0], "by_weather": {}, "fox_percent": 0, "bonus_with": "", "bonus": 0, "after_rounds": 0, "needs_retired": true}
+]

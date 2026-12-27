@@ -1,0 +1,8 @@
+[
+  {"id": "chatterbox", "names": ["Hinnerk Klönsnack", "Tade Snacker", "Wiebke Vertell"], "honesty": 45, "ask": [94, 112], "floor": [70, 86], "quirk_load": 35},
+  {"id": "grump", "names": ["Tede Brumm", "Gesche Knurr", "Arp Muffel"], "honesty": 80, "ask": [98, 110], "floor": [80, 94], "quirk_load": 25},
+  {"id": "bigmouth", "names": ["Wübbo Grootsnuut", "Folkert Prahl", "Metta Goldwert"], "honesty": 10, "ask": [102, 126], "floor": [70, 88], "quirk_load": 50},
+  {"id": "hurried", "names": ["Beke Stövesandt", "Jasper Glieks", "Antje Flink"], "honesty": 60, "ask": [90, 106], "floor": [69, 84], "quirk_load": 35},
+  {"id": "stickler", "names": ["Geesche Reekenbrett", "Marten Penibel", "Imke Akkurat"], "honesty": 70, "ask": [96, 108], "floor": [78, 92], "quirk_load": 20},
+  {"id": "cousin", "names": ["Vetter Klaas", "Vetter Peer", "Base Trine"], "honesty": 25, "ask": [84, 108], "floor": [69, 86], "quirk_load": 60}
+]

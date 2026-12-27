@@ -1,0 +1,6 @@
+[
+  {"id": "honest", "base": 0, "cut_percent": 0, "fine_percent": 0, "cost": 0, "needs_cow": false, "distrust": 0},
+  {"id": "bad_year", "base": 42, "cut_percent": 40, "fine_percent": 150, "cost": 0, "needs_cow": false, "distrust": 30},
+  {"id": "hide_cow", "base": 36, "cut_percent": 55, "fine_percent": 150, "cost": 0, "needs_cow": true, "distrust": 40},
+  {"id": "ham", "base": 56, "cut_percent": 35, "fine_percent": 150, "cost": 48, "needs_cow": false, "distrust": 20}
+]

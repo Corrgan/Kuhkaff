@@ -1,0 +1,4 @@
+[
+  {"id": "rye", "good": "rye", "sow_season": 2, "seed": 10, "yield_tenths": [20, 30, 40]},
+  {"id": "oats", "good": "oats", "sow_season": 0, "seed": 10, "yield_tenths": [20, 30, 40]}
+]

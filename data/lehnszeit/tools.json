@@ -1,0 +1,6 @@
+[
+  {"id": "dung_fork", "price": 72, "work": "manure", "days": 1, "batch": 2},
+  {"id": "scythe", "price": 120, "work": "mow", "days": 2, "batch": 1},
+  {"id": "plough", "price": 216, "work": "sow", "days": 1, "batch": 1},
+  {"id": "wagon", "price": 432, "work": "harvest", "days": 2, "batch": 1}
+]

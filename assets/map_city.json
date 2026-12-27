@@ -1,0 +1,117 @@
+{
+ "size": [
+  1280,
+  720
+ ],
+ "ground": "ort_city_boden",
+ "zoom": [
+  2,
+  3,
+  4,
+  6,
+  8
+ ],
+ "start_zoom": 4,
+ "home": [
+  640,
+  360
+ ],
+ "seen": [
+  480,
+  270
+ ],
+ "background": "#61a241",
+ "weather": {
+  "spring_wet": "wetter-regen",
+  "summer_rain": "wetter-regen",
+  "summer_hail": "wetter-hagel",
+  "autumn_storm": "wetter-sturm",
+  "autumn_fog": "wetter-nebel",
+  "winter_long": "wetter-schnee"
+ },
+ "things": [
+  {
+   "art": "ort_city_market",
+   "at": [
+    724,
+    411
+   ],
+   "role": "market"
+  },
+  {
+   "art": "ort_city_office",
+   "at": [
+    818,
+    401
+   ],
+   "role": "office"
+  },
+  {
+   "art": "ort_city_tavern",
+   "at": [
+    490,
+    416
+   ],
+   "role": "tavern"
+  },
+  {
+   "art": "ort_city_vorn3",
+   "at": [
+    797,
+    415
+   ]
+  },
+  {
+   "art": "ort_city_vorn4",
+   "at": [
+    638,
+    421
+   ]
+  },
+  {
+   "art": "ort_city_vorn5",
+   "at": [
+    849,
+    461
+   ]
+  },
+  {
+   "art": "ort_city_vorn6",
+   "at": [
+    802,
+    475
+   ]
+  },
+  {
+   "art": "ort_city_vorn7",
+   "at": [
+    469,
+    475
+   ]
+  }
+ ],
+ "herd": [
+  [
+   718,
+   409
+  ],
+  [
+   676,
+   429
+  ],
+  [
+   760,
+   431
+  ],
+  [
+   718,
+   447
+  ]
+ ],
+ "herd_poses": [
+  "steht-rechtsunten",
+  "steht-rechtsunten",
+  "steht-linksunten",
+  "steht-linksunten"
+ ]
+}

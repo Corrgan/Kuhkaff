@@ -1,0 +1,7 @@
+[
+  {"id": "rye", "base": 14, "impact": 12, "recover": 40, "level_min": 4000, "level_max": 26000, "season": [165, 104, 70, 118], "harvest": [120, 100, 88], "spoil_percent": 5},
+  {"id": "oats", "base": 10, "impact": 12, "recover": 40, "level_min": 4000, "level_max": 26000, "season": [170, 104, 72, 117], "harvest": [116, 100, 90], "spoil_percent": 5},
+  {"id": "hay", "base": 24, "impact": 60, "recover": 40, "level_min": 4000, "level_max": 28000, "season": [100, 90, 95, 130], "harvest": [115, 100, 92], "spoil_percent": 4},
+  {"id": "milk", "base": 6, "impact": 12, "recover": 45, "level_min": 4000, "level_max": 20000, "season": [95, 90, 105, 120], "harvest": [108, 100, 96], "spoil_percent": 100},
+  {"id": "cattle", "base": 1, "impact": 120, "recover": 45, "level_min": 5000, "level_max": 18000, "season": [108, 104, 94, 98], "harvest": [88, 100, 108], "spoil_percent": 0}
+]

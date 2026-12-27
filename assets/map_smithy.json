@@ -1,0 +1,77 @@
+{
+ "size": [
+  1280,
+  720
+ ],
+ "ground": "ort_smithy_boden",
+ "zoom": [
+  2,
+  3,
+  4,
+  6,
+  8
+ ],
+ "start_zoom": 4,
+ "home": [
+  640,
+  360
+ ],
+ "seen": [
+  480,
+  270
+ ],
+ "background": "#61a241",
+ "weather": {
+  "spring_wet": "wetter-regen",
+  "summer_rain": "wetter-regen",
+  "summer_hail": "wetter-hagel",
+  "autumn_storm": "wetter-sturm",
+  "autumn_fog": "wetter-nebel",
+  "winter_long": "wetter-schnee"
+ },
+ "things": [
+  {
+   "art": "ort_smithy_smith",
+   "at": [
+    817,
+    386
+   ],
+   "role": "smith"
+  },
+  {
+   "art": "ort_smithy_vorn1",
+   "at": [
+    760,
+    397
+   ]
+  },
+  {
+   "art": "ort_smithy_vorn2",
+   "at": [
+    730,
+    409
+   ]
+  },
+  {
+   "art": "ort_smithy_vorn3",
+   "at": [
+    711,
+    421
+   ]
+  },
+  {
+   "art": "ort_smithy_vorn4",
+   "at": [
+    863,
+    451
+   ]
+  },
+  {
+   "art": "ort_smithy_vorn5",
+   "at": [
+    820,
+    465
+   ]
+  }
+ ]
+}

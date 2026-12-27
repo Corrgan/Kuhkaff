@@ -1,0 +1,5 @@
+[
+  {"id": "marsh", "weight_in_herd": 30, "colors": ["COLOR_BLACK_PIED", "COLOR_BLACK", "COLOR_BLUE_PIED"], "weight": [165, 200], "milk": [320, 500], "health": [30, 85], "temper": [20, 80]},
+  {"id": "geest", "weight_in_herd": 45, "colors": ["COLOR_RED", "COLOR_RED_PIED", "COLOR_BROWN"], "weight": [155, 190], "milk": [280, 430], "health": [40, 95], "temper": [30, 90]},
+  {"id": "moor", "weight_in_herd": 25, "colors": ["COLOR_GREY", "COLOR_BLACK", "COLOR_BROWN"], "weight": [150, 175], "milk": [250, 370], "health": [55, 100], "temper": [10, 95]}
+]

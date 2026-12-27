@@ -1,0 +1,84 @@
+{
+ "size": [
+  1280,
+  720
+ ],
+ "ground": "ort_manor_boden",
+ "zoom": [
+  2,
+  3,
+  4,
+  6,
+  8
+ ],
+ "start_zoom": 4,
+ "home": [
+  640,
+  360
+ ],
+ "seen": [
+  480,
+  270
+ ],
+ "background": "#61a241",
+ "weather": {
+  "spring_wet": "wetter-regen",
+  "summer_rain": "wetter-regen",
+  "summer_hail": "wetter-hagel",
+  "autumn_storm": "wetter-sturm",
+  "autumn_fog": "wetter-nebel",
+  "winter_long": "wetter-schnee"
+ },
+ "things": [
+  {
+   "art": "ort_manor_lord",
+   "at": [
+    753,
+    425
+   ],
+   "role": "lord"
+  },
+  {
+   "art": "ort_manor_vorn1",
+   "at": [
+    677,
+    431
+   ]
+  },
+  {
+   "art": "ort_manor_vorn2",
+   "at": [
+    862,
+    437
+   ]
+  },
+  {
+   "art": "ort_manor_vorn3",
+   "at": [
+    820,
+    453
+   ]
+  },
+  {
+   "art": "ort_manor_vorn4",
+   "at": [
+    627,
+    461
+   ]
+  },
+  {
+   "art": "ort_manor_vorn5",
+   "at": [
+    675,
+    461
+   ]
+  },
+  {
+   "art": "ort_manor_vorn6",
+   "at": [
+    729,
+    463
+   ]
+  }
+ ]
+}
