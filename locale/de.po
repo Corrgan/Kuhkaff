@@ -3517,7 +3517,7 @@ msgid "UI_SIDE_NOTE_GEESE"
 msgstr "Zu Martini, wenn der Zins fällig ist."
 
 msgid "UI_SIDE_NOTE_ORCHARD"
-msgstr "Trägt {years} Jahre nach dem Pflanzen."
+msgstr "Trägt erst {years} Jahre nach dem Pflanzen."
 
 msgid "UI_SIDE_NOTE_SPINNING"
 msgstr "Erst mit Mudder auf dem Altenteil."
