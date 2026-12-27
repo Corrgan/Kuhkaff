@@ -42,7 +42,7 @@ func _points(data: Dictionary, state: Dictionary, i: int, goal: String) -> int:
 		if int(c["owner"]) == i:
 			sum += int(c["price"])
 	for good: String in farm["stock"]:
-		sum += int(farm["stock"][good]) * int(data["goods"][good]["base"]) * int(rules["stock_percent"]) / 100
+		sum += int(farm["stock"][good]) * int(data["goods"][good]["base"]) * int(rules["stock_percent"]) / (100 * int(data["goods"][good]["lot"]))
 	for cow: Dictionary in farm["cows"]:
 		sum += Cows.value(data, cow, 10000)
 	sum += ((farm["fields"] as Array).size() + (farm["meadows"] as Array).size()) * int(rules["plot_value"])

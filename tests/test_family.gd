@@ -2,6 +2,7 @@ extends "res://tests/case.gd"
 ## Familie (Regel 15), Satz für Satz.
 
 const Reserve := preload("res://core/reserve.gd")
+const Fodder := preload("res://core/fodder.gd")
 const Family := preload("res://core/family.gd")
 
 
@@ -266,13 +267,13 @@ func test_helpers_do_their_work() -> void:
 	farm["days"] = 80
 	farm["buildings"]["barn"]["condition"] = 1
 	farm["wish"]["hay"] = 1
-	farm["stock"]["hay"] = 100
+	farm["stock"]["hay"] = 200
 	farm["fields"][0].merge({"crop": "rye", "harvested": false}, true)
 	end_turns(game, 1)
 	ok(farm["cows"].all(func(c: Dictionary) -> bool: return c["cared"] or not Cows.is_adult(game.data, c)), "Vieh versorgt")
 	ok(farm["fields"][0]["harvested"], "Schmiedlehre erntet")
 	same(farm["buildings"]["barn"]["condition"], 0, "Zimmerlehre flickt")
-	same(farm["stock"]["hay"], (farm["cows"] as Array).size() * 4, "Kontorlehre verkauft über dem Wunschpreis, das Winterfutter bleibt")
+	same(farm["stock"]["hay"], Fodder.store((farm["cows"] as Array).size() * 48, 40, Closing.SUMMER), "Kontorlehre verkauft über dem Wunschpreis, das Winterfutter bleibt")
 	same(farm["corvee"], "work", "Amtslehre erledigt den Frondienst")
 	ok(game.state["sales"].any(func(e: Dictionary) -> bool: return e["to"] == me and e["key"] == "CHORE_CARED"), "steht im Bericht")
 

@@ -11,7 +11,7 @@ Hier steht, was die Regeln der Lehnszeit (Fassung 0.1) offen lassen und was der 
 3. **Milch und Mist im Überfluss.** Kühe sind auch ohne Handel nützlich. Ob eine große Herde stärker gebremst werden soll, etwa durch
    eine begrenzte Sommerweide, ist eine Regelfrage und hier nicht eingebaut.
 4. **Scheinverkäufe.** Zwei Höfe können sich Kühe für einen Pfennig zuschieben. Die Regeln verbieten es nicht, der Kern auch nicht.
-   Computerhöfe tun es nicht.
+   Computerhöfe tun es nicht. Bei Land gilt mindestens der halbe Grundpreis und ein Stück je Jahr: teurer und langsamer, nicht unmöglich.
 
 ## Nachts entschieden
 
@@ -58,6 +58,55 @@ Diese Punkte lassen die Regeln offen. Entschieden ist die einfachste Lösung in 
   Würfelpech soll es nicht geben.
 
 - **Heusparer** wirkt auf den Bedarf des ganzen Stalls, bevor gefüttert wird.
+- **Heu in Bund:** Zwölf Bund sind ein Fuder, der Preis gilt weiter je Fuder. Der Preisstand rückt aufgerundet, damit Stückeln nie lohnt. Ein
+  Fuder kostet dadurch höchstens 2 Pfennig anders als früher (bei 40 Fudern auf einmal 3). Der Zettel im Kontor fragt weiter nach ganzen Fudern.
+- **Heubedarf in der Anzeige** rechnet den Schwund bis zum Füttern ein: im Herbst zweimal, im Sommer dreimal. Heu, das erst der Sommer bringt,
+  verdirbt einmal weniger; die kleine Reserve bleibt drin. Unbekannte Macken zählen nicht mit, auch nicht beim Kontorlehrling. Was der Verkäufer zugab, zählt.
+- **Winterfutter** (User, 27.12.2026): 48 Bund Heu je Kuh oder 16 Scheffel, Kälber die Hälfte, verteilt in Zehnerschritten für den ganzen Stall.
+  Halb und halb bringt 5 Gesundheit und 10 Prozent Milch, weniger gemischt entsprechend weniger: Es zählt der kleinere der beiden Teile Heu und
+  Getreide. Fehlt Getreide, springt Heu ein, umgekehrt nie. Erst essen die Leute, und nach jedem Winter gilt wieder Heu.
+- **Bonus bei Mangel:** Es zählt der Trog, nicht die Wahl, abgerundet auf 10 Prozent. Wer mehr als die Hälfte Getreide wählt und zu wenig hat,
+  bekommt durch das Heu, das einspringt, unter Umständen sogar mehr Bonus als gewählt. Eine Sorte, die ganz da ist, zählt mindestens mit ihrer
+  gewählten Zahl: Das Aufrunden auf ganze Scheffel drückt den Bonus nie. Hungert ein Tier, gibt es für keins einen Bonus.
+- **Aufrunden:** Die ganzen Scheffel werden aus der Summe beider Sorten gerundet, nicht je Sorte. Heu gibt nur, was dann noch fehlt.
+- **Mehrmilch** gilt vom Winterabschluss bis zum Herbstabschluss, also viermal, auch für eine Kuh, die inzwischen beim Nachbarn steht. Der sieht
+  es erst, wenn sie sich eingelebt hat. Vernachlässigte Kühe bekommen die Gesundheit nicht.
+- **Reserve in den Reglerzeilen** rechnet mit der Vorschau. Das Essen zählt über Roggen und Hafer nur einmal: Roggen gibt, was nach Saat und
+  Vieh übrig ist, und was die Leute vor dem Vieh ohnehin davon essen, den Rest der Hafer. Reicht beides nicht, steht der Rest beim Hafer, oder
+  beim Roggen, wenn nur der verfüttert wird. „frei“ ist der Vorrat ohne diese Reserve.
+- **Warnung beim Füttern:** Rot ist eine Zeile, wenn das Vieh mehr braucht, als frei ist, und genau dann fragt „So füttern“ nach. „Damit alles
+  reicht, fehlen …“ nennt den Kauf für Vieh, Saat und Küche bis zur nächsten Ernte, mit dem Schwund an jedem Abschluss. Die Reserve selbst
+  rechnet den Schwund beim Essen wie bisher nur einmal, das macht ein bis zwei Scheffel aus. Winterwetter und Nachwuchs weiß keiner vorher.
+- **„Das steht an“** nennt beim Winterfutter dieselbe Menge, ab Herbst, wenn dem Vieh etwas fehlt, im Winter auch, wenn nur Saat und Essen in
+  Gefahr sind. Dann warnt auch der Feierabend. „Heu kaufen“ schlägt vor, was an Heu fehlt. Wer selbst zum
+  Speicher geht, bekommt beim Korn weiter keinen Vorschlag.
+- **Fehlendes Korn** führt aus „Das steht an“ und aus der Warnung vor dem Feierabend gleich in den Kauf der ersten fehlenden Sorte, wie bei der
+  Saat. Reicht das Geld für keinen Scheffel, geht es zum Verkaufen. Fehlt auch Heu, bleibt der Heuschober das Ziel.
+- **Leere Küche:** „Zum Essen fehlt Korn“ rechnet wie der Abschluss: erst der Schwund, im Sommer kommt die Ernte dazu. Der Preis ist der von heute
+  mit dem Aufschlag beim Abschluss; handeln die Nachbarn danach noch, weicht er etwas ab. Die Liste zählt mit, was heute noch gesät und
+  geerntet werden kann, die Warnung nur, was wirklich im Speicher liegt. Gekauft wird die günstigere Sorte, in der Saatzeit die, die gerade
+  nicht gesät wird. Nennt das Winterfutter schon Korn, ist das Essen darin enthalten und steht nicht noch einmal da.
+- **Mehr als fünf offene Punkte:** Das Blatt zeigt die ersten fünf und sagt, wie viele noch offen sind. Erledigtes füllt nur freie Zeilen.
+- **Heu in der Mengenwahl** zählt in Fudern (12 Bund). Weniger als ein Fuder geht nicht, „Alles“ nimmt den krummen Rest.
+- **„Winterfutter reicht für … Kühe“** auf dem Viehmarkt rechnet mit der geltenden Wahl. Korn für Saat und Küche zählt dabei nicht mit.
+- **Computerhöfe und Winterfutter:** Sie rechnen die elf Stufen mit je einer Getreidesorte durch und nehmen, was unterm Strich am wenigsten
+  kostet, bei Gleichstand mehr Heu. Eigenes Futter zählt zum Tagespreis, der Bonus mit der
+  Milch eines Jahres und dem höheren Preis am Viehmarkt. Fehlendes Getreide kaufen sie erst im Winter. Reicht das Geld nicht, füllt Heu auf.
+- **Kuhnärrin und Winterfutter:** kein Aufschlag aufs Mischen, sie rechnet wie die anderen. Mit 35 Pf für halb und halb verlor sie auf 300
+  gleichen Startwerten gegen den Stand ohne Getreide 528 ±333 Pf und 7 ±3 Punkte Siege, und ihr Vieh hungerte öfter (+0,12 ±0,05 je Partie, ± hier
+  und im nächsten Punkt ein Standardfehler). Ohne Aufschlag sind es 167 ±333 Pf, 2 ±3 Punkte und +0,06 ±0,05. Sie mischt damit in 31 % der Winter, die anderen in 52 bis 59 %.
+- **Stand mit Winterfutter (27.12., 300 Partien, vier Höfe, je Partie gegen den Stand davor):** Vermögen 1302 statt 1210 Gr. Siege Geizhals
+  35,3 % (21,7), Zocker 6,0 % (5,0), Kuhnärrin 24,0 % (26,7), Abergläubische 34,7 % (46,7). Leere Äcker und Hunger im Mittel gleich,
+  zugekauftes Essen 2,8 statt 2,0 Scheffel. **Offen:** Der Geizhals gewinnt am Futter am meisten, und Pleiten gibt es 26 statt 16, davon 13
+  statt 5 beim Zocker (+2,7 ±1,2 Punkte). So viele waren es schon ohne Getreide, seit Heu in Bund zählt. Nachgespielt fällt er immer über den
+  Grundzins: Der leert zu Martini Kasse und Speicher (in 5 von 13 Fällen mit Strafe fürs Tricksen), und er fällt gleich oder im Frühling
+  darauf, wenn er Essen kaufen muss. Nur in 2 von 13 Fällen hatte er im Winter davor Getreide verfüttert.
+- **Immer mischen lohnt nicht:** Mischen alle Höfe jeden Winter halb und halb, sobald sie es zahlen können, haben sie nach zehn Jahren
+  61 ±22 Gr weniger als mit reinem Heu (150 Partien, ein Standardfehler), die Kuhnärrin 248 ±42, der Geizhals 64 ±28 mehr. Wer jeden Winter
+  rechnet, liegt 36 ±18 Gr über reinem Heu und 97 ±21 über immer Mischen. Ziel war −15 bis +25 Gr. Nichts geändert, weil trotzdem in rund
+  der Hälfte der Winter gemischt wird. Mit acht Höfen (100 Partien) hungert das Vieh der Kuhnärrin öfter als vorher: 0,32 statt 0,13 je
+  Partie. In 75 nachgespielten Partien mit vier Höfen war dann in 12 von 15 Wintern die Kasse leer.
+- **Alte Stände:** Der zuletzt gelesene Abschlussbericht entfällt beim Laden, er nennt noch Fuder.
 - **Kälberglück:** +5 Punkte je Stufe nur zur Kalbzeit im Frühling. Mit 2 Punkten rund 51 statt 42 % Kälber im Jahr; in allen Jahreszeiten
   wären es 64 % gewesen.
 
@@ -109,8 +158,17 @@ Diese Punkte lassen die Regeln offen. Entschieden ist die einfachste Lösung in 
 - **Kälber:** Die Hälfte sind Bullen, die der Schlachter sofort für 5 Groschen holt. Kuhkälber brauchen halb so viel Heu und keine Pflege.
 - **Gesinde** wird im Herbst eingestellt, arbeitet ab Winter vier Jahreszeiten und bekommt den Lohn je Jahreszeit. Wer jemanden behalten will, stellt ihn neu ein.
 - **Frondienst:** 2 Tage im Sommer, 3 im Herbst. Freikaufen kostet 14 Pfennig je Tag, Vergessen das Anderthalbfache und 10 Gunst.
-- **Neues Land:** Im Winter vergibt der Lehnsherr je 4 Höfe ein Stück für 30 Groschen. Gunst entscheidet, dazu etwas Zufall. Danach sinkt die Gunst um 15.
-- **Pleite:** Wer am Abschluss im Minus ist, verkauft erst seine Vorräte zu 70 Prozent. Reicht das nicht, kommt die nächste Stufe:
+- **Neues Land:** Der Lehnsherr hat je Hof 2 Äcker und 1 Wiese zu verkaufen. Land wechselt nur im Winter den Hof (User, 27.12.2026), jeder Hof
+  darf dann ein Stück kaufen. Es kostet 30 Groschen, solange alles da ist, und bis zum Doppelten, je weniger zu Rundenbeginn übrig war. Über
+  50 Gunst wird es billiger, bei 100 um ein Viertel; Gunst kostet der Kauf keine. Mehr als 14 Äcker und 6 Wiesen passen nicht auf einen Hof.
+  Land gefallener Höfe kommt in den Vorrat zurück. Der Acker aus der Mitgift kommt auch von dort, ist keiner frei oder der Hof voll, gibt es
+  30 Groschen. Beides und der Notverkauf gehen in jeder Jahreszeit.
+- **Land unter Höfen:** Anbieten und Zurückziehen geht das ganze Jahr, sonst käme im Winter nur zum Zug, wer nach dem Anbieter dran ist.
+  Gekauft wird nur im Winter, und das eine Stück je Jahr gilt für Lehnsherrn und Nachbarn zusammen. Alles auf dem Stück geht mit, auch die
+  Wintersaat; der Käufer sieht sie vorher. Der letzte Acker ist unverkäuflich. Unter 15 Groschen geht kein Stück weg. Erfahrung und
+  Ansehen bringt der Handel nicht, „Handschlag“ gilt nur für Kühe.
+- **Pleite:** Wer am Abschluss im Minus ist, verkauft erst seine Vorräte zu 70 Prozent, dann Vieh und Land, das er
+  über den Anfang hinaus hat, zu 60 Prozent. Reicht das nicht, kommt die nächste Stufe:
   40 Groschen von der Verwandtschaft, dann Pfändung zu 60 Prozent des Werts, dann ist der Hof weg. Die Stufen gelten für die ganze Partie.
 - **Reihenfolge:** Der Anfang rückt jede Runde einen lebenden Hof weiter, bei gerader Zahl (ab vier) zum Jahreswechsel zwei. Sonst hätte bei
   vier Höfen jeden Herbst derselbe die erste Wahl auf dem Viehmarkt. Leben nur noch zwei, wechseln sie sich streng ab. Dann beginnt im Herbst
@@ -122,7 +180,9 @@ Diese Punkte lassen die Regeln offen. Entschieden ist die einfachste Lösung in 
   zurückgezogen und neu eingestellt, ist auch die Macke vergessen.
 - **Startwert** höchstens 999999 (auch im Minus), wie in der Bedienung.
 - **Hofwertung:** Vermögen in Pfennig (Geld, Vorräte zu 80 Prozent, Vieh, 20 Groschen je Stück Land) plus 1 Groschen je Punkt Ansehen.
-- **Der Vogt** kommt im Herbst, bevor man die Runde beendet. Gezahlt wird wie bisher beim Abschluss, dann ist auch der Erlös des Herbstes da.
+- **Der Vogt** kommt im Herbst, bevor man die Runde beendet. Mit der Antwort steht die Rechnung fest (späteres Land ändert sie nicht),
+  und er nimmt sofort, was da ist. Der Rest wird beim Abschluss fällig, dann ist auch der Erlös des Herbstes da; bezahlt heißt, dass danach
+  nichts offen ist. Wer nichts sagt, zahlt beim Abschluss. (Spieltest Nr. 4, 27.12.2026)
 - **Nachlass und Strafe:** schlechtes Jahr 40, versteckte Kuh 55, Schinken 35 Prozent weniger Zins. Der Schinken kostet immer 4 Groschen.
   Die Strafe ist anderthalbmal so hoch wie der Nachlass, der durchgehen sollte. Dazu sinkt die Gunst um 15, und das Misstrauen steigt.
 - **Einflüsse auf die Chance:** Ansehen +1 je 5 Punkte über 50 (darunter weniger), Misstrauen −1 je 2 Punkte, dieselbe Masche −15 je Merker,

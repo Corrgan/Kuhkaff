@@ -42,9 +42,14 @@ static func tiles(ui: Object, v: Dictionary, list: String) -> Dictionary:
 	out["tiles"] = family["suitors"].map(func(s: Dictionary) -> Dictionary:
 		var id: int = s["id"]
 		return Places.tile(str(id), s["name"], "suitor", {"art": "ui_mensch_" + face(s), "gives": _dowry(s["dowry"]), "percent": s["choices"][0]["percent"],
-			"details": [Texts.say("SUITOR_" + str(s["kind"]).to_upper())], "reason": Texts.reason("already_asked") if family["asked"] else "",
+			"details": [_brings(s)], "reason": Texts.reason("already_asked") if family["asked"] else "",
 			"act": {"label": Texts.say("UI_DO_PICK"), "reason": "", "days": 0, "deal": ["tavern", id]}}))
 	return out
+
+
+## Was dieser Partner mitbringt, als Satz. Ist beim Lehnsherrn kein Acker frei, gibt es dafür Geld.
+static func _brings(s: Dictionary) -> String:
+	return Texts.say("SUITOR_ACRE_PAID" if s["kind"] == "acre" and int(s["dowry"]["fields"]) == 0 else "SUITOR_" + str(s["kind"]).to_upper())
 
 
 ## Was jemand mitbringt, in höchstens zwei Zeilen: erst Land und Vieh, dann das Geld.
@@ -84,4 +89,4 @@ static func deal(ui: Object, v: Dictionary, id: int, _pick: int, on: Dictionary)
 			"reason": "" if set_ or s["choices"][mask | (1 << i)]["reason"] == "" else Texts.reason(s["choices"][mask | (1 << i)]["reason"]), "toggle": EXTRAS[i][0]})
 	var warning: Array = [Texts.say("UI_BRAG_RISK", {"n": rules["brag_found_percent"] / 10}), Texts.say("UI_BRAG_LOSS", {"n": rules["brag_reputation"]})]
 	return {"face": "ui_gross_" + face(s), "name": s["name"], "sub": ", ".join(_dowry(s["dowry"])), "facts": facts, "chance": choice["percent"], "rows": rows,
-		"warning": warning, "extra": {}, "go": Texts.say("UI_DO_ASK_HAND"), "details": [Texts.say("SUITOR_" + str(s["kind"]).to_upper())]}
+		"warning": warning, "extra": {}, "go": Texts.say("UI_DO_ASK_HAND"), "details": [_brings(s)]}

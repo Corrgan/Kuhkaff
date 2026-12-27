@@ -74,10 +74,7 @@ static func spoil_permille(data: Dictionary, farm: Dictionary, good: String) -> 
 static func before_spoil(need: int, permille: int) -> int:
 	if need <= 0 or permille >= 1000:
 		return maxi(0, need)
-	var n: int = need
-	while n - n * permille / 1000 < need:
-		n += 1
-	return n
+	return (need - 1) * 1000 / (1000 - permille) + 1
 
 
 # --- Bauen und Flicken ----------------------------------------------------------------------------

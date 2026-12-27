@@ -28,7 +28,7 @@ func test_shown_hay_is_enough() -> void:
 				mine["cows"][1]["revealed"] = true
 				if level > 0:
 					mine["traits"].append({"id": "hay_saver", "level": level})
-				var need: int = CowsPage.winter_hay(data, game.view(0))
+				var need: int = CowsPage.winter_hay(game.view(0))
 				mine["stock"]["hay"] = need
 				# Unbekannte Macken dürfen die Anzeige danebenliegen lassen, hier soll nur das Sichtbare zählen.
 				for cow: Dictionary in mine["cows"]:
@@ -37,4 +37,4 @@ func test_shown_hay_is_enough() -> void:
 				game.state["report"] = []
 				Closing.close_round(game.data, game.state)
 				var hungry: Array = game.state["report"].filter(func(e: Dictionary) -> bool: return e["key"] == "CLOSE_HUNGRY" and int(e["to"]) == 0)
-				same([hungry.size(), mine["stock"]["hay"]], [0, 0], "%s, Heusparer %d, Start %d: %d Fuder" % [weather, level, start, need])
+				same([hungry.size(), mine["stock"]["hay"]], [0, 0], "%s, Heusparer %d, Start %d: %d Bund" % [weather, level, start, need])

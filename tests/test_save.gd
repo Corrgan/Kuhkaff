@@ -20,7 +20,7 @@ func test_same_hash_after_loading() -> void:
 func test_goes_on_the_same_after_loading() -> void:
 	var game: Game = new_game(6)
 	for farm: Dictionary in game.state["farms"]:
-		farm["stock"].merge({"rye": 300, "oats": 300, "hay": 300}, true)
+		farm["stock"].merge({"rye": 300, "oats": 300, "hay": 3600}, true)
 	end_turns(game, 9)
 	var twin: Game = Game.from_json(game.data, game.to_json())["game"]
 	for i: int in 10:

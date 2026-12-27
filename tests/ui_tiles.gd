@@ -17,8 +17,8 @@ const Run := preload("res://tests/run.gd")
 ## Größter Betrag, der in einer Partie vorkommen kann: 999 Gr 11.
 const MONEY: int = 11999
 const MANY: int = 999
-## Das darf über einem Bild liegen: Ausrufezeichen, Haken, Karo des Verkäufers.
-const BADGES: Array[String] = ["ui_warnung", "ui_haken", "cloth"]
+## Das darf über einem Bild liegen: Ausrufezeichen, Haken, Karo des Verkäufers, das Haus auf der Wiese der Nachbarn.
+const BADGES: Array[String] = ["ui_warnung", "ui_haken", "cloth", "ui_nachbarn"]
 
 var problems: Array[String] = []
 var checks: int = 0
@@ -67,10 +67,16 @@ func _go() -> void:
 func _fill_office(game: Object) -> void:
 	var state: Dictionary = game.play.session.game.state
 	state["contracts"] = []
-	for c: Array in [["milk", 30, -1], ["cattle", 1, -1], ["hay", 8, -1], ["oats", 20, 0], ["cattle", 1, 0]]:
+	for c: Array in [["milk", 30, -1], ["cattle", 1, -1], ["hay", 96, -1], ["oats", 20, 0], ["cattle", 1, 0]]:
 		state["contracts"].append({"id": state["next_id"], "owner": -1, "taker": c[2], "good": c[0], "qty": c[1], "delivered": 0, "price": MONEY, "due": int(state["round"]) + 1,
 			"color": "COLOR_BLACK_PIED" if c[0] == "cattle" else "", "max_years": 12 if c[0] == "cattle" else 0, "counts": true})
 		state["next_id"] += 1
+	# Land von und für Nachbarn: mit Saat, ohne Saat und eine Wiese, dazu die eigenen Schilder.
+	for i: int in [0, 1]:
+		var farm: Dictionary = state["farms"][i]
+		for plot: Dictionary in [farm["fields"][0], farm["fields"][2], farm["meadows"][0]]:
+			plot["sale"] = {"price": MONEY, "floor": MONEY}
+	state["farms"][1]["fields"][0].merge({"crop": "rye", "manured": true}, true)
 	# Zwei Menschen am Gerät, damit auch das Fenster für den eigenen Zettel gemessen wird.
 	state["farms"][1]["control"] = "human"
 
@@ -92,6 +98,8 @@ func _measure(main: Control) -> void:
 				for o: Dictionary in p["options"]:
 					if o["action"].has("list"):
 						lists[o["action"]["list"]] = p["page"]
+				if location == "manor":
+					lists["land_offers"] = p["page"]
 				if p["look"] != "":
 					lists[p["look"]] = p["page"]
 		for list: String in lists:
@@ -165,7 +173,8 @@ func _extreme(v: Variant, key: String = "") -> Variant:
 	if v is Dictionary:
 		var out: Dictionary = {}
 		for k: Variant in v:
-			out[k] = _extreme(v[k], str(k))
+			# Der Schwund steht je Ware da, ist aber keine Menge.
+			out[k] = v[k] if k is String and k == "spoil_permille" else _extreme(v[k], str(k))
 		return out
 	if v is Array:
 		return v.map(func(e: Variant) -> Variant: return _extreme(e, key))

@@ -14,7 +14,7 @@
 "ort_carpenter_workshop": {"files": ["orte/ort-carpenter-workshop.png"], "size": [108, 105], "anchor": [54, 104], "scale": 1},
 "ort_city_boden": {"files": ["orte/ort-city-boden.png"], "size": [1280, 720], "anchor": [0, 0], "scale": 1},
 "ort_city_market": {"files": ["orte/ort-city-market.png"], "size": [163, 60], "anchor": [81, 53], "scale": 1},
-"ort_city_office": {"files": ["orte/ort-city-office.png"], "size": [108, 127], "anchor": [54, 124], "scale": 1},
+"ort_city_office": {"files": ["orte/ort-city-office.png"], "size": [108, 135], "anchor": [54, 132], "scale": 1},
 "ort_city_tavern": {"files": ["orte/ort-city-tavern.png"], "size": [120, 93], "anchor": [60, 91], "scale": 1},
 "ort_city_vorn3": {"files": ["orte/ort-city-vorn3.png"], "size": [33, 27], "anchor": [16, 26], "scale": 1},
 "ort_city_vorn4": {"files": ["orte/ort-city-vorn4.png"], "size": [22, 31], "anchor": [11, 30], "scale": 1},

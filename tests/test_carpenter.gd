@@ -83,7 +83,7 @@ func test_barn_gives_more_corn() -> void:
 		farm["stock"]["oats"] = 40
 		game.state["harvest_grade"] = 1
 		for i: int in 6:
-			farm["fields"][i] = Closing.new_field(60)
+			farm["fields"][i] = Land.new_field(60)
 			farm["fields"][i]["crop"] = "rye" if i < 4 else ""
 			farm["fields"][i]["harvested"] = i < 4
 		farm["site"] = "barn" if level == 1 else ""

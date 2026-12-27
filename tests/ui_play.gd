@@ -35,13 +35,19 @@ class Whole extends RuleAi:
 			for key: String in ["amount", "price", "floor"]:
 				if out.has(key):
 					out[key] = maxi(12, int(out[key]) / 12 * 12)
+			# Heu geht in ganzen Fudern.
+			if out["type"] in ["buy_good", "sell_good"] and out["good"] == "hay":
+				out["qty"] = int(out["qty"]) / 12 * 12
+				if out["qty"] == 0:
+					continue
 			# Die Oberfläche flickt ein Gebäude oder alle auf einmal, nichts dazwischen.
 			if out["type"] == "repair" and (out["buildings"] as Array).size() > 1:
 				for b: String in out["buildings"]:
 					whole.append(out.merged({"buildings": [b]}, true))
 			else:
 				whole.append(out)
-		return whole
+		# Blieb nichts übrig, kommt der nächste Schritt dran: Ein leerer Zug beendet die Partie.
+		return next_moves(view) if whole.is_empty() else whole
 
 
 ## Zwei Menschen: Beide kaufen einmal etwas Nebenbei, der erste hängt einen Zettel aus, der zweite beliefert ihn.

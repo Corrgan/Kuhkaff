@@ -19,7 +19,7 @@ const STEPS: Array = [
 	["house", 0, "cows", "open"], ["care", 0, "cows", "care"], ["sow", 0, "fields", "sow"], ["milk", 0, "cows", "milk"], ["end", 0, "end", "end"],
 	["mow", 1, "meadows", "mow"], ["harvest", 1, "fields", "harvest"], ["corvee", 1, "lord", "corvee"], ["end1", 1, "end", "end"],
 	["market", 2, "market", "visit"], ["sow2", 2, "fields", "sow"], ["lord", 2, "lord", "visit"], ["office", 2, "office", "visit"], ["end2", 2, "end", "end"],
-	["smith", 3, "smith", "visit"], ["carpenter", 3, "workshop", "visit"], ["talents", 3, "talents", "talents"], ["tavern", 3, "tavern", "visit"],
+	["fodder", 3, "hay", "visit"], ["smith", 3, "smith", "visit"], ["carpenter", 3, "workshop", "visit"], ["talents", 3, "talents", "talents"], ["tavern", 3, "tavern", "visit"], ["land", 3, "lord", "visit"],
 	["side", 3, "side", "side"], ["win", 3, "end", "end"]]
 
 var yard: Control
@@ -56,6 +56,11 @@ func _step() -> Dictionary:
 			Settings.write()
 			continue
 		if not _there(s[3], v):
+			# Fehlt nur das Korn, ist der Kauf der nächste Schritt.
+			if s[3] == "sow" and yard.game.can_buy_seed() and int(v["me"]["days"]) >= int(v["me"]["work"]["sow"]["next"]):
+				var sow: Dictionary = Words.sowing(yard.game.data, v)
+				if int(sow["fits"]) == 0:
+					return {"id": id, "place": s[2], "note": note, "text": "MUDDER_SEED_" + str(sow["good"]).to_upper()}
 			if note == "":
 				note = "MUDDER_%s_NONE" % id.to_upper()
 			continue
@@ -127,7 +132,7 @@ func _there(kind: String, v: Dictionary) -> bool:
 func draw(pen: Pen) -> void:
 	var key: String = "PAD" if yard.pad else "KEYS"
 	var id: String = str(now["id"]).to_upper()
-	var rows: Array[String] = Pen.wrap(Texts.say("MUDDER_" + id), WIDE - TEXT_AT - 4)
+	var rows: Array[String] = Pen.wrap(Texts.say(now.get("text", "MUDDER_" + id)), WIDE - TEXT_AT - 4)
 	var how: Array[String] = Pen.wrap(Texts.say(("MUDDER_HOW_END_" if now["place"] == "end" else "MUDDER_HOW_") + key), WIDE - TEXT_AT - 4)
 	var aside: Array[String] = []
 	if now["note"] != "":

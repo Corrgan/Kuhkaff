@@ -12,6 +12,16 @@ Grundsatz: `ui/pages/*.gd` beschreiben nur (Sicht hinein, Beschreibung heraus), 
 4. Texte nach `locale/de.po`, neue Bilder über `tools/import_ui.py` (`save()`), Herkunft in `LIZENZEN.md`.
 5. Weg zum Zug in `WHERE` oder `perform()` in `tests/ui_driver.gd` eintragen, dann der Test (unten).
 
+## Namensschilder (`ui/yard_tags.gd`)
+
+Jedes anklickbare Gebäude trägt ein kleines Schild, das gewählte statt dessen das große (`yard_place.gd`). Für ein neues Gebäude
+braucht es nur ein Zeichen in `ICONS`; Platz und Klickfläche kommen aus seinem Bild (`map.shape_of`). Ein Schild berührt das eigene
+Bild und deckt kein fremdes Gebäude, niemanden, kein anderes Schild und keinen Knopf – findet sich so keine Stelle, bleibt es weg.
+Kulissen (`map.scenery`) meidet es, solange eine andere Stelle passt. Was die Karte zu einer Stelle sagt, wird ab der Kartenecke
+gemerkt, bis sich Ort, Vergrößerung oder Bild ändern (`map.version`).
+Schilder sind keine Zonen, damit man die Karte auch an ihnen ziehen kann; wem ein Punkt gehört, sagt `yard.signed(punkt)`.
+Feste Figuren erkennt `map.people` am Bildnamen (`…-unten`, Höfe `hof_…`).
+
 ## Neuer Ort
 
 Die Orte stehen in `LOCATIONS` in `ui/places.gd`, heute Hof, Stadt, Gutshof, Zimmerei und Schmiede. Gewechselt wird draußen mit LB und RB, mit der Maus

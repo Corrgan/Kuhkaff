@@ -10,6 +10,42 @@ const AGAIN_MSEC: int = 150
 const PLAYERS: int = 6
 ## Kommen im selben Bild mehrere Menütöne, gewinnt der höchste.
 const RANK: Dictionary = {"menue_waehlen": 0, "menue_bestaetigen": 1, "menue_zurueck": 2, "menue_geht_nicht": 4}
+## Was öfter zu hören ist, hat mehrere Fassungen. Sie kommen reihum, also nie zweimal hintereinander dieselbe, und ohne
+## Zufall: Der gehört der Partie. Gerufen wird immer der Name links.
+const VARIANTS: Dictionary = {
+	"tuer_holz": ["tuer_holz", "tuer_knarren", "tuer_schlag", "tuer_riegel"],
+	"tor": ["tor_1", "tor_2"],
+	"amboss_klick": ["amboss_klick_1", "amboss_klick_2"],
+	"truhe": ["truhe_1", "truhe_2"],
+	"holz": ["holz_1", "holz_2"],
+	"menue_waehlen": ["menue_waehlen", "menue_waehlen_2", "menue_waehlen_3"],
+	"menue_bestaetigen": ["menue_bestaetigen", "menue_bestaetigen_2", "menue_bestaetigen_3"],
+	"muenze_auf": ["muenze_auf", "muenze_auf_2", "muenze_auf_3"],
+	"mist_forke": ["mist_forke", "mist_forke_2", "mist_forke_3"],
+	"sense": ["sense", "sense_2", "sense_3"],
+	"korb": ["korb", "korb_2"],
+	"maeh": ["maeh_1", "maeh_2", "maeh_3"],
+	"maeh_genervt": ["maeh_genervt_1", "maeh_genervt_2"],
+	"maeh_wuetend": ["maeh_wuetend_1", "maeh_wuetend_2"],
+}
+
+## Die CC0-Aufnahmen (QUELLEN.md, Abschnitt 1) kommen jedes Mal etwas höher oder tiefer. Berechnete Töne und die
+## Schleifen bleiben, wie sie sind. Die Weite ist der größte Abstand zur Tonhöhe der Aufnahme.
+const PITCH_WIDE: float = 0.04
+## Metall klingt schnell verstimmt.
+const PITCH_NARROW: float = 0.02
+const PITCHED: Dictionary = {
+	"kuh_1": PITCH_WIDE, "kuh_2": PITCH_WIDE, "kuh_3": PITCH_WIDE, "hahn_1": PITCH_WIDE, "hahn_2": PITCH_WIDE,
+	"huhn": PITCH_WIDE, "huhn_2": PITCH_WIDE,
+	"tuer_holz": PITCH_WIDE, "tuer_knarren": PITCH_WIDE, "tuer_schlag": PITCH_WIDE, "tuer_riegel": PITCH_WIDE,
+	"tor_1": PITCH_WIDE, "tor_2": PITCH_WIDE,
+	"mist_forke": PITCH_WIDE, "mist_forke_2": PITCH_WIDE, "mist_forke_3": PITCH_WIDE,
+	"sense": PITCH_WIDE, "sense_2": PITCH_WIDE, "sense_3": PITCH_WIDE,
+	"amboss": PITCH_NARROW, "amboss_klick_1": PITCH_NARROW, "amboss_klick_2": PITCH_NARROW,
+}
+## Anteile der Weite, je Ton reihum: beginnt beim Original, nie zweimal hintereinander derselbe Wert. Sieben Werte, damit
+## die Reihe nicht im Gleichtakt mit zwei, drei oder vier Fassungen läuft.
+const PITCH_STEPS: Array = [0.0, 1.0, -0.75, 0.5, -1.0, 0.75, -0.5]
 
 static var enabled: bool = true
 static var volume: int = 8
@@ -22,6 +58,7 @@ static var _loop_name: String = ""
 static var _menu: String = ""
 static var _last: Dictionary = {}
 static var _turns: Dictionary = {}
+static var _pitch_turns: Dictionary = {}
 
 
 static func setup(host: Node) -> void:
@@ -67,6 +104,16 @@ static func next(names: Array) -> String:
 	var key: String = names[0]
 	_turns[key] = int(_turns.get(key, -1)) + 1
 	return names[int(_turns[key]) % names.size()]
+
+
+## Tonhöhe für das nächste Abspielen, 1.0 = wie aufgenommen. name ist der gerufene Ton, file die Datei dazu. Gezählt wird
+## je Ton ohne die Nummer am Ende: kuh_1 bis kuh_3 sind derselbe.
+static func pitch(name: String, file: String) -> float:
+	if not PITCHED.has(file):
+		return 1.0
+	var key: String = name.rstrip("0123456789").rstrip("_")
+	_pitch_turns[key] = int(_pitch_turns.get(key, -1)) + 1
+	return 1.0 + float(PITCHED[file]) * float(PITCH_STEPS[int(_pitch_turns[key]) % PITCH_STEPS.size()])
 
 
 ## Die Schleife im Hintergrund, "" = Ruhe. Wird in jedem Bild gerufen.
@@ -115,6 +162,10 @@ static func _flush() -> void:
 static func _start(name: String) -> void:
 	if silent() or Time.get_ticks_msec() - int(_last.get(name, -AGAIN_MSEC)) < AGAIN_MSEC:
 		return
+	# Nicht jeder Ton liegt im Repo: Was fehlt, bleibt stumm.
+	var have: Array = (VARIANTS.get(name, [name]) as Array).filter(func(f: String) -> bool: return ResourceLoader.exists(FOLDER + f + ".wav"))
+	if have.is_empty():
+		return
 	_last[name] = Time.get_ticks_msec()
 	heard.append(name)
 	if heard.size() > 100:
@@ -127,7 +178,10 @@ static func _start(name: String) -> void:
 			break
 	_players.erase(free)
 	_players.append(free)
-	free.stream = load(FOLDER + name + ".wav")
+	var file: String = next(have) if VARIANTS.has(name) else name
+	free.stream = load(FOLDER + file + ".wav")
+	# Immer setzen: Die Spieler werden wiederverwendet, sonst erbt ein Menüton die Tonhöhe der Kuh davor.
+	free.pitch_scale = pitch(name, file)
 	free.volume_db = linear_to_db(volume / float(FULL))
 	_sound(free)
 

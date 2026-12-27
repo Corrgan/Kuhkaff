@@ -179,11 +179,15 @@ func test_start_switch_debug_is_not_saved() -> void:
 
 
 func test_fonts_know_every_letter() -> void:
-	# BATCH_ steht nur im Terminal.
-	var find := RegEx.create_from_string("(?m)^msgid \"(?!BATCH_).+\"\nmsgstr \"(.*)\"$")
+	# BATCH_ steht nur im Terminal. {name} wird ersetzt, alles andere muss die Schrift haben, sonst steht dort ein „?“ oder nichts.
+	var find := RegEx.create_from_string("(?m)^msgid \"((?!BATCH_).+)\"\nmsgstr \"(.*)\"$")
+	var slot := RegEx.create_from_string("\\{[a-z_]+\\}")
+	var read: int = 0
 	for hit: RegExMatch in find.search_all(FileAccess.get_file_as_string("res://locale/de.po")):
-		for c: String in hit.get_string(1).replace("\\n", "").replace("\\\"", ""):
-			ok(Pen.knows(Pen.SMALL, c) or c in "{}_;|[]=", "kleine Schrift ohne " + c)
+		read += 1
+		for c: String in slot.sub(hit.get_string(2), "", true).replace("\\n", ""):
+			ok(Pen.knows(Pen.SMALL, c), "kleine Schrift ohne „%s“: %s" % [c, hit.get_string(1)])
+	ok(read > 1000, "Texte gelesen: %d" % read)
 	for c: String in "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜabcdefghijklmnopqrstuvwxyzäöüß0123456789!?:%.,-+":
 		ok(Pen.knows(Pen.LARGE, c), "große Schrift ohne " + c)
 	same(Pen.fit("Achterdiek", 1000), "Achterdiek", "passt")

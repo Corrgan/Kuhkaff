@@ -68,6 +68,7 @@ func test_view_changes_do_not_reach_the_game() -> void:
 	var game: Game = new_game(8)
 	accept(game, {"farm": 0, "type": "look", "cow": game.state["offers"][0]["cow"]["id"]})
 	accept(game, {"farm": 0, "type": "list_cow", "cow": game.state["farms"][0]["cows"][0]["id"], "price": 500, "floor": 400, "told": []})
+	accept(game, {"farm": 0, "type": "list_land", "plot": game.state["farms"][0]["fields"][0]["id"], "price": 500, "floor": 400})
 	var before: String = game.state_hash()
 	_poison(game.view(0))
 	_poison(game.view(1))

@@ -160,7 +160,9 @@ static func _offer(pen: Pen, x: float, y: float, t: Dictionary, season: int, bid
 
 static func _lord(pen: Pen, x: float, y: float, t: Dictionary) -> void:
 	pen.fill(x + 3, y + 15, 54, 31, Pen.INK)
-	pen.art(t["picture"], x + 4, y + 16)
+	pen.centered(t["picture"], x + 30, y + 30)
+	if t.has("over"):
+		pen.centered(t["over"], x + 30, y + 30)
 	for i: int in t["rows"].size():
 		_pair(pen, x + 30, y + 51 + 12 * i, [t["rows"][i]])
 	if t.has("bar"):

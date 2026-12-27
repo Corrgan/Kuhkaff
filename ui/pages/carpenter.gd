@@ -21,7 +21,7 @@ static func places(ui: Object, v: Dictionary) -> Array:
 		line = Texts.say("UI_LINE_SITE", {"building": "BUILDING_" + str(c["site"]).to_upper()})
 	elif not broken.is_empty():
 		line = Texts.say("UI_LINE_BROKEN", {"n": broken.size()})
-	return [{"id": "workshop", "name": Texts.say("UI_PLACE_CARPENTER"), "line": line, "quick": 0, "options": options, "look": ""}]
+	return [{"id": "workshop", "name": Texts.say("UI_PLACE_CARPENTER"), "voice": ["holz"], "line": line, "quick": 0, "options": options, "look": ""}]
 
 
 static func _repair_all(ui: Object, c: Dictionary) -> Dictionary:

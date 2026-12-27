@@ -17,7 +17,7 @@ if len(sys.argv) != 2 or not os.path.exists(os.path.join(sys.argv[1], "ansichten
 sys.path.insert(0, os.path.abspath(sys.argv[1]))
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 import karte as K
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -123,6 +123,16 @@ _boden, _pflaster, _spiel, _stempel = A.boden, A.pflaster, A.Ansicht.spiel, S.st
 last = []
 
 
+# Für die Kulisse: derselbe Ort noch einmal ohne die Häuser, die man nicht anklickt.
+HIDDEN = [False]
+_haus = A.Ansicht.haus
+
+
+def haus(self, bild, x, y, gruppe=""):
+    if not HIDDEN[0] or gruppe:
+        _haus(self, bild, x, y, gruppe)
+
+
 def boden(karte, ox, oy, spiegel=False, b=None, h=None):
     if b is not None:  # ein Fleck zum Aufstempeln
         return _boden(karte, ox, oy, spiegel, b, h)
@@ -153,6 +163,7 @@ def grosse_kuh(kuh, kauen=0):
 
 szenen.grosse_kuh = grosse_kuh
 A.boden = boden
+A.Ansicht.haus = haus
 A.pflaster = lambda b, h: _pflaster(*SIZE)
 A.kuh = lambda *a: HERD
 A.Ansicht.spiel = spiel
@@ -288,6 +299,81 @@ def scene(view, chosen):
     return ground, chosen_layers + front
 
 
+# --- Kontor und Kulisse ------------------------------------------------------------------------------------
+
+## So weit wird die Kulisse der Stadt zum Pflaster hin ausgeblichen.
+FADE = 0.45
+
+
+def fade(big, bare):
+    """Die Häuser, die in der Stadt nur dastehen, treten zurück: samt Schatten zum Pflaster hin gemischt.
+    bare = derselbe Ort ohne sie."""
+    img = np.array(rgba(big))
+    stone = RGB[cobbles(WIDE[0], WIDE[1], PAD[0], PAD[1])].reshape(-1, 3).mean(axis=0)
+    there = big != bare
+    img[there, :3] = np.round(img[there, :3] * (1 - FADE) + stone * FADE).astype(np.uint8)
+    return img
+
+
+def kontor(a):
+    """Das Kontor zwischen lauter Backsteinhäusern: Kupferdach, Fahne, Banner mit Siegel und der Aushang mit Zetteln.
+    a = das Haus als Palettennummern. Liefert das Bild mit Platz für die Fahne darüber und wie viel dazukam."""
+    top = 8
+    a = np.pad(a, ((top, 0), (0, 0)), constant_values=-1)
+    h, w = a.shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    # Das Dach: alles im Umriss des Ziegeldachs bekommt Grünspan.
+    roof_mask = Image.new("1", (w, h), 0)
+    ImageDraw.Draw(roof_mask).polygon([(x, y + top) for x, y in ((28, -1), (84, 25), (68, 35), (68, 46), (61, 49), (61, 58), (53, 62), (53, 82), (6, 59), (0, 58), (0, 55))], fill=1)
+    roof_mask = np.array(roof_mask)
+    for old, new in (("N", "β"), ("O", "γ"), ("M", "α"), ("x", "γ"), ("L", "5"), ("1", "5")):
+        a[roof_mask & (a == IDX[old])] = IDX[new]
+
+    def wall(x0, y0, wide, high, slope, color):
+        """Fläche auf einer Hauswand: je Punkt nach rechts um slope tiefer."""
+        for i in range(wide):
+            y = y0 + int(np.floor(i * slope))
+            a[y:y + high, x0 + i] = IDX[color]
+
+    # Aushang an der langen Wand: Holzrahmen, darin helle Zettel mit Siegel.
+    wall(9, top + 70, 38, 25, .5, "0")
+    wall(10, top + 71, 36, 23, .5, "4")
+    wall(12, top + 74, 32, 18, .5, "1")
+    for x, y in ((13, 76), (23, 81), (33, 86)):
+        wall(x, top + y, 9, 12, .5, "W")
+        for row in (3, 6, 9):
+            wall(x + 1, top + y + row, 6, 1, .5, "2")
+        wall(x + 3, top + y, 2, 2, .5, "B")
+    # Banner am Seilzug: blaues Tuch mit goldenem Siegel.
+    wall(76, top + 45, 16, 34, -.5, "0")
+    wall(77, top + 46, 14, 32, -.5, "F")
+    wall(77, top + 46, 2, 32, -.5, "G")
+    wall(89, top + 45, 2, 30, -.5, "E")
+    wall(75, top + 43, 18, 2, -.5, "c")
+    for i in range(14):  # unten ein Zipfel
+        y = top + 78 + int(np.floor(i * -.5))
+        a[y:y + 1 + max(0, 6 - abs(2 * i - 13) // 2), 77 + i] = IDX["F"]
+        a[y + 1 + max(0, 6 - abs(2 * i - 13) // 2), 77 + i] = IDX["0"]
+    seal = (xx - 84) ** 2 + (yy - (top + 56)) ** 2
+    a[seal <= 30] = IDX["0"]
+    a[seal <= 20] = IDX["d"]
+    a[seal <= 6] = IDX["B"]
+    # Fahne auf dem Giebel.
+    a[1:top + 24, 87] = IDX["0"]
+    a[1:top + 24, 88] = IDX["1"]
+    a[0:3, 86:90] = IDX["d"]
+    for i in range(18):
+        y = 3 + (1 if 5 <= i < 11 else 0)
+        a[y:y + 12, 89 + i] = IDX["0"]
+        if i < 17:
+            a[y + 1:y + 11, 89 + i] = IDX["F"]
+            a[y + 8:y + 11, 89 + i] = IDX["E"]
+    flag = (xx - 97) ** 2 + (yy - 9) ** 2
+    a[flag <= 14] = IDX["d"]
+    a[flag <= 3] = IDX["B"]
+    return a, top
+
+
 def place(name, make, chosen, seasons, extra):
     """Ein Ort: Karte, Boden und Bilder. seasons = welche Jahreszeiten anders aussehen können."""
     looks = []
@@ -296,7 +382,18 @@ def place(name, make, chosen, seasons, extra):
         del spots[:]
         del last[:]
         ground, layers = scene(make(Z.KARTE), chosen)
-        looks.append((around(name, ground), layers))
+        big = around(name, ground)
+        if name == "city":
+            HIDDEN[0] = True
+            seen = list(spots)
+            del last[:]
+            bare = around(name, scene(make(Z.KARTE), chosen)[0])
+            spots[:] = seen
+            HIDDEN[0] = False
+            big = fade(big, bare)
+        else:
+            big = rgba(big)
+        looks.append((big, layers))
     many = len(looks) > 1
 
     def named(base, imgs, anchors):
@@ -307,7 +404,7 @@ def place(name, make, chosen, seasons, extra):
             entry("%s-%s" % (base, SEASONS[s]), img, anchor)
         table[base] = {"seasons": ["%s-%s" % (base, SEASONS[s]) for s in range(4)]}
 
-    named("ort_%s_boden" % name, [rgba(g) for g, _ in looks], [(0, 0)] * len(looks))
+    named("ort_%s_boden" % name, [Image.fromarray(np.asarray(g), "RGBA") for g, _ in looks], [(0, 0)] * len(looks))
     things = []
     count = min(len(l) for _, l in looks)
     if count != max(len(l) for _, l in looks):
@@ -319,6 +416,9 @@ def place(name, make, chosen, seasons, extra):
             base = int(np.ceil(base))
             ys, xs = np.nonzero(a >= 0)
             a, x, y = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1], x + int(xs.min()), y + int(ys.min())
+            if role == "office":
+                a, up = kontor(a)
+                y -= up
             # Der Fußpunkt muss im Bild liegen. Sonst wird es leer nach unten verlängert.
             foot = (a.shape[1] // 2, base - y)
             if foot[1] < 0:

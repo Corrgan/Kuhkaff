@@ -15,8 +15,11 @@ const CowsPage := preload("res://ui/pages/cows.gd")
 const FieldsPage := preload("res://ui/pages/fields.gd")
 const TradeWindow := preload("res://ui/trade_window.gd")
 const BailiffWindow := preload("res://ui/bailiff_window.gd")
+const Sheep := preload("res://ui/sheep.gd")
 
 const IDLE_MSEC: int = 45000
+## So lange nimmt nach dem Vogt nichts einen Druck an, wenn die Runde von selbst weitergeht.
+const QUIET_MSEC: int = 600
 const NEWS_LINES: int = 20
 ## Welche Ereignisse eigener Züge man in der Hand spürt.
 const FELT: Dictionary = {"COW_BOUGHT": "deal", "COW_SOLD": "deal", "BID_YES": "deal", "GOOD_BOUGHT": "deal", "GOOD_SOLD": "deal", "BID_NO": "refused", "BID_INSULT": "refused"}
@@ -30,9 +33,14 @@ var map: Map
 var yard: Yard
 var trade: TradeWindow
 var bailiff: BailiffWindow
+var sheep: Sheep
 ## Der eigene Zug läuft, die Bedienung ist da.
 var awake: bool = false
 var idle_msec: int = IDLE_MSEC
+## Der Vogt kam zum Feierabend: Nach seiner Antwort geht es damit weiter.
+var end_after_bailiff: bool = false
+## Bis dahin gilt ein zweiter Druck noch dem Vogt, nicht dem, was danach kommt.
+var quiet_until: int = 0
 var _view: Dictionary = {}
 var _maps: Dictionary = {}
 var _last_input: int = 0
@@ -68,8 +76,13 @@ func _ready() -> void:
 	map = Map.new(Places.LOCATIONS["yard"]["map"])
 	add_child(map)
 	_maps = {"yard": map}
+	sheep = Sheep.new(map)
+	map.poked.connect(func(key: String) -> void:
+		if awake and not away() and not locked():
+			sheep.poke(key))
 	yard = Yard.new(self, map)
 	add_child(yard)
+	map.claimed = yard.on_sign
 	_hands.triggers_repeat = true
 	trade = TradeWindow.new(self)
 	add_child(trade)
@@ -177,6 +190,7 @@ func next_seat() -> int:
 func take_seat(who: int) -> void:
 	viewer = who
 	play.to_seat.erase(who)
+	end_after_bailiff = false
 	bailiff.close()
 	trade.visible = false
 	_last_input = Time.get_ticks_msec()
@@ -342,8 +356,6 @@ func _done(move: Dictionary) -> String:
 	match move["type"]:
 		"corvee":
 			return Texts.say("UI_DONE_CORVEE_" + str(move["mode"]).to_upper())
-		"ask_land":
-			return Texts.say("UI_DONE_LAND_" + str(move["kind"]).to_upper())
 		"hire_hand":
 			return Texts.say("UI_DONE_HAND")
 		"hire_laborer":
@@ -365,6 +377,7 @@ func end_day() -> void:
 		yard.refuse(why)
 	elif bailiff_waits():
 		visit_bailiff()
+		end_after_bailiff = true
 	elif Words.short(data, _view) > 0 or not lost_work().is_empty():
 		yard.pause()
 		wants.emit("short")
@@ -387,13 +400,18 @@ func ahead() -> Array:
 	var rent: int = Words.rent_ahead(_view)
 	if rent > 0:
 		var lack: int = rent - int(me["money"])
-		var key: String = "UI_AHEAD_RENT_SHORT" if lack > 0 else "UI_AHEAD_RENT"
+		# Hat der Vogt schon etwas bekommen, geht es nur noch um den Rest.
+		var bill: Dictionary = _view["bailiff"].get("bill", {})
+		var rest: bool = int(bill.get("paid", 0)) > 0
+		var key: String = "UI_AHEAD_REST" if rest else "UI_AHEAD_RENT"
+		if lack > 0:
+			key = "UI_AHEAD_REST_SHORT" if rest else "UI_AHEAD_RENT_SHORT"
 		# Zu Martini steht der Fehlbetrag schon als Punkt darüber: keine zweite, abweichende Zahl.
 		if int(_view["season"]) == 2 and open_work().any(func(w: Dictionary) -> bool: return w["id"] == "money"):
-			key = "UI_AHEAD_RENT_BARE"
+			key = "UI_AHEAD_REST_BARE" if rest else "UI_AHEAD_RENT_BARE"
 		out.append(Texts.say(key, {"money_text": Texts.money(rent, "SHORT"), "lack": Texts.money(maxi(0, lack), "SHORT")}))
 	if int(_view["season"]) == 1:
-		out.append(Texts.say("UI_AHEAD_MOW", {"have": me["stock"]["hay"], "need": CowsPage.winter_hay(data, _view)}))
+		out.append(Texts.say("UI_AHEAD_MOW", {"have": me["stock"]["hay"], "need": CowsPage.winter_hay(_view)}))
 	return out
 
 
@@ -414,15 +432,41 @@ func days_short() -> int:
 	return maxi(0, need - int(me["days"]))
 
 
+## Fehlt gerade Saat, und reicht das Geld, um welche zu kaufen?
+func can_buy_seed() -> bool:
+	var sow: Dictionary = Words.sowing(data, _view)
+	return not sow.is_empty() and sow["empty"] > sow["fits"] and Words.affordable(data, _view, sow["good"]) >= int(sow["one"])
+
+
+## Vom Acker aus in den Kauf, die Menge steht schon auf dem, was fehlt.
+func buy_seed() -> void:
+	yard.use("fields", "seed_buy")
+
+
 ## Was mit dem Feierabend verfällt. Davor wird gewarnt, gesperrt wird nichts.
 func lost_work() -> Array:
-	return open_work().filter(func(w: Dictionary) -> bool: return w["lost"] and w["id"] in ["mow", "corvee", "harvest", "sow", "seed", "hay"])
+	return open_work(false).filter(func(w: Dictionary) -> bool: return w["lost"] and w["id"] in ["mow", "corvee", "harvest", "sow", "seed", "food", "hay", "fodder"])
 
 
-## Aus der Warnung dorthin, wo es zu tun ist.
-func go_to_work(place: String) -> void:
-	yard.choose(place)
-	yard.command("a")
+## Aus der Warnung dorthin, wo es zu tun ist, auf demselben Weg wie aus „Das steht an“.
+func go_to_work(w: Dictionary) -> void:
+	yard.to_work(w)
+
+
+## Der Punkt einer Auswahl, mit dem sich fehlendes Korn kaufen lässt. Reicht das Geld für keinen Scheffel, führt er wie bei
+## der Saat zum Verkaufen. {} = kein Korn zu kaufen, oder es gibt auch nichts zu verkaufen.
+func grain_way(w: Dictionary) -> Dictionary:
+	if not w.has("buy"):
+		return {}
+	var good: String = w["buy"][0]
+	if not grain_broke(w):
+		return Places.option("grain_buy", "ui_sack", Texts.say("UI_BUY_SEED", {"good": Words.good(good)}), {"list": "goods_buy", "tile": good, "count": true, "amount": w["buy"][1]})
+	var way: Dictionary = FieldsPage.sell_way(self, _view, good)
+	return way if way["reason"] == "" else {}
+
+
+func grain_broke(w: Dictionary) -> bool:
+	return w.has("buy") and Words.affordable(data, _view, w["buy"][0]) == 0
 
 
 func bailiff_waits() -> bool:
@@ -431,15 +475,22 @@ func bailiff_waits() -> bool:
 
 
 func visit_bailiff() -> void:
+	end_after_bailiff = false
 	yard.pause()
 	bailiff.open(_view)
 	Rumble.play("knock")
 	Sound.play("tuer_holz")
 
 
+## Ohne Antwort ist auch der Wunsch nach Feierabend hinfällig.
 func leave_bailiff() -> void:
 	bailiff.close()
-	refresh()
+	var go_on: bool = end_after_bailiff
+	end_after_bailiff = false
+	refresh_now()
+	if go_on and not bailiff_waits():
+		quiet_until = Time.get_ticks_msec() + QUIET_MSEC
+		end_day()
 
 
 ## Aus der Warnung vor dem Feierabend: zum Speicher ins Verkaufen.
@@ -450,8 +501,9 @@ func go_sell() -> void:
 
 
 ## Was noch offen ist und Geld, Ernte oder Vieh kostet, wenn es liegen bleibt: [{id, text, place, lost}]. Das
-## Dringendste zuerst. lost = nach dem Feierabend ist die Gelegenheit vorbei und es lässt sich noch tun.
-func open_work() -> Array:
+## Dringendste zuerst. lost = nach dem Feierabend ist die Gelegenheit vorbei und es lässt sich noch tun. buy = [Ware, Menge],
+## wenn nur Korn zu kaufen ist. planned: beim Essen zählt mit, was heute noch gesät und geerntet werden kann.
+func open_work(planned: bool = true) -> Array:
 	var me: Dictionary = _view["me"]
 	var season: int = _view["season"]
 	var out: Array = []
@@ -469,13 +521,24 @@ func open_work() -> Array:
 		add.call("mow", Texts.say("UI_OPEN_MEADOWS" if enough else "UI_OPEN_MEADOWS_NO_DAYS", {"n": tall}), "meadows", true)
 	var sow: Dictionary = Words.sowing(data, _view)
 	if not sow.is_empty() and sow["empty"] > 0:
-		# Nur im Frühling ist ein leeres Feld eine vertane Ernte; im Herbst wartet noch der Frühling.
+		# Ein Feld, das nach Plan jetzt dran ist, bleibt sonst das ganze Jahr leer, im Frühling wie im Herbst: Was
+		# heute nicht gesät wird, gehört in der nächsten Jahreszeit nicht zur anderen Sorte. Brache zählt nicht.
+		var lost: bool = int(me["days"]) >= int(me["work"]["sow"]["next"])
 		if sow["fits"] > 0:
-			add.call("sow", Texts.say("UI_OPEN_SOW", {"n": sow["fits"], "good": "GOOD_" + str(sow["good"]).to_upper()}), "fields", season == 0 and int(me["days"]) >= int(me["work"]["sow"]["next"]))
+			add.call("sow", Texts.say("UI_OPEN_SOW", {"n": sow["fits"], "good": "GOOD_" + str(sow["good"]).to_upper()}), "fields", lost)
 		if sow["empty"] > sow["fits"]:
-			add.call("seed", Texts.say("UI_OPEN_SEED", {"n": sow["lack"], "good": "GOOD_" + str(sow["good"]).to_upper()}), "fields", season == 0 and sow["fits"] == 0)
+			add.call("seed", Texts.say("UI_OPEN_SEED_BUY" if can_buy_seed() else "UI_OPEN_SEED", {"n": sow["lack"], "good": "GOOD_" + str(sow["good"]).to_upper()}), "fields", lost)
 	if me["corvee"] == "open":
 		add.call("corvee", Texts.say("UI_OPEN_CORVEE"), "lord", true)
+	var fed: Dictionary = Words.fodder_now(_view)
+	var fodder: Array = Words.fodder_missing(_view, fed)
+	var lacking: bool = fed["lack"].values().any(func(n: int) -> bool: return n > 0)
+	var named: bool = (lacking and season == 2 and planned or season == 3) and fodder.any(func(p: Array) -> bool: return p[0] != "hay")
+	var food: Dictionary = Words.meal(data, _view, planned)
+	# Nennt das Winterfutter schon Korn, ist das Essen darin enthalten: keine zweite, abweichende Zahl.
+	if not food.is_empty() and not named:
+		add.call("food", Texts.say("UI_OPEN_FOOD", {"n": food["n"], "money_text": Texts.money(food["money"], "SHORT")}), "goods", true)
+		out[-1]["buy"] = [food["good"], food["n"]]
 	var hungry: int = CowsPage.hungry(me["cows"]).size()
 	if hungry > 0:
 		add.call("care", Texts.say("UI_OPEN_COWS", {"n": hungry}), "cows")
@@ -489,9 +552,15 @@ func open_work() -> Array:
 			out.push_front(out.pop_back())
 	# Im Sommer zeigt das Mähen den Weg, ab Herbst hilft nur noch zukaufen oder eine Kuh weniger.
 	if season >= 2:
-		var lack: int = CowsPage.winter_hay(data, _view) - int(me["stock"]["hay"])
-		if lack > 0:
-			add.call("hay", Texts.say("UI_OPEN_HAY", {"n": lack}), "hay", season == 3)
+		var missing: String = Words.amounts(fodder)
+		var before: int = out.size()
+		if lacking:
+			add.call("hay", Texts.say("UI_OPEN_HAY" if int(fed["share"]["hay"]) == 100 else "UI_OPEN_FEED", {"what": missing}), "hay", season == 3)
+		elif season == 3 and missing != "":
+			# Im Winter wird gefüttert: Was dann an Saat oder Essen fehlt, ist weg.
+			add.call("fodder", Texts.say("UI_OPEN_FODDER", {"what": missing}), "hay", true)
+		if out.size() > before and fodder[0][0] != "hay":
+			out[-1]["buy"] = fodder[0]
 	if int(me["stock"]["milk"]) > 0:
 		add.call("milk", Texts.say("UI_OPEN_MILK", {"n": me["stock"]["milk"]}), "cows")
 	return out
@@ -510,6 +579,7 @@ func refresh_now() -> void:
 	_remember()
 	if bailiff.visible:
 		return
+	sheep.show_round(viewer, round_now())
 	yard.show_view(_view)
 	if trade.visible:
 		trade.show_view(_view, not locked())

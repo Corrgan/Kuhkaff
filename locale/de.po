@@ -73,7 +73,7 @@ msgid "UNIT_OATS"
 msgstr "Scheffel"
 
 msgid "UNIT_HAY"
-msgstr "Fuder"
+msgstr "Bund"
 
 msgid "UNIT_MILK"
 msgstr "Kannen"
@@ -358,7 +358,7 @@ msgid "TRAIT_HAY_SAVER"
 msgstr "Heusparer"
 
 msgid "TRAIT_HAY_SAVER_HINT"
-msgstr "{n} % weniger Heu."
+msgstr "{n} % weniger Winterfutter."
 
 msgid "TRAIT_COW_WHISPERER"
 msgstr "Kuhflüsterer"
@@ -482,6 +482,9 @@ msgstr "Bringt eine Kuh und 20 Groschen mit."
 
 msgid "SUITOR_ACRE"
 msgstr "Bringt einen Acker, eine Kuh und 30 Groschen mit."
+
+msgid "SUITOR_ACRE_PAID"
+msgstr "Einen Acker gibt es nicht mehr dazu, dafür mehr Geld und eine Kuh."
 
 msgid "TRADE_SMITH"
 msgstr "Schmied"
@@ -694,7 +697,7 @@ msgid "CLOSE_ROTTEN"
 msgstr "Auf {n} Feldern steht das Korn noch. Bald liegt es."
 
 msgid "CLOSE_HAY"
-msgstr "{n} Fuder Heu sind drin."
+msgstr "{n} Bund Heu sind drin."
 
 msgid "CLOSE_CALF"
 msgstr "{cow} hat gekalbt. Das Kleine heißt {calf}."
@@ -702,8 +705,23 @@ msgstr "{cow} hat gekalbt. Das Kleine heißt {calf}."
 msgid "CLOSE_BULL_CALF"
 msgstr "{cow} hat ein Bullenkalb. Der Schlachter zahlt {money}."
 
+msgid "CLOSE_FED_GRAIN"
+msgstr "Das Vieh hat {n} {unit} {good} gefressen."
+
+msgid "CLOSE_WELL_FED"
+msgstr "Beides im Trog, das Vieh glänzt: Milch +{milk} %, Gesundheit +{health} %."
+
+msgid "CLOSE_FED_SHORT"
+msgstr "Das Futter hat nicht gereicht, der Bonus schrumpft."
+
 msgid "CLOSE_HUNGRY"
-msgstr "{cow} hat Hunger. Heu ist alle."
+msgstr "{cow} hat Hunger. Das Futter ist alle."
+
+msgid "FEED_SET_HAY"
+msgstr "Diesen Winter gibt es Heu."
+
+msgid "FEED_SET"
+msgstr "Diesen Winter im Trog: {hay} % Heu, {oats} % Hafer, {rye} % Roggen."
 
 msgid "CLOSE_REVEAL"
 msgstr "{cow} hat sich eingelebt. Jetzt weiß man, was man gekauft hat. Macken: {quirks}."
@@ -735,14 +753,51 @@ msgstr "{farm} ist blank. Die Verwandtschaft hilft und erwähnt das ab jetzt bei
 msgid "CLOSE_FORCED_SALE"
 msgstr "Zu wenig in der Kasse. Kühe notverkauft: {n}, für {money}."
 
+msgid "CLOSE_LAND_FORCED"
+msgstr "Zu wenig in der Kasse. Land an den Lehnsherrn zurückgegeben: {n}, für {money}."
+
 msgid "CLOSE_SEIZED"
 msgstr "{farm} ist wieder blank. Der Vogt nimmt {n} Stück Vieh mit."
 
 msgid "CLOSE_FARM_LOST"
 msgstr "{farm} fällt an den Lehnsherrn. Die Nachbarn haben es immer gesagt."
 
+# Nur noch in Berichten aus Spielständen der Testversionen Nr. 4 und 5.
 msgid "CLOSE_LAND"
 msgstr "{farm} bekommt vom Lehnsherrn {kind}, für {money}."
+
+msgid "LAND_BOUGHT"
+msgstr "Der Herr schiebt den Grenzstein: {kind} mehr, für {money}."
+
+msgid "NEWS_LAND_BOUGHT"
+msgstr "{farm} hat dem Lehnsherrn {kind} abgekauft."
+
+msgid "NEWS_LAND_TRADED"
+msgstr "{farm} hat {other} {kind} abgekauft."
+
+msgid "LAND_TRADED"
+msgstr "Der Grenzstein wandert. {seller} gibt dir {kind}, für {money}."
+
+msgid "LAND_LISTED"
+msgstr "Du bietest {kind} für {money} an. Gekauft wird nur im Winter."
+
+msgid "LAND_UNLISTED"
+msgstr "Doch nicht. Das Schild ist wieder weg."
+
+msgid "LAND_BID_NO"
+msgstr "„Nee.“ {seller} bleibt bei {money}."
+
+msgid "LAND_BID_INSULT"
+msgstr "{seller} spuckt über den Zaun. Das Stück kriegst du diese Runde nicht mehr."
+
+msgid "CLOSE_LAND_SOLD"
+msgstr "{other} hat dir {kind} abgekauft, für {money}."
+
+msgid "NEWS_LAND_BACK"
+msgstr "Das Land von {farm} fällt an den Lehnsherrn zurück. Äcker: {fields}, Wiesen: {meadows}."
+
+msgid "NEWS_LAND_BID_VOID"
+msgstr "Der Lehnsherr vergibt Land nicht mehr nach Gunst, er verkauft es. Deine Bitte ist vom Tisch, gekostet hat sie nichts."
 
 msgid "COW_BOUGHT"
 msgstr "Handschlag. {cow} von {seller} gehört dir, für {money}. Umtausch ausgeschlossen."
@@ -781,16 +836,16 @@ msgid "CLOSE_LIE_KEPT"
 msgstr "{farm} hat dir bei {cow} etwas verschwiegen: „{quirk}“. Du merkst dir das."
 
 msgid "REASON_SELLER_DONE"
-msgstr "Der verkauft dir diese Kuh diese Runde nicht mehr."
+msgstr "Der verkauft dir das diese Runde nicht mehr."
 
 msgid "REASON_ALREADY_BID"
-msgstr "Ein Gegengebot je Kuh und Runde. Das war es schon."
+msgstr "Ein Gegengebot je Angebot und Runde. Das war es schon."
 
 msgid "REASON_FLOOR_ABOVE_PRICE"
 msgstr "Der niedrigste Preis kann nicht über dem genannten liegen."
 
 msgid "REASON_NOT_LISTED"
-msgstr "Die steht gar nicht zum Verkauf."
+msgstr "Das steht gar nicht zum Verkauf."
 
 msgid "REASON_MOVE_SHAPE"
 msgstr "Dieser Zug ist unvollständig oder verdreht."
@@ -864,6 +919,27 @@ msgstr "Die hast du gerade erst gekauft. Lern sie erst mal kennen."
 msgid "REASON_BID_ABOVE_PRICE"
 msgstr "So viel will er gar nicht haben."
 
+msgid "REASON_LAND_CLOSED"
+msgstr "Land gibt es nur im Winter."
+
+msgid "REASON_LAND_LIMIT"
+msgstr "Ein Stück je Winter, mehr bekommt keiner dazu."
+
+msgid "REASON_NO_SUCH_PLOT"
+msgstr "Dieses Stück steht hier nicht."
+
+msgid "REASON_LAST_FIELD"
+msgstr "Der letzte Acker bleibt am Hof."
+
+msgid "REASON_PRICE_TOO_LOW"
+msgstr "So billig gibt keiner Land her."
+
+msgid "REASON_FARM_FULL"
+msgstr "Davon passt nichts mehr auf den Hof."
+
+msgid "REASON_LORD_SOLD_OUT"
+msgstr "Davon hat der Herr nichts mehr. Erst wieder, wenn ein Hof aufgibt."
+
 msgid "REASON_CONFIG_SEED"
 msgstr "Der Startwert muss eine ganze Zahl sein."
 
@@ -919,7 +995,7 @@ msgid "DATA_ERR_TEXT"
 msgstr "{path}: Text erwartet, gefunden: {found}."
 
 msgid "DATA_ERR_ID"
-msgstr "{path}: Kennung aus a-z, 0-9 und _ erwartet, gefunden: {found}."
+msgstr "{path}: Kennung aus a-z, 0-9 und Unterstrich erwartet, gefunden: {found}."
 
 msgid "DATA_ERR_LIST"
 msgstr "{path}: Nicht leere Liste erwartet."
@@ -972,6 +1048,15 @@ msgstr "Vermögen nach Jahren, {who}: {list}"
 msgid "BATCH_PRICE"
 msgstr "Preisstand {good}: tiefster {low} %, höchster {high} % (Grenzen {min} bis {max} %)"
 
+msgid "BATCH_MEAN"
+msgstr "Mittelpreis {good} (Frühling / Sommer / Herbst / Winter): {list} Pf. Am Boden in {floor} % der Züge."
+
+msgid "BATCH_STABLE"
+msgstr "Stall, {who}: {winters} Winter mit Vieh. Je Hof: {hungry} hungrige Kühe, {food} Scheffel in der Not gekauft, {fallow} leere Äcker über alle Jahre."
+
+msgid "BATCH_FODDER"
+msgstr "Futter, {who}: je Winter {hay} Bund und {grain} Scheffel. Gemischt {mixed} %, im Mittel {milk} % mehr Milch, nur Getreide {only} %. Hafer billiger als Heu: {cheap} %."
+
 msgid "BATCH_BUST"
 msgstr "Pleiten: {n} von {all} Höfen, früheste in Runde {first}, davon {early} in Runde 1 bis 4"
 
@@ -982,7 +1067,7 @@ msgid "CLOSE_EATEN"
 msgstr "Gegessen: {n} {unit} {good}."
 
 msgid "CLOSE_FED"
-msgstr "Das Vieh hat {n} Fuder Heu gefressen."
+msgstr "Das Vieh hat {n} Bund Heu gefressen."
 
 msgid "REASON_NO_SUCH_ANSWER"
 msgstr "So eine Antwort kennt der Vogt nicht."
@@ -1003,13 +1088,22 @@ msgid "ANSWER_HAM"
 msgstr "Erst mal ’n Schinken?"
 
 msgid "BAILIFF_HONEST"
-msgstr "Der Vogt zählt nach. Stimmt. Beim Abschluss gehen {money} weg."
+msgstr "Der Vogt zählt nach. Stimmt. Er nimmt {money} gleich mit."
+
+msgid "BAILIFF_HONEST_PART"
+msgstr "Der Vogt zählt nach. Stimmt. Macht {money}. Gleich gezahlt: {paid}, beim Abschluss noch {open}."
 
 msgid "BAILIFF_FOOLED"
-msgstr "„{answer}“ Der Vogt nickt. Es bleibt bei {money}, fällig beim Abschluss."
+msgstr "„{answer}“ Der Vogt nickt. Es bleibt bei {money}, gleich bezahlt."
+
+msgid "BAILIFF_FOOLED_PART"
+msgstr "„{answer}“ Der Vogt nickt. Es bleibt bei {money}. Gleich gezahlt: {paid}, beim Abschluss noch {open}."
 
 msgid "BAILIFF_CAUGHT"
-msgstr "„{answer}“ Der Vogt guckt nur. Macht mit Strafe {money}, fällig beim Abschluss. Eine Kerbe gibt es gratis dazu."
+msgstr "„{answer}“ Der Vogt guckt nur. Macht mit Strafe {money}, gleich bezahlt. Eine Kerbe gibt es gratis dazu."
+
+msgid "BAILIFF_CAUGHT_PART"
+msgstr "„{answer}“ Der Vogt guckt nur. Macht mit Strafe {money}. Gleich gezahlt: {paid}, beim Abschluss noch {open}. Eine Kerbe gibt es gratis dazu."
 
 msgid "CLOSE_RENT_LESS"
 msgstr "Martini. Der Vogt war mit {money} zufrieden. Mehr muss keiner wissen."
@@ -1328,10 +1422,61 @@ msgid "UI_MOW"
 msgstr "Mähen"
 
 msgid "UI_MOW_HINT"
-msgstr "Kostet {days}. Bringt {n} Fuder Heu fürs Vieh im Winter."
+msgstr "Kostet {days}. Bringt {n} Bund Heu fürs Vieh im Winter."
 
-msgid "UI_COWS_HAY"
-msgstr "Für den Winter brauchen sie etwa {n} Fuder Heu. Im Speicher: {have}."
+msgid "UI_COWS_FODDER"
+msgstr "Der Winter braucht etwa {what}, da sind {have}."
+
+msgid "UI_AND"
+msgstr "und"
+
+msgid "UI_COW_WELL_FED"
+msgstr "Gut durch den Winter: Milch +{n} %"
+
+msgid "UI_FODDER"
+msgstr "Winterfutter"
+
+msgid "UI_FEED"
+msgstr "So füttern"
+
+msgid "UI_FODDER_LATER"
+msgstr "Aussuchen kannst du es im Herbst und im Winter."
+
+msgid "UI_FODDER_SET"
+msgstr "So wird gerade gefüttert."
+
+msgid "UI_FODDER_NEED"
+msgstr "Fürs Vieh: {n} {unit}"
+
+msgid "UI_FODDER_HAVE"
+msgstr "Vorrat: {n}, frei: {free}"
+
+msgid "UI_FODDER_KEPT"
+msgstr "Reserve: {what}"
+
+msgid "UI_FODDER_ONLY"
+msgstr "nur fürs Vieh"
+
+msgid "UI_FODDER_MILK"
+msgstr "Milch +{n} %"
+
+msgid "UI_FODDER_HEALTH"
+msgstr "Gesundheit +{n} %"
+
+msgid "UI_FODDER_FULL"
+msgstr "Es fehlt Futter. Wäre alles da: {bonus}"
+
+msgid "UI_FODDER_COST"
+msgstr "Damit alles reicht, fehlen {what}: heute {money}."
+
+msgid "UI_DO_SPREAD"
+msgstr "Verteilen"
+
+msgid "UI_ASK_FODDER"
+msgstr "Damit alles reicht, auch Saat und Küche, fehlen {what}."
+
+msgid "UI_ASK_FODDER_YES"
+msgstr "Trotzdem füttern"
 
 msgid "UI_ALL_CARE"
 msgstr "Alle versorgen"
@@ -1369,14 +1514,17 @@ msgstr "{good}: {n} {unit}"
 msgid "UI_PRICE"
 msgstr "Preis {money} das Stück, {percent} % vom Üblichen"
 
+msgid "UI_PRICE_HAY"
+msgstr "Preis {money} je Fuder ({lot} Bund), {percent} % vom Üblichen"
+
 msgid "UI_USE_RYE"
-msgstr "Zum Essen und als Saat im Herbst. Kostet jede Runde etwas Schwund."
+msgstr "Zum Essen und als Saat im Herbst, zur Not als Winterfutter. Kostet jede Runde etwas Schwund."
 
 msgid "UI_USE_OATS"
-msgstr "Als Saat im Frühling, zur Not zum Essen."
+msgstr "Als Saat im Frühling, als Winterfutter, zur Not zum Essen."
 
 msgid "UI_USE_HAY"
-msgstr "Futter im Winter. Ohne Heu hungert das Vieh."
+msgstr "Futter im Winter. Ohne Heu oder Getreide hungert das Vieh."
 
 msgid "UI_USE_MILK"
 msgstr "Gleich verkaufen. Beim Abschluss wird sie sauer."
@@ -1445,7 +1593,16 @@ msgid "UI_LORD_WAITS"
 msgstr "Der Vogt steht schon auf dem Hof. Sag ihm was, bevor du Feierabend machst."
 
 msgid "UI_LORD_DONE"
-msgstr "Der Vogt war da. Beim Abschluss gehen {money} weg."
+msgstr "Der Vogt war da. {money} sind bezahlt."
+
+msgid "UI_LORD_PART"
+msgstr "Der Vogt war da. Gezahlt: {paid}. Beim Abschluss noch {open}."
+
+msgid "UI_TILE_PAID"
+msgstr "bezahlt"
+
+msgid "UI_TILE_OPEN"
+msgstr "noch offen"
 
 msgid "UI_BAILIFF_GO"
 msgstr "Zum Vogt"
@@ -1495,14 +1652,89 @@ msgstr "Der Zins. Und was\nfür die Mühe."
 msgid "UI_SAY_MOO"
 msgstr "Muh."
 
-msgid "UI_LORD_LAND"
-msgstr "Im Winter vergibt er Land. Wer in Gunst steht, bekommt es."
-
-msgid "UI_LORD_ASKED"
-msgstr "Du hast gefragt. Antwort gibt es beim Abschluss."
-
 msgid "UI_LAND_HINT"
-msgstr "Kostet {money} und {favor} Gunst, aber nur, wenn du das Land bekommst."
+msgstr "Gehört dir sofort. Dafür will der Vogt jeden Herbst {money} mehr."
+
+msgid "UI_LAND_SCARCE"
+msgstr "Je weniger übrig ist, desto teurer. Mit guter Gunst wird es billiger."
+
+msgid "UI_LAND_FIELD"
+msgstr "Acker"
+
+msgid "UI_LAND_MEADOW"
+msgstr "Wiese"
+
+msgid "UI_LAND_NEAR"
+msgstr "Von den Nachbarn"
+
+msgid "UI_LAND_NEAR_SHORT"
+msgstr "Nachbarn"
+
+msgid "UI_LAND_NEAR_HINT"
+msgstr "Land, das andere Höfe loswerden wollen. Eins im Winter, vom Herrn oder vom Nachbarn."
+
+msgid "UI_LAND_NEAR_NONE"
+msgstr "Von den Nachbarn bietet gerade keiner Land an."
+
+msgid "UI_LAND_OFFERS"
+msgstr "{n} Angebote"
+
+msgid "UI_LAND_OFFERS_ONE"
+msgstr "1 Angebot"
+
+msgid "UI_LAND_WANTS"
+msgstr "{name} will {money_text}"
+
+msgid "UI_LAND_WITH"
+msgstr "{crop} steht schon drauf und geht mit."
+
+msgid "UI_LAND_LORD"
+msgstr "Beim Lehnsherrn heute {money_text}"
+
+msgid "UI_LAND_LORD_NONE"
+msgstr "Der Lehnsherr hat nichts mehr davon"
+
+msgid "UI_LAND_WINTER"
+msgstr "Gekauft wird Land nur im Winter"
+
+msgid "UI_LAND_SALE"
+msgstr "Land anbieten"
+
+msgid "UI_LAND_LISTED"
+msgstr "zu verkaufen"
+
+msgid "UI_LAND_REPRICE"
+msgstr "Neuer Preis"
+
+msgid "UI_LAND_UNLIST"
+msgstr "Zurückziehen"
+
+msgid "UI_LAND_FLOOR"
+msgstr "So weit gehst du notfalls runter"
+
+msgid "UI_LAND_ALL_GOES"
+msgstr "Was drauf ist, geht mit, auch die Wintersaat."
+
+msgid "UI_NEAR_SELLS"
+msgstr "Bietet Land an"
+
+msgid "UI_NEAR_SELLS_LAND"
+msgstr "Bietet Land an. Das hängt beim Lehnsherrn auf dem Gutshof."
+
+msgid "UI_LAND_FREE"
+msgstr "noch {n} frei"
+
+msgid "UI_LAND_NONE"
+msgstr "alles weg"
+
+msgid "UI_LAND_GONE"
+msgstr "Alles verkauft. Neues gibt es erst, wenn ein Hof Land zurückgeben muss."
+
+msgid "UI_IN_WINTER"
+msgstr "nur im Winter"
+
+msgid "UI_LAND_INSTEAD"
+msgstr "statt {money_text}"
 
 msgid "UI_NEAR_LINE"
 msgstr "Land {plots}, Vieh {cows}, Knechte {hands}, Ansehen {reputation}"
@@ -1649,7 +1881,7 @@ msgid "HELP_TURN_HEAD"
 msgstr "Runde und Abschluss"
 
 msgid "HELP_TURN_TEXT"
-msgstr "Alle Höfe sind nacheinander dran. Danach kommt der Abschluss: Ernte, Milch und Heu kommen in den Speicher, alle essen, Lohn und Zins werden fällig. Dann beginnt die nächste Jahreszeit."
+msgstr "Alle Höfe sind nacheinander dran. Danach kommt der Abschluss: Ernte, Milch und Heu kommen in den Speicher, alle essen, der Lohn und ein noch offener Zins werden fällig. Dann beginnt die nächste Jahreszeit."
 
 msgid "HELP_DAYS_HEAD"
 msgstr "Arbeitstage"
@@ -1676,7 +1908,7 @@ msgid "HELP_RENT_HEAD"
 msgstr "Grundzins und Martini"
 
 msgid "HELP_RENT_TEXT"
-msgstr "Im Herbst, zu Martini, wird der Zins fällig: 7½ Groschen für jedes Feld und jede Wiese. Der Vogt holt ihn ab und will von jedem Hof eine Antwort. Wer nicht zahlen kann, verliert Gunst und rutscht Richtung Pleite."
+msgstr "Im Herbst, zu Martini, wird der Zins fällig: 7½ Groschen für jedes Feld und jede Wiese. Der Vogt holt ihn ab und will von jedem Hof eine Antwort. Wer antwortet, zahlt gleich. Was fehlt, holt er beim Abschluss. Wer nichts sagt, zahlt beim Abschluss. Wer nicht zahlen kann, verliert Gunst und rutscht Richtung Pleite."
 
 msgid "HELP_BAILIFF_HEAD"
 msgstr "Der Vogt"
@@ -1688,7 +1920,13 @@ msgid "HELP_FAVOR_HEAD"
 msgstr "Gunst"
 
 msgid "HELP_FAVOR_TEXT"
-msgstr "Was der Lehnsherr von dir hält, von 0 bis 100. Pünktlicher Zins und Fron heben sie. Im Winter bekommt Land, wer die meiste Gunst hat. Ein wenig Glück ist auch dabei."
+msgstr "Was der Lehnsherr von dir hält, von 0 bis 100. Pünktlicher Zins und Fron heben sie. Im Winter verkauft er Land an jeden, mit guter Gunst billiger."
+
+msgid "HELP_LAND_HEAD"
+msgstr "Land"
+
+msgid "HELP_LAND_TEXT"
+msgstr "Der Lehnsherr verkauft Acker und Wiesen, solange er welche hat. Je weniger übrig ist, desto teurer. Mit guter Gunst wird es billiger. Gibt ein Hof auf, bekommt der Herr dessen Land zurück. Gekauft wird nur im Winter, ein Stück je Hof, vom Herrn oder vom Nachbarn. Anbieten kannst du dein Land das ganze Jahr, am Acker und an den Wiesen. Es geht mit allem weg, was drauf ist. Den niedrigsten Preis kennst nur du. Ein guter Preis liegt nah bei dem, was der Herr heute verlangt. Hat er nichts mehr, darf es mehr sein. Für jedes Stück will der Vogt im Herbst Zins. Der letzte Acker bleibt am Hof."
 
 msgid "HELP_REPUTATION_HEAD"
 msgstr "Ansehen"
@@ -1703,7 +1941,7 @@ msgid "HELP_FUDER_HEAD"
 msgstr "Fuder"
 
 msgid "HELP_FUDER_TEXT"
-msgstr "Ein Wagen voll Heu. Eine Wiese bringt etwa 8. Eine Kuh frisst im Winter 4, ein Kalb 2."
+msgstr "Zwölf Bund Heu. Danach geht der Preis. Eine Wiese bringt etwa 8 Fuder, also 96 Bund."
 
 msgid "HELP_KANNE_HEAD"
 msgstr "Kanne"
@@ -1739,7 +1977,13 @@ msgid "HELP_HAY_HEAD"
 msgstr "Vieh versorgen"
 
 msgid "HELP_HAY_TEXT"
-msgstr "Jede erwachsene Kuh braucht jede Runde einen Arbeitstag. Ohne gibt sie nur ein Drittel der Milch und verliert Gesundheit. Im Winter braucht sie dazu 4 Fuder Heu. Kälber laufen so mit und werden mit 2 Jahren erwachsen."
+msgstr "Jede erwachsene Kuh braucht jede Runde einen Arbeitstag. Ohne gibt sie nur ein Drittel der Milch und verliert Gesundheit. Im Winter braucht sie dazu Futter, siehe Winterfutter. Kälber laufen so mit und werden mit 2 Jahren erwachsen."
+
+msgid "HELP_FODDER_HEAD"
+msgstr "Winterfutter"
+
+msgid "HELP_FODDER_TEXT"
+msgstr "Eine Kuh braucht 48 Bund Heu oder 16 Scheffel Getreide, ein Kalb die Hälfte. Im Heuschober verteilst du im Herbst und im Winter, wie viel Prozent aus Heu, Hafer und Roggen kommen. Mischen bringt etwas: je 10 % vom kleineren Teil 2 % mehr Milch und 1 % Gesundheit, bei Hälfte und Hälfte 10 % und 5 %. Heu ist billiger. Von allein geht kein Korn in den Trog."
 
 msgid "HELP_LABOR_HEAD"
 msgstr "Knecht und Tagelöhner"
@@ -1910,7 +2154,7 @@ msgid "HELP_KEYS_TEXT"
 msgstr "Controller: Steuerkreuz oder linker Stick springt von Gebäude zu Gebäude. A öffnet und macht, B geht einen Schritt zurück, X macht sofort das Wichtigste, Y halten zeigt mehr.\n\nRT und LT springen dorthin, wo noch etwas zu tun ist, bei Mengen und Geboten sind es zehn auf einmal. RB und LB wechseln im offenen Fenster zum nächsten Gebäude. Rechter Stick sieht sich um, drauf drücken ändert den Zoom. Menü kurz öffnet das Menü, Menü halten ist Feierabend.\n\nTastatur: Pfeile, Enter oder Leertaste, Escape. X macht das Wichtigste, I halten zeigt mehr, Tab und Umschalt+Tab gehen wie RT und LT, E und Q wie RB und LB, F halten ist Feierabend. WASD schiebt die Karte, Plus und Minus zoomen. F1 Hilfe, F9 Fehlerbericht, F11 Vollbild.\n\nMaus: Gebäude anklicken, rechte Taste geht zurück, Feierabend gedrückt halten. Karte ziehen, Mausrad für Zoom und Mengen."
 
 msgid "HELP_SEASONS_TEXT"
-msgstr "Frühling: Hafer säen, die meisten Kälber.\nSommer: ernten, mähen, Frondienst.\nHerbst: Roggen säen, großer Viehmarkt, Frondienst, Grundzins, Knechte einstellen.\nWinter: Vieh frisst Heu, der Lehnsherr vergibt Land."
+msgstr "Frühling: Hafer säen, die meisten Kälber.\nSommer: ernten, mähen, Frondienst.\nHerbst: Roggen säen, großer Viehmarkt, Frondienst, Grundzins, Knechte einstellen.\nWinter: Vieh frisst Heu oder Getreide, der Lehnsherr verkauft Land."
 
 msgid "HELP_REPUTATION_TEXT"
 msgstr "Was das Dorf von dir hält, von 0 bis 100. Mit gutem Ansehen nennen dir Händler bessere Preise, und Knechte arbeiten für weniger. Manche Kuh hilft dabei, manche nicht. Jeder Punkt zählt am Ende mit."
@@ -1960,6 +2204,12 @@ msgstr "{cow} für"
 msgid "UI_ASK_SELL_END"
 msgstr "weggeben?"
 
+msgid "UI_ASK_BUY"
+msgstr "{what} für"
+
+msgid "UI_ASK_BUY_END"
+msgstr "kaufen?"
+
 msgid "UI_BUY_COW"
 msgstr "Kuh kaufen"
 
@@ -2000,7 +2250,7 @@ msgid "UI_DO_RELEASE"
 msgstr "loslassen"
 
 msgid "UI_DO_TEN"
-msgstr "um 10"
+msgstr "um {n}"
 
 msgid "UI_END_HOLD"
 msgstr "halten"
@@ -2093,7 +2343,7 @@ msgid "UI_LINE_GOODS"
 msgstr "Roggen {rye}, Hafer {oats}, Milch {milk}"
 
 msgid "UI_LINE_HAY"
-msgstr "{n} Fuder, Winter braucht {need}"
+msgstr "{n} Bund, Winter braucht {need}"
 
 msgid "UI_LINE_HUNGRY"
 msgstr "{n} Kühe unversorgt"
@@ -2370,6 +2620,12 @@ msgstr "Das hält nicht so lange. Nur noch in dieser Jahreszeit."
 msgid "DATA_ERR_DUE"
 msgstr "{path}: Was nach einer Runde verdirbt, braucht eine Frist in derselben Jahreszeit (0)."
 
+msgid "BATCH_LAND"
+msgstr "Ausverkauf {kind}: in {n} von {games} Partien, im Mittel Runde {round}. Vom Lehnsherrn gekauft je Hof: {bought}, für {each} Gr das Stück."
+
+msgid "BATCH_LAND_TRADE"
+msgstr "Land unter Höfen: {n} Stück je Partie, für {each} Gr das Stück. Größter Besitz am Ende: {most} Stück."
+
 msgid "BATCH_TOWN"
 msgstr "Schmied, Zimmerei, Kontor, {who}: {list}. Geflickt {repairs}. Aufträge je Hof: angenommen {taken}, erfüllt {done} (davon für Höfe {near}), geplatzt {failed}"
 
@@ -2424,23 +2680,11 @@ msgstr "* sagt nur der Verkäufer"
 msgid "UI_WANTS"
 msgstr "will {money_text}"
 
-msgid "UI_ASK_FIELD"
-msgstr "Acker erbitten"
-
-msgid "UI_ASK_MEADOW"
-msgstr "Wiese erbitten"
-
-msgid "UI_IN_WINTER"
-msgstr "im Winter"
-
-msgid "UI_LAND"
-msgstr "Land"
-
 msgid "UI_FAVOR"
 msgstr "Gunst"
 
 msgid "UI_FAVOR_HINT"
-msgstr "Wer gut beim Lehnsherrn steht, dem glaubt der Vogt eher und der Herr gibt leichter Land."
+msgstr "Wer gut beim Lehnsherrn steht, dem glaubt der Vogt eher, und Land wird billiger."
 
 msgid "UI_OF_100"
 msgstr "{n} von 100"
@@ -2627,12 +2871,6 @@ msgstr "Fron geleistet. Der Vogt hat es notiert."
 
 msgid "UI_DONE_CORVEE_PAY"
 msgstr "Freigekauft. Der Vogt steckt das Geld ein."
-
-msgid "UI_DONE_LAND_FIELD"
-msgstr "Um ein Feld gebeten. Antwort im Winter."
-
-msgid "UI_DONE_LAND_MEADOW"
-msgstr "Um eine Wiese gebeten. Antwort im Winter."
 
 msgid "UI_DONE_HAND"
 msgstr "Knecht gedungen. Handschlag drauf."
@@ -2994,6 +3232,9 @@ msgstr "Zins {money_text}"
 msgid "UI_DUE_RENT"
 msgstr "Zins: {money_text}"
 
+msgid "UI_DUE_RENT_REST"
+msgstr "Rest vom Zins: {money_text}"
+
 msgid "UI_DUE_WAGES"
 msgstr "Lohn: {money_text}"
 
@@ -3010,13 +3251,16 @@ msgid "UI_DUE_MISSING"
 msgstr "Es fehlen {money_text}."
 
 msgid "UI_DUE_NOTE"
-msgstr "Noch nicht bezahlt: fällig beim Feierabend."
+msgstr "Bezahlt."
+
+msgid "UI_DUE_NOTE_PART"
+msgstr "Gleich gezahlt: {paid}. Beim Feierabend noch {open}."
 
 msgid "UI_WARN_RENT"
 msgstr "Danach fehlen dir {money_text} für den Zins."
 
 msgid "UI_HAY_FEEDS"
-msgstr "Heu im Winter reicht für {n} von {all} Kühen."
+msgstr "Winterfutter reicht für {n} von {all} Kühen."
 
 msgid "UI_SHORT_HEAD"
 msgstr "Das Geld reicht nicht"
@@ -3044,6 +3288,9 @@ msgstr "Einnahmen"
 
 msgid "UI_BILL_RENT"
 msgstr "Zins"
+
+msgid "UI_BILL_PAID"
+msgstr "Schon beim Vogt gezahlt"
 
 msgid "UI_BILL_WAGES"
 msgstr "Lohn"
@@ -3139,7 +3386,7 @@ msgid "UI_TIP_OATS"
 msgstr "Hafer: von den Feldern. Zum Essen und Verkaufen."
 
 msgid "UI_TIP_HAY"
-msgstr "Heu: von den Wiesen im Sommer. Winterfutter für die Kühe."
+msgstr "Heu: von den Wiesen im Sommer. Das billigste Winterfutter für die Kühe."
 
 msgid "UI_TIP_MILK"
 msgstr "Milch: von versorgten Kühen beim Feierabend. Wird schnell sauer."
@@ -3151,7 +3398,7 @@ msgid "UI_TIP_REPUTATION"
 msgstr "Ansehen: was die Leute von dir halten. Hilft beim Handeln und Fragen."
 
 msgid "UI_TIP_FAVOR"
-msgstr "Gunst: wie gut der Lehnsherr auf dich zu sprechen ist. Zählt beim Land."
+msgstr "Gunst: wie gut der Lehnsherr auf dich zu sprechen ist. Macht Land billiger."
 
 msgid "UI_BAR_MONEY"
 msgstr "Geld"
@@ -3214,28 +3461,43 @@ msgid "UI_BOARD_EMPTY"
 msgstr "Heute hängt nichts aus."
 
 msgid "UI_SEED_MISSING"
-msgstr "Es fehlen {n} Scheffel {good} als Saat."
+msgstr "Es fehlen {n} Scheffel {good} als Saat. Erst kaufen!"
 
 msgid "UI_LINE_SEED"
-msgstr "Saat reicht für {fits} von {n} Feldern"
+msgstr "{good} nur für {fits} von {n} Feldern: kaufen!"
+
+msgid "UI_LINE_SEED_NONE"
+msgstr "Zum Säen fehlt {good}: erst kaufen!"
 
 msgid "UI_SEED_BROKE"
-msgstr "Kein Geld für die Saat: erst Milch oder eine Kuh verkaufen."
+msgstr "Kein Geld für die Saat: erst was verkaufen."
+
+msgid "UI_SEED_NOTHING"
+msgstr "Kein Geld, nichts zu verkaufen: bleibt leer."
+
+msgid "UI_SEED_SHORT"
+msgstr "Dein Geld reicht nur für {n}. Zum Säen fehlen {lack}."
+
+msgid "UI_SOW_SOME"
+msgstr "{n} von {all} säen"
 
 msgid "UI_BUY_SEED"
 msgstr "{good} kaufen"
 
 msgid "UI_SEED_OATS"
-msgstr "Saat im Frühling: {fields} Felder brauchen {n} Scheffel. Zur Not zum Essen."
+msgstr "Saat im Frühling: {fields} Felder brauchen {n} Scheffel. Auch fürs Vieh, zur Not zum Essen."
 
 msgid "UI_SEED_RYE"
-msgstr "Saat im Herbst: {fields} Felder brauchen {n} Scheffel. Und zum Essen."
+msgstr "Saat im Herbst: {fields} Felder brauchen {n} Scheffel. Und zum Essen, zur Not fürs Vieh."
 
 msgid "UI_KEEP_SEED"
 msgstr "{n} für die Saat"
 
 msgid "UI_KEEP_FOOD"
 msgstr "{n} zum Essen"
+
+msgid "UI_KEEP_FODDER"
+msgstr "{n} fürs Vieh"
 
 msgid "UI_KEEP_WINTER"
 msgstr "{n} für den Winter"
@@ -3258,8 +3520,32 @@ msgstr "Felder mit {good} bestellen: {n}"
 msgid "UI_OPEN_SEED"
 msgstr "Saat fehlt: {n} Scheffel {good}"
 
+msgid "UI_OPEN_SEED_BUY"
+msgstr "{good} zum Säen kaufen: {n} Scheffel"
+
 msgid "UI_OPEN_HAY"
-msgstr "Winterheu fehlt: {n} Fuder. Kaufen oder eine Kuh weniger"
+msgstr "Winterfutter fehlt: {what}. Kaufen, Getreide geben oder eine Kuh weniger"
+
+msgid "UI_OPEN_FEED"
+msgstr "Damit alles reicht, fehlen {what}. Kaufen oder anders füttern"
+
+msgid "UI_OPEN_FOOD"
+msgstr "Zum Essen fehlt Korn: {n} Scheffel, beim Abschluss für {money_text}"
+
+msgid "UI_WORK_MORE"
+msgstr "Noch mehr offen: {n}"
+
+msgid "UI_GRAIN_SHORT"
+msgstr "Dein Geld reicht nur für {n}. Es fehlen {lack}."
+
+msgid "UI_LOST_BROKE"
+msgstr "Dafür reicht das Geld nicht. Erst was verkaufen."
+
+msgid "UI_LOST_NOTHING"
+msgstr "Kein Geld, und zu verkaufen gibt es auch nichts."
+
+msgid "UI_OPEN_FODDER"
+msgstr "Saat und Essen landen im Trog: {what} nachkaufen"
 
 msgid "UI_LOST_HEAD"
 msgstr "Da liegt noch was"
@@ -3271,7 +3557,16 @@ msgid "UI_LOST_HARVEST"
 msgstr "Reifes Korn steht noch. Es verfault."
 
 msgid "UI_LOST_SOW"
-msgstr "Felder, die dies Jahr leer bleiben: {n}. Der Boden ruht sich aus, Ernte gibt es da keine."
+msgstr "Felder, die noch gesät werden müssen: {n}. Die Saat liegt im Speicher."
+
+msgid "UI_LOST_SEED"
+msgstr "Zum Säen fehlen {n} Scheffel {good}. Die musst du kaufen."
+
+msgid "UI_LOST_SEED_BROKE"
+msgstr "Zum Säen fehlen {n} Scheffel {good}, und dafür reicht das Geld nicht. Erst was verkaufen."
+
+msgid "UI_LOST_SEED_NOTHING"
+msgstr "Zum Säen fehlen {n} Scheffel {good}. Kein Geld und nichts zu verkaufen: Dafür bleibt der Acker leer."
 
 msgid "UI_LOST_CORVEE"
 msgstr "Frondienst steht aus. Wer fehlt, zahlt."
@@ -3295,7 +3590,7 @@ msgid "UI_AHEAD_RENT_SHORT"
 msgstr "Zins im Herbst: {money_text}. Noch {lack} fehlen."
 
 msgid "UI_AHEAD_MOW"
-msgstr "Jetzt mähen: Winterheu {have} von {need} Fudern."
+msgstr "Jetzt mähen: Winterheu {have} von {need} Bund."
 
 msgid "UI_LIST_ON"
 msgstr "„Das steht an“: an"
@@ -3354,6 +3649,9 @@ msgstr "Saat, Essen und Heu nicht verkaufen. Dann Feierabend."
 msgid "MUDDER_SMITH"
 msgstr "Im Winter kauft man Gerät. Guck beim Schmied rein."
 
+msgid "MUDDER_FODDER"
+msgstr "Das Vieh frisst jetzt. Heu reicht. Mit Hafer dazu gibt es mehr Milch, aber denk an die Saat."
+
 msgid "MUDDER_CARPENTER"
 msgstr "Der Zimmermann baut dir Ställe und Lager."
 
@@ -3362,6 +3660,9 @@ msgstr "Du hast was gelernt. Such dir ein Talent aus."
 
 msgid "MUDDER_TAVERN"
 msgstr "Im Krug findet sich, wer den Hof mit dir führt."
+
+msgid "MUDDER_LAND"
+msgstr "Der Herr verkauft Land, solange er welches hat. Mit guter Gunst billiger."
 
 msgid "MUDDER_SIDE"
 msgstr "Hühner, Garten, Immen: was nebenbei läuft, bringt auch was."
@@ -3377,6 +3678,9 @@ msgstr "Die Kühe sind schon satt."
 
 msgid "MUDDER_SOW_NONE"
 msgstr "Zu säen ist gerade nichts."
+
+msgid "MUDDER_SEED_OATS"
+msgstr "Zum Säen fehlt dir Hafer. Den musst du kaufen, hier am Acker."
 
 msgid "MUDDER_MILK_NONE"
 msgstr "Milch ist noch keine da."
@@ -3441,6 +3745,9 @@ msgstr "Jetzt der Roggen, auf das Feld, das geruht hat."
 msgid "MUDDER_SOW2_NONE"
 msgstr "Roggen gibt es gerade nicht zu säen."
 
+msgid "MUDDER_SEED_RYE"
+msgstr "Zum Säen fehlt dir Roggen. Den musst du kaufen, hier am Acker."
+
 msgid "UI_NOTHING_THERE"
 msgstr "Davon liegt nichts im Lager."
 
@@ -3464,6 +3771,15 @@ msgstr "Hier kommt im Frühling Hafer hin."
 
 msgid "UI_AHEAD_RENT_BARE"
 msgstr "Zins zu Martini: {money_text}."
+
+msgid "UI_AHEAD_REST"
+msgstr "Vom Zins noch offen: {money_text}. Das Geld liegt bereit."
+
+msgid "UI_AHEAD_REST_SHORT"
+msgstr "Vom Zins noch offen: {money_text}. Noch {lack} fehlen."
+
+msgid "UI_AHEAD_REST_BARE"
+msgstr "Vom Zins noch offen: {money_text}."
 
 msgid "UI_FIELD_FOR"
 msgstr "für {crop}"
@@ -3606,5 +3922,8 @@ msgstr "Leiser"
 msgid "UI_SOUND_LOUDER"
 msgstr "Lauter"
 
-msgid "UI_VERSION"
-msgstr "Fassung {v}"
+msgid "UI_TEST_BUILD"
+msgstr "Testversion 28.12.2026, Nr. 6"
+
+msgid "UI_HINT_OFFICE"
+msgstr "Im Kontor in der Stadt hängt ein Auftrag, den du gleich erfüllen kannst."

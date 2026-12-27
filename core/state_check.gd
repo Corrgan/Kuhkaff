@@ -2,10 +2,12 @@ extends RefCounted
 ## Prüft beim Laden, ob ein Spielstand die erwartete Form hat. Schützt vor Abstürzen, nicht vor Schummeln.
 
 ## Felder mit wechselndem Inhalt: Hier zählt nur der Typ.
-const FREE: Array[String] = ["report", "ranking", "rumour", "quirks", "sale", "info", "bids", "blocked", "lies", "bust_rounds", "order", "sales", "offers", "farms", "cows", "fields", "meadows", "traits", "tools", "contracts", "used", "partner", "kids", "suitors", "sidelines", "side_places"]
+const FREE: Array[String] = ["report", "ranking", "rumour", "quirks", "sale", "info", "bids", "blocked", "land_bids", "land_blocked", "lies", "bust_rounds", "order", "sales", "offers", "farms", "cows", "fields", "meadows", "traits", "tools", "contracts", "used", "partner", "kids", "suitors", "sidelines", "side_places"]
 const OFFER: Array[String] = ["trader", "cow", "spans", "told", "ask", "floor", "seen"]
 const SALE: Array[String] = ["price", "floor", "told", "seen"]
+const LAND_SALE: Dictionary = {"price": 0, "floor": 0}
 const Family := preload("res://core/family.gd")
+const Fodder := preload("res://core/fodder.gd")
 
 const KID: Dictionary = {"id": 0, "name": "", "female": true, "born": 0, "gift": "", "learned": "", "trade": "", "until": 0, "asked": 0}
 const SUITOR: Dictionary = {"id": 0, "name": "", "female": true, "kind": "", "look": 0}
@@ -27,6 +29,10 @@ static func fits(data: Dictionary, fresh: Dictionary, loaded: Dictionary) -> boo
 			return false
 		# Zwischen zwei Zügen ist nie ein Konto im Minus: Züge prüfen das Geld, die Pleite räumt beim Abschluss auf.
 		if farm["money"] < 0 or farm["manure"] < 0 or (farm["stock"] as Dictionary).values().any(func(n: int) -> bool: return n < 0):
+			return false
+		if not Fodder.fits(farm["fodder"]):
+			return false
+		if farm["bill_rent"] < -1 or farm["bill_paid"] < 0 or farm["land_year"] < 0:
 			return false
 		if farm["xp"] < 0 or farm["xp_rest"] < 0 or farm["bonus_points"] < 0 or farm["relearned"] < 0 or farm["owed"].values().any(func(n: int) -> bool: return n < 0):
 			return false
@@ -51,6 +57,8 @@ static func fits(data: Dictionary, fresh: Dictionary, loaded: Dictionary) -> boo
 				if not _same(model[part][0], item):
 					return false
 				if part == "fields" and (item["crop"] != "" and not data["crops"].has(item["crop"]) or not (item["plan"] in ["", "rest"] or data["crops"].has(item["plan"]))):
+					return false
+				if part != "cows" and not item["sale"].is_empty() and not _same(LAND_SALE, item["sale"]):
 					return false
 				if part == "cows" and not _cow_fits(data, model["cows"][0], item):
 					return false
@@ -99,6 +107,8 @@ static func _world_fits(data: Dictionary, loaded: Dictionary) -> bool:
 	if loaded["rounds"] < int(limits["rounds_min"]) or loaded["rounds"] > int(limits["rounds_max"]) or loaded["round"] >= loaded["rounds"]:
 		return false
 	if not (loaded["rng"] as Array).all(func(x: Variant) -> bool: return typeof(x) == TYPE_INT):
+		return false
+	if (loaded["land"] as Dictionary).values().any(func(pool: Dictionary) -> bool: return pool.values().any(func(n: int) -> bool: return n < 0)):
 		return false
 	var rumour: Dictionary = loaded["rumour"]
 	return rumour.is_empty() or (typeof(rumour.get("good")) == TYPE_STRING and data["goods"].has(rumour["good"]) and typeof(rumour.get("up")) == TYPE_BOOL)

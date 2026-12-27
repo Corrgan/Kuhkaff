@@ -92,7 +92,10 @@ func _strip_high() -> float:
 			kept = maxf(kept, _kept_high(Texts.say("UI_KEPT_FREE")))
 	if kept > 0:
 		return kept - 2.0
-	return (38.0 if _has_cost() else 34.0) + (10.0 if _acts().any(func(a: Dictionary) -> bool: return a.get("count", {}).get("in_tile", false)) else 0.0)
+	var short: float = 0.0
+	for a: Dictionary in _acts():
+		short = maxf(short, _short_high(a.get("count", {})))
+	return (44.0 if _has_cost() else 34.0) + (10.0 if _acts().any(func(a: Dictionary) -> bool: return a.get("count", {}).get("in_tile", false)) else 0.0) + short
 
 
 func frame() -> Rect2:
@@ -104,7 +107,7 @@ func frame() -> Rect2:
 	y = minf(y, yard.room().y - FOOT - 2 - most)
 	var counting: bool = yard.mode == "count" and not yard.window.has("slots")
 	# Ohne Reserve an dieser Ware braucht es nur die üblichen Zeilen.
-	high += (_count_high() - 2.0 if yard.count_now().has("kept") or yard.count_now().has("said") else minf(_strip_high(), 44.0)) if counting else _buttons_high()
+	high += (_count_high() - 2.0 if yard.count_now().has("kept") or yard.count_now().has("said") or yard.count_now().has("short") else minf(_strip_high(), 44.0)) if counting else _buttons_high()
 	return Rect2(yard.room().x - 2 - wide if right_side() else 2.0, y, wide, high)
 
 
@@ -249,7 +252,8 @@ func _count(box: Rect2) -> void:
 	var more: bool = yard.amount < int(c["most"])
 	var less: bool = yard.amount > int(c["least"])
 	var at: float = x + 3
-	for part: Array in [["prev", "-10", less], ["left", "-1", less], ["", "", true], ["right", "+1", more], ["next", "+10", more], ["x", Texts.say("UI_DO_MOST"), more]]:
+	var one: int = unit_step()
+	for part: Array in [["prev", str(-10 * one), less], ["left", str(-one), less], ["", "", true], ["right", "+%d" % one, more], ["next", "+%d" % (10 * one), more], ["x", Texts.say("UI_DO_MOST"), more]]:
 		if part[0] == "x" and c.has("no_most"):
 			continue
 		if part[0] == "":
@@ -265,17 +269,31 @@ func _count(box: Rect2) -> void:
 	yard._rim.button(pen, Rect2(box.end.x - 4 - 3 - 44, y + 19, 44, 15), Texts.say("UI_BACK"), "b")
 	if c.has("said"):
 		pen.text(box.position.x + box.size.x / 2, y + 37, said[1], Pen.SAND, 0, Pen.INK)
+	var under: float = y + 37
+	if c.has("short"):
+		for line: String in Pen.wrap(c["short"], width() - 16):
+			pen.text(box.position.x + box.size.x / 2, under, line, Pen.SAND, 0, Pen.INK)
+			under += Pen.LINE
 	if c.has("cost"):
 		var warn: String = yard.warning(int(c["cost"].call(yard.amount)))
 		if warn != "":
-			pen.text(box.position.x + box.size.x / 2, y + 37, warn, Pen.WARN, 0, Pen.INK)
+			pen.text(box.position.x + box.size.x / 2, under, warn, Pen.WARN, 0, Pen.INK)
+
+
+## Was „eins“ in der Mengenwahl heißt: Geld zählt in Groschen, Heu in Fudern zu zwölf Bund.
+func unit_step() -> int:
+	return 1 if yard.count_now().get("money", false) or yard.count_now().get("in_tile", false) else maxi(1, yard.count_now().get("step", 1))
 
 
 func _count_high() -> float:
 	var c: Dictionary = yard.count_now()
 	if c.has("kept"):
 		return _kept_high(Texts.say("UI_KEPT_FREE") if yard.released else c["kept"])
-	return 46.0 if c.has("cost") or c.has("said") else 36.0
+	return (46.0 if c.has("cost") or c.has("said") else 36.0) + _short_high(c)
+
+
+func _short_high(c: Dictionary) -> float:
+	return float(Pen.wrap(c["short"], width() - 16).size() * Pen.LINE) if c.has("short") else 0.0
 
 
 func _kept_high(line: String) -> float:
@@ -415,7 +433,11 @@ func _card(pen: Pen, wide: int, high: int) -> Vector2:
 func draw_ask(pen: Pen) -> void:
 	var ask: Dictionary = yard.tile_now()["act"]["ask"]
 	var p: Vector2 = _card(pen, 76, 96)
-	Tiles.animal(pen, p.x + 4, p.y + 4, "ui_kachel_wiese_gross", Art.cow(yard.tile_now()["cow"]), yard._view["season"])
+	if yard.tile_now().has("cow"):
+		Tiles.animal(pen, p.x + 4, p.y + 4, "ui_kachel_wiese_gross", Art.cow(yard.tile_now()["cow"]), yard._view["season"])
+	else:
+		pen.fill(p.x + 11, p.y + 8, 54, 31, Pen.INK)
+		pen.centered(yard.tile_now()["picture"], p.x + 38, p.y + 23)
 	pen.text(p.x + 38, p.y + 46, Pen.fit(ask["top"], 70), Pen.INK, 0)
 	pen.title(p.x + 39, p.y + 54, ask["big"], Pen.INK, 0)
 	pen.text(p.x + 38, p.y + 66, ask["bottom"], Pen.INK, 0)

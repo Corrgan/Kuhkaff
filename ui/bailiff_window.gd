@@ -150,19 +150,25 @@ func answer(id: String) -> void:
 	_to("outcome")
 
 
-## „Fällig beim Feierabend“, und wenn das Geld nicht reicht, wie viel fehlt. Bezahlt ist noch nichts.
+## Was beim Feierabend noch abgeht, und wenn das Geld nicht reicht, wie viel fehlt. "" = nichts mehr.
 func due_line(v: Dictionary) -> String:
+	if Words.due_sum(_game.data, v) == 0:
+		return ""
 	var short: int = Words.short(_game.data, v)
 	var line: String = Texts.say("UI_DUE_AT_END", {"money_text": Texts.money(Words.due_sum(_game.data, v)), "have": Texts.money(v["me"]["money"])})
 	return line if short == 0 else line + " " + Texts.say("UI_DUE_MISSING", {"money_text": Texts.money(short)})
 
 
-## Was in die Hand des Vogts wandert, Posten für Posten und genau nach der Rechnung des Kerns. In Pfennig, negativ.
+## Was in die Hand des Vogts wandert, Posten für Posten und genau nach der Rechnung des Kerns: nur, was gleich gezahlt
+## ist. In Pfennig, negativ.
 static func payments(bill: Dictionary) -> Array:
 	var out: Array = []
+	var left: int = bill["paid"]
 	for what: String in ["cost", "rent", "fine"]:
-		if int(bill[what]) != 0:
-			out.append({"what": what, "money": -int(bill[what])})
+		var now: int = mini(int(bill[what]), left)
+		if now != 0:
+			out.append({"what": what, "money": -now})
+			left -= now
 	return out if not out.is_empty() else [{"what": "rent", "money": 0}]
 
 
@@ -176,9 +182,9 @@ func _process(_delta: float) -> void:
 	var pay: Dictionary = _due.pop_front()
 	_last_amount = Time.get_ticks_msec()
 	_scene.add_child(Amount.new(pay["money"], Look.FOCUS if pay["what"] == "fine" else Look.PAPER_LIGHT, Art.vec(film["pays_at"]), int(_scene.scale.x), Art.vec(film["pays_between"])))
-	# Der Film zeigt die Übergabe, das Geld geht aber erst beim Abschluss.
 	_head.visible = true
-	_head_text.text = Texts.say("UI_DUE_NOTE")
+	var bill: Dictionary = _view["bailiff"]["bill"]
+	_head_text.text = Texts.say("UI_DUE_NOTE") if int(bill["open"]) == 0 else Texts.say("UI_DUE_NOTE_PART", {"paid": bill["paid"], "open": bill["open"]})
 
 
 # --- Anzeige ----------------------------------------------------------------------------------------
@@ -198,8 +204,8 @@ func rebuild() -> void:
 			for c: Dictionary in _view["bailiff"]["choices"]:
 				_choice(c)
 		"done":
-			_head_text.text = _game.last_lines(1) + "\n" + due_line(_view)
-			_button("bailiff_close", Texts.say("UI_NEXT"), "", _game.leave_bailiff).theme_type_variation = "Main"
+			_head_text.text = (_game.last_lines(1) + "\n" + due_line(_view)).strip_edges()
+			_button("bailiff_close", Texts.say("UI_END" if _game.end_after_bailiff else "UI_NEXT"), "", _game.leave_bailiff).theme_type_variation = "Main"
 		_:
 			_button("bailiff_skip", Texts.say("UI_BAILIFF_SKIP"), "", skip)
 	# Feste Nachbarn: Die Pfeiltasten gehen sofort und laufen von der letzten Zeile zur ersten.

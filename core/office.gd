@@ -64,7 +64,7 @@ static func hang_out(data: Dictionary, state: Dictionary, season: int) -> void:
 
 static func _new_notice(data: Dictionary, state: Dictionary, kind: Dictionary) -> Dictionary:
 	var r: Array = state["rng"]
-	var c: Dictionary = {"id": state["next_id"], "owner": -1, "taker": -1, "good": kind["good"], "qty": Rng.between(r, kind["qty"][0], kind["qty"][1]), "delivered": 0, "price": 0,
+	var c: Dictionary = {"id": state["next_id"], "owner": -1, "taker": -1, "good": kind["good"], "qty": Rng.between(r, kind["qty"][0], kind["qty"][1]) * int(data["goods"][kind["good"]]["lot"]), "delivered": 0, "price": 0,
 		"due": mini(int(state["rounds"]) - 1, int(state["round"]) + Rng.between(r, kind["due"][0], kind["due"][1])), "color": "", "max_years": 0, "counts": true}
 	state["next_id"] += 1
 	if c["good"] == COW:
@@ -78,7 +78,7 @@ static func _new_notice(data: Dictionary, state: Dictionary, kind: Dictionary) -
 static func day_value(data: Dictionary, state: Dictionary, c: Dictionary, percent: int = 100) -> int:
 	var level: int = state["market"][c["good"]]["level"]
 	if c["good"] != COW:
-		return int(c["qty"]) * int(data["goods"][c["good"]]["base"]) * level * percent / (Market.FULL * 100)
+		return Market.worth(data, c["good"], c["qty"], level, percent)
 	var middle: Dictionary = {"quirks": [], "age": (int(data["rules"]["cow"]["adult_age"]) + int(c["max_years"]) * 4) / 2}
 	for part: String in ["weight", "milk", "health", "temper"]:
 		var sum: int = 0

@@ -1,6 +1,6 @@
 extends "res://tests/case.gd"
 ## Was die Oberfläche als fällig anzeigt, stimmt mit dem überein, was beim Abschluss abgeht. Prüffall: Herbst, nach der
-## Antwort an den Vogt, 16 Gr 8 im Haus und 60 Gr Zins.
+## Antwort an den Vogt: Er hat die 16 Gr 8 aus dem Haus schon mitgenommen, von 60 Gr Zins sind 43 Gr 4 offen.
 
 const Words := preload("res://ui/words.gd")
 const Replay := preload("res://control/replay.gd")
@@ -17,8 +17,8 @@ func _autumn() -> Game:
 func test_short_is_shown() -> void:
 	var game: Game = _autumn()
 	var view: Dictionary = game.view(0)
-	same([view["me"]["money"], Words.rent_ahead(view)], [200, 720], "16 Gr 8 im Haus, 60 Gr Zins")
-	same(Words.due(game.data, view), [["UI_DUE_RENT", 720], ["UI_DUE_CORVEE", 63]], "dazu der noch offene Frondienst")
+	same([view["me"]["money"], Words.rent_ahead(view)], [0, 520], "Haus leer, 43 Gr 4 Zins offen")
+	same(Words.due(game.data, view), [["UI_DUE_RENT_REST", 520], ["UI_DUE_CORVEE", 63]], "dazu der noch offene Frondienst")
 	same(Words.short(game.data, view), 583, "es fehlen 48 Gr 7")
 
 

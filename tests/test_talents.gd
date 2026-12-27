@@ -3,6 +3,7 @@ extends "res://tests/case.gd"
 
 const Talents := preload("res://core/talents.gd")
 const Bailiff := preload("res://core/bailiff.gd")
+const Carpenter := preload("res://core/carpenter.gd")
 
 
 func _game(start: int = 1) -> Game:
@@ -226,7 +227,7 @@ func test_cow_talents() -> void:
 			cow["cared"] = true))
 	ok(int(pails[0]["stock"]["milk"]) > int(pails[1]["stock"]["milk"]), "Volle Eimer: mehr Milch")
 	var hay: Array = _close(_twins("hay_saver", func(_g: Game, f: Dictionary) -> void:
-		f["stock"]["hay"] = 100, Closing.WINTER))
+		f["stock"]["hay"] = 1200, Closing.WINTER))
 	ok(int(hay[0]["stock"]["hay"]) > int(hay[1]["stock"]["hay"]), "Heusparer: weniger Heu")
 	var calves: Array = [0, 0]
 	for start: int in 60:
@@ -412,7 +413,7 @@ func test_hay_saver_shown_need_is_enough() -> void:
 			var need: int = 0
 			for cow: Dictionary in farm["cows"]:
 				need += Cows.hay_need(game.data, cow, percent)
-			farm["stock"]["hay"] = need - (need * (100 - int(game.view(0)["me"]["hay_percent"])) + 50) / 100
+			farm["stock"]["hay"] = Carpenter.before_spoil(need - (need * (100 - int(game.view(0)["me"]["hay_percent"])) + 50) / 100, Carpenter.spoil_permille(game.data, farm, "hay"))
 			farm["money"] = 100000
 			farm["stock"]["rye"] = 100
 			game.state["report"] = []

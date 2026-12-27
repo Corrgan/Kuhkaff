@@ -115,6 +115,8 @@ static func own(cow: Dictionary, revealed: bool) -> Dictionary:
 	cow["info"] = {}
 	# Höchster je bezahlter Preis. Nur was darüber liegt, ist beim nächsten Verkauf Gewinn für die XP.
 	cow["cost"] = 0
+	# Gemischt gefüttert: so viel Prozent mehr Milch bis zum nächsten Winterabschluss. Geht beim Verkauf unter Höfen mit.
+	cow["well_fed"] = 0
 	return cow
 
 

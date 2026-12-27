@@ -22,6 +22,8 @@ const Settings := preload("res://io/settings.gd")
 const AtPlace := preload("res://ui/yard_place.gd")
 const Talents := preload("res://ui/yard_talents.gd")
 const Deal := preload("res://ui/yard_deal.gd")
+const Trough := preload("res://ui/yard_trough.gd")
+const Tags := preload("res://ui/yard_tags.gd")
 
 const NATIVE := Vector2(480, 270)
 const SCALES: Array[int] = [8, 4, 2]
@@ -51,6 +53,8 @@ var _rim := Rim.new(self)
 var _house := AtPlace.new(self)
 var talents := Talents.new(self)
 var deal := Deal.new(self)
+var trough := Trough.new(self)
+var tags := Tags.new(self)
 var location: String = "yard"
 var places: Array[Dictionary] = []
 ## Plätze aller Orte, für Wimpel und LT und RT.
@@ -59,7 +63,7 @@ var everywhere: Array[Dictionary] = []
 var bidding: bool = false
 ## Der zweite Schritt einer Mengenwahl, etwa der Preis nach der Menge. {} = der erste.
 var _stage: Dictionary = {}
-## Gewählter Platz und worin man gerade steckt: „yard“, „menu“, „tiles“, „ask“, „pick“, „count“, „talents“, „master“, „deal“.
+## Gewählter Platz und worin man gerade steckt: „yard“, „menu“, „tiles“, „ask“, „pick“, „count“, „talents“, „master“, „deal“, „feed“.
 var at: String = ""
 var mode: String = "yard"
 var choice: int = 0
@@ -312,7 +316,7 @@ func count_now() -> Dictionary:
 		return _stage
 	var c: Dictionary = tile_now()["second" if bidding else "act"]["count"]
 	if released and c.has("free"):
-		c = c.merged({"most": c["free"], "least": 1}, true)
+		c = c.merged({"most": c["free"], "least": mini(maxi(1, c.get("step", 1)), c["free"])}, true)
 	return c
 
 
@@ -341,7 +345,7 @@ func tip_at(p: Vector2) -> String:
 		if (tips[i][0] as Rect2).has_point(p):
 			return tips[i][1]
 	if mode == "yard" and not _has_point(p * unit()):
-		var role: String = map.role_at(p * unit())
+		var role: String = signed(p) if signed(p) != "" else map.role_at(p * unit())
 		# Am gewählten Gebäude hängt das Schild schon, ein zweites würde es nur verdecken.
 		if role != "" and role != at and not place(role).is_empty():
 			return _short(place(role)["name"]) + "\n" + place(role)["line"]
@@ -500,6 +504,8 @@ func _move(way: String) -> void:
 			talents.move(way)
 		"deal":
 			deal.move(way)
+		"feed":
+			trough.move(way)
 		"work":
 			if way in ["up", "down"]:
 				choice = posmod(choice + (1 if way == "down" else -1), list_rows().size())
@@ -535,6 +541,8 @@ func _confirm() -> void:
 			talents.confirm()
 		"deal":
 			deal.confirm()
+		"feed":
+			trough.confirm()
 		"work":
 			_to_work(choice)
 		"yard":
@@ -616,6 +624,10 @@ func _step_back() -> void:
 			mode = "talents"
 		"deal":
 			mode = "tiles"
+		"feed":
+			if not trough.back():
+				mode = "menu"
+				map.glide(_aim())
 		"menu", "work":
 			mode = "yard"
 		"tiles":
@@ -638,6 +650,11 @@ func _enter_yard() -> void:
 
 ## Vom Fenster zurück in die Auswahl am Gebäude, dorthin, wo man hergekommen ist.
 func _close_window() -> void:
+	# Ging dieses Fenster aus einer Kachel auf, geht es erst dorthin zurück.
+	if window.has("back"):
+		list = window["back"][0]
+		_open_window(window["back"][1])
+		return
 	mode = "menu"
 	for i: int in place()["options"].size():
 		if (place()["options"][i]["action"].get("list", "") == list or list in window.get("lists", [])) and place()["options"][i]["action"].get("list", "") == list and (not _direct or place()["options"][i]["action"].get("tile", "") == tile_id()):
@@ -687,6 +704,9 @@ func _do(o: Dictionary) -> void:
 		game.visit_bailiff()
 	elif action.has("talents"):
 		talents.open()
+		map.glide(_aim())
+	elif action.has("trough"):
+		trough.open()
 		map.glide(_aim())
 	elif action.has("bid"):
 		_start_count(true)
@@ -831,6 +851,9 @@ func _gui_input(event: InputEvent) -> void:
 		if over.begins_with("row:") and mode == "deal":
 			deal.pick = int(over.get_slice(":", 1))
 			touch()
+		elif over.begins_with("row:") and mode == "feed":
+			trough.pick = int(over.get_slice(":", 1))
+			touch()
 		elif over.begins_with("talent:") and mode == "talents":
 			talents.pick = int(over.get_slice(":", 1))
 			touch()
@@ -863,14 +886,20 @@ func _press(button: int, id: String, at: Vector2) -> void:
 		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
 			if mode in ["talents", "master"]:
 				command("page_prev" if button == MOUSE_BUTTON_WHEEL_UP else "page_next")
-			if mode in ["tiles", "count"]:
-				var more: bool = button == MOUSE_BUTTON_WHEEL_UP if mode == "count" else button == MOUSE_BUTTON_WHEEL_DOWN
+			if mode in ["tiles", "count", "feed"]:
+				var more: bool = button == MOUSE_BUTTON_WHEEL_UP if mode != "tiles" else button == MOUSE_BUTTON_WHEEL_DOWN
 				command("right" if more else "left")
 		MOUSE_BUTTON_LEFT:
 			_clicked_at = at
 			if id == "end":
 				_mouse_hold = true
 				command("hold")
+			elif mode == "feed" and id.begins_with("row:"):
+				trough.pick = int(id.get_slice(":", 1))
+				touch()
+			elif id.begins_with("btn:less:") or id.begins_with("btn:more:"):
+				trough.pick = int(id.get_slice(":", 2))
+				command("right" if id.begins_with("btn:more:") else "left")
 			elif id.begins_with("row:"):
 				deal.pick = int(id.get_slice(":", 1))
 				command("a")
@@ -892,8 +921,10 @@ func _press(button: int, id: String, at: Vector2) -> void:
 					mode = "tiles"
 				if hit == tile or _tiles.whole(hit):
 					tile = hit
+					# Danach kann ein anderes Fenster offen sein, mit eigener Auswahl.
 					command("a")
-				tile = hit if mode == "tiles" else tile
+				elif mode == "tiles":
+					tile = hit
 				touch()
 			elif id.begins_with("edge:"):
 				var next: int = _tiles.beyond(int(id.get_slice(":", 1)))
@@ -966,7 +997,7 @@ func _note_season() -> void:
 		_season = game.open_work().slice(0, LIST_MOST)
 
 
-## Höchstens fünf Punkte: was zu Beginn anstand, erledigt ist abgehakt, Neues rückt nach. Offenes steht oben.
+## Höchstens fünf Punkte: was zu Beginn anstand, erledigt ist abgehakt, Neues rückt nach. Offenes geht vor, Erledigtes füllt nur freie Zeilen.
 func list_rows() -> Array:
 	var now: Array = game.open_work()
 	var ids: Array = now.map(func(w: Dictionary) -> String: return w["id"])
@@ -977,14 +1008,33 @@ func list_rows() -> Array:
 			done.append(w.merged({"done": true}, true))
 	for w: Dictionary in now:
 		open.append(w)
-	return (open.slice(0, LIST_MOST - mini(done.size(), 2)) + done).slice(0, LIST_MOST)
+	return (open + done).slice(0, LIST_MOST)
+
+
+## So viele offene Punkte passen nicht mehr auf das Blatt.
+func list_more() -> int:
+	return maxi(0, game.open_work().size() - LIST_MOST)
 
 
 func _to_work(i: int) -> void:
 	var work: Array = list_rows()
 	if i >= work.size():
 		return
-	_go_to(work[i]["place"])
+	to_work(work[i])
+
+
+## Hin zu diesem Punkt aus game.open_work().
+func to_work(w: Dictionary) -> void:
+	# Fehlendes Korn führt gleich in den Kauf, nicht erst an den Acker oder zum Heuschober.
+	if w["id"] == "seed" and game.can_buy_seed():
+		game.buy_seed()
+		return
+	var way: Dictionary = game.grain_way(w) if not w.get("done", false) else {}
+	if way.is_empty():
+		_go_to(w["place"])
+		return
+	_go_to("cows" if way["action"]["list"] == "sell" else "goods")
+	_do(way)
 
 
 ## Hin, auch auf eine andere Karte, und die Auswahl öffnen.
@@ -992,6 +1042,16 @@ func _go_to(id: String) -> void:
 	mode = "yard"
 	choose(id)
 	command("a")
+
+
+## Hin und dort gleich diesen Punkt der Auswahl nehmen.
+func use(id: String, option_id: String) -> void:
+	_go_to(id)
+	for i: int in options().size():
+		if options()[i]["id"] == option_id:
+			choice = i
+			command("a")
+			return
 
 
 ## Klick auf einen Wimpel: hin und die Auswahl öffnen. Bei mehreren Zielen das nächste.
@@ -1025,12 +1085,14 @@ func _on_picked(role: String) -> void:
 	if not _listens():
 		return
 	pad = false
-	if mode in ["ask", "count", "pick"]:
+	if mode in ["ask", "count", "pick"] or mode == "feed" and trough.asking:
 		return
 	if mode in ["talents", "master", "deal"]:
 		return
 	if mode == "work":
 		mode = "yard"
+	if signed(_mouse_point()) != "":
+		role = signed(_mouse_point())
 	if role == "" or role == at and mode != "yard":
 		command("b")
 		return
@@ -1040,9 +1102,30 @@ func _on_picked(role: String) -> void:
 
 
 func _on_pointed(role: String) -> void:
-	if _listens() and mode == "yard" and held_since < 0:
+	if _listens() and mode == "yard" and held_since < 0 and signed(_mouse_point()) == "":
 		pad = false
 		choose(role, false)
+
+
+## Wessen Schild liegt an diesem Punkt? "" = keines. Die Schilder sind keine Bedienteile: Maus und Ziehen gehen
+## an die Karte darunter, hier wird nur gesagt, wem ein Klick dort gilt. Das große zählt nur, solange es an seinem
+## Gebäude hängt: Ist das aus dem Bild, klebt es am Rand und darf dort nichts verstellen.
+func signed(point: Vector2) -> String:
+	if _has_point(point * unit()):
+		return ""
+	for id: String in tags.at:
+		if (tags.at[id] as Rect2).has_point(point):
+			return id
+	return at if mode == "yard" and sign_at.has_point(point) else ""
+
+
+## Liegt unter dem Mauszeiger ein Namensschild?
+func on_sign() -> bool:
+	return signed(_mouse_point()) != ""
+
+
+func _mouse_point() -> Vector2:
+	return get_local_mouse_position() / unit()
 
 
 func _process(_delta: float) -> void:
@@ -1080,6 +1163,8 @@ func _process(_delta: float) -> void:
 		if until > 0 and now - until in range(0, 100):
 			touch()
 	_watch_mouse(now)
+	if _listens() and mode in ["yard", "menu", "tiles"]:
+		tags.hint(now)
 	if _listens() and _mudder.look():
 		touch()
 	var look: Array = [map._world.position, map._world.scale, size]
@@ -1103,7 +1188,14 @@ func _watch_mouse(now: int) -> void:
 	if line != _tip_shown:
 		_tip_shown = line
 		touch()
-	var hand: CursorShape = Control.CURSOR_POINTING_HAND if _zone(p) != "" else Control.CURSOR_ARROW
+	# Der Umriss folgt dem Zeiger sofort, auch wenn schon eine Auswahl offen ist.
+	var over: String = ""
+	if not pad and _listens() and mode in ["yard", "menu"]:
+		over = signed(p)
+		if over == "" and not _has_point(p * unit()):
+			over = map.role_at(p * unit())
+	map.hover(over if not place(over).is_empty() else "")
+	var hand: CursorShape = Control.CURSOR_POINTING_HAND if _zone(p) != "" or over != "" else Control.CURSOR_ARROW
 	if mouse_default_cursor_shape != hand:
 		mouse_default_cursor_shape = hand
 
@@ -1135,7 +1227,7 @@ func _aim() -> Vector2:
 		# Neben Fenster und Schild bleibt das Haupthaus zu sehen.
 		var taken: float = 300 * q
 		from.x = minf(from.x, r.position.x - taken)
-	elif mode in ["tiles", "ask", "count", "pick", "deal"]:
+	elif mode in ["tiles", "ask", "count", "pick", "deal", "feed"]:
 		var wide: float = (_tiles.width() + 2) * q
 		var free: float = seen.x - wide
 		if r.size.x > free:
@@ -1168,10 +1260,13 @@ func _draw() -> void:
 	tips.clear()
 	_solid.clear()
 	drawn.clear()
+	tags.at.clear()
+	_house.wares.clear()
+	sign_at = Rect2()
 	if _view.is_empty():
 		return
 	_pen = _brush(self)
-	var lower: int = 9 if info else 0
+	var lower: int = Rim.MORE if info else 0
 	if not game.awake or game.away():
 		_rim.draw_bar(false)
 		if not game.away():
@@ -1201,10 +1296,15 @@ func _draw() -> void:
 		talents.draw()
 	elif mode == "deal":
 		deal.draw()
+	elif mode == "feed":
+		trough.draw()
 	_rim.draw_note(_rim.draw_hints())
 	drawn.append("bars")
 	if mode == "yard" and not _mudder.now.is_empty():
 		_mudder.mark(_pen, false)
+	# Zuletzt: Die Schilder weichen allem aus, was schon liegt.
+	if mode in ["yard", "menu", "work"]:
+		tags.draw()
 
 
 ## Höchstens vier Tasten, und nur solche, die gerade etwas tun: [[Tasten], Wort, Tage]
@@ -1217,6 +1317,8 @@ func hints() -> Array:
 			out = talents.hints()
 		"deal":
 			out = deal.hints()
+		"feed":
+			out = trough.hints()
 		"yard":
 			if not place()["options"].is_empty():
 				out.append([["a"], Texts.say("UI_DO_OPEN"), 0])
@@ -1261,7 +1363,7 @@ func hints() -> Array:
 		"count" when count_now().get("in_tile", false):
 			out = [[["ways"], Texts.say("UI_AMOUNT"), 0], [["prev", "next"], Texts.say("UI_TEN_GR"), 0], [["a"], Texts.say("UI_BID"), 0], [["b"], Texts.say("UI_CANCEL"), 0]]
 		"count":
-			out = [[["prev", "next"], Texts.say("UI_DO_TEN"), 0], [["x"], Texts.say("UI_DO_MOST"), 0], [["a"], count_now().get("label", tile_now()["act"]["label"]), 0], [["b"], Texts.say("UI_BACK"), 0]]
+			out = [[["prev", "next"], Texts.say("UI_DO_TEN", {"n": BIG_STEP * _tiles.unit_step()}), 0], [["x"], Texts.say("UI_DO_MOST"), 0], [["a"], count_now().get("label", tile_now()["act"]["label"]), 0], [["b"], Texts.say("UI_BACK"), 0]]
 			if count_now().has("no_most"):
 				out.remove_at(1)
 			if count_now().has("kept"):
@@ -1281,6 +1383,8 @@ func _draw_over() -> void:
 		_tiles.draw_ask(pen)
 	elif mode == "pick":
 		_house.draw_pick(pen)
+	elif mode == "feed":
+		trough.draw_ask(pen)
 	# Talente und „Das steht an“ haben keine Kachel, zu der es etwas zu sagen gäbe.
 	if info and (mode == "menu" or not tile_now().is_empty()):
 		_tiles.draw_details(pen)

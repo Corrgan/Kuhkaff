@@ -2,6 +2,7 @@ extends RefCounted
 ## Baut Anzeigetexte aus Sicht und Epochendaten. Rechnet nur mit dem, was der Hof wissen darf.
 
 const Closing := preload("res://core/closing.gd")
+const Reserve := preload("res://core/reserve.gd")
 const Texts := preload("res://io/texts.gd")
 const Cows := preload("res://core/cows.gd")
 const Market := preload("res://core/market.gd")
@@ -96,13 +97,14 @@ static func signed_money(amount: int) -> String:
 	return ("+" if amount > 0 else "") + Texts.money(amount)
 
 
-## Was beim Abschluss sicher vom Geld abgeht: [[Schlüssel, Pfennig]]. Der Zins erst, wenn dem Vogt geantwortet ist.
+## Was beim Abschluss sicher vom Geld abgeht: [[Schlüssel, Pfennig]]. Vom Zins erst, wenn dem Vogt geantwortet ist, und
+## nur, was er dabei nicht gleich mitgenommen hat.
 static func due(data: Dictionary, v: Dictionary) -> Array:
 	var me: Dictionary = v["me"]
 	var out: Array = []
 	var bailiff: Dictionary = v["bailiff"]
-	if not bailiff.is_empty() and bailiff["answer"] != "":
-		out.append(["UI_DUE_RENT", int(bailiff["bill"]["total"])])
+	if not bailiff.is_empty() and bailiff["answer"] != "" and int(bailiff["bill"]["open"]) > 0:
+		out.append(["UI_DUE_RENT" if int(bailiff["bill"]["paid"]) == 0 else "UI_DUE_RENT_REST", int(bailiff["bill"]["open"])])
 	if int(me["hands"]) > 0:
 		out.append(["UI_DUE_WAGES", int(me["hands"]) * int(me["hand_wage"])])
 	if me["corvee"] == "open":
@@ -135,20 +137,20 @@ static func short(data: Dictionary, v: Dictionary) -> int:
 	return maxi(0, due_sum(data, v) - int(v["me"]["money"]))
 
 
-## Der Zins, der noch kommt. Im Winter ist er bezahlt.
+## Der Zins, der noch vom Geld abgeht. Nach der Antwort nur noch der Rest, im Winter nichts.
 static func rent_ahead(v: Dictionary) -> int:
 	if int(v["season"]) == 3:
 		return 0
 	var bailiff: Dictionary = v["bailiff"]
 	if not bailiff.is_empty() and bailiff["answer"] != "":
-		return int(bailiff["bill"]["total"])
+		return int(bailiff["bill"]["open"])
 	return int(v["me"]["rent"])
 
 
 ## Die Geldposten eines Abschlusses: [[Schlüssel, Pfennig, ist ein Stand]]. Leer, wenn kein Zins, Notverkauf oder Helfer dabei war.
 ## Was keine Meldung mit Betrag hat, steht als Rest da, damit die Rechnung immer aufgeht.
 static func money_bill(report: Dictionary, farm: String) -> Array:
-	var sums: Dictionary = {"income": 0, "rent": 0, "wages": 0, "other": 0, "emergency": 0}
+	var sums: Dictionary = {"income": 0, "rent": 0, "early": 0, "wages": 0, "other": 0, "emergency": 0}
 	var helped: bool = false
 	var seized: bool = false
 	var lost: bool = false
@@ -159,13 +161,16 @@ static func money_bill(report: Dictionary, farm: String) -> Array:
 		match str(e["key"]):
 			"CLOSE_RENT", "CLOSE_RENT_LESS", "CLOSE_RENT_UNPAID", "CLOSE_RENT_CAUGHT":
 				sums["rent"] -= money
+				# Was der Vogt schon vor dem Abschluss hatte, fehlt in „Vorher“ bereits.
+				sums["early"] += int(args.get("early", 0))
 			"CLOSE_WAGES":
 				sums["wages"] -= money
 			"CLOSE_CORVEE_SKIPPED", "CLOSE_FOOD_BOUGHT":
 				sums["other"] -= money
-			"CLOSE_BULL_CALF", "CLOSE_COW_SOLD":
+			# Geld für verkaufte Kühe und verkauftes Land kam schon vor dem Abschluss und steckt in „Vorher“.
+			"CLOSE_BULL_CALF":
 				sums["income"] += money
-			"CLOSE_EMERGENCY_SALE", "CLOSE_FORCED_SALE":
+			"CLOSE_EMERGENCY_SALE", "CLOSE_FORCED_SALE", "CLOSE_LAND_FORCED":
 				sums["emergency"] += money
 			"CLOSE_FAMILY_HELP":
 				helped = helped or args.get("farm", "") == farm
@@ -186,7 +191,7 @@ static func money_bill(report: Dictionary, farm: String) -> Array:
 	for key: String in sums:
 		rest -= int(sums[key])
 	var out: Array = [["UI_BILL_BEFORE", before, true]]
-	for part: Array in [["UI_BILL_INCOME", sums["income"]], ["UI_BILL_RENT", sums["rent"]], ["UI_BILL_WAGES", sums["wages"]], ["UI_BILL_OTHER", sums["other"]], ["UI_BILL_EMERGENCY", sums["emergency"]],
+	for part: Array in [["UI_BILL_INCOME", sums["income"]], ["UI_BILL_RENT", sums["rent"]], ["UI_BILL_PAID", sums["early"]], ["UI_BILL_WAGES", sums["wages"]], ["UI_BILL_OTHER", sums["other"]], ["UI_BILL_EMERGENCY", sums["emergency"]],
 			["UI_BILL_FAMILY" if helped else "UI_BILL_SEIZED" if seized else "UI_BILL_WRITTEN_OFF" if lost and rest > 0 else "UI_BILL_REST", rest]]:
 		if int(part[1]) != 0:
 			out.append([part[0], part[1], false])
@@ -194,16 +199,22 @@ static func money_bill(report: Dictionary, farm: String) -> Array:
 	return out
 
 
-## Wie viel von dieser Ware liegen bleiben soll: [[Wofür, Menge]]. Korn rechnet der Regelkern (core/reserve.gd), Heu die
-## Stallanzeige. Im Frühling braucht es kein Winterheu, bis dahin wird wieder gemäht.
+## Was der Lehnsherr heute für so ein Stück verlangt, zum Vergleichen. which: „price“ mit eigener Gunst, „full_price“ ohne.
+static func lord_price(v: Dictionary, kind: String, which: String) -> String:
+	var offer: Dictionary = v["land"][kind]
+	return Texts.say("UI_LAND_LORD_NONE") if int(offer["free"]) == 0 else Texts.say("UI_LAND_LORD", {"money_text": Texts.money(offer[which], "SHORT")})
+
+
+## Wie viel von dieser Ware liegen bleiben soll: [[Wofür, Menge]]. Korn rechnet der Regelkern (core/reserve.gd), Heu
+## core/fodder.gd. Im Frühling braucht es kein Winterheu, bis dahin wird wieder gemäht.
 static func reserved(data: Dictionary, v: Dictionary, id: String) -> Array:
 	var out: Array = []
 	if id == "hay":
 		if int(v["season"]) != Closing.SPRING:
-			out.append(["UI_KEEP_WINTER", load("res://ui/pages/cows.gd").winter_hay(data, v)])
+			out.append(["UI_KEEP_WINTER", int(fodder_now(v)["need"]["hay"])])
 	elif (v["me"]["reserve"] as Dictionary).has(id):
 		var kept: Dictionary = v["me"]["reserve"][id]
-		out = [["UI_KEEP_SEED", int(kept["seed"])], ["UI_KEEP_FOOD", int(kept["food"])]]
+		out = [["UI_KEEP_SEED", int(kept["seed"])], ["UI_KEEP_FOOD", int(kept["food"])], ["UI_KEEP_FODDER", int(kept["fodder"])]]
 	return out.filter(func(p: Array) -> bool: return int(p[1]) > 0)
 
 
@@ -216,7 +227,84 @@ static func kept_said(data: Dictionary, v: Dictionary, id: String) -> String:
 	return ", ".join(reserved(data, v, id).map(func(p: Array) -> String: return Texts.say(p[0], {"n": p[1]})))
 
 
-## Wie viele Felder mit dieser Saat noch zu bestellen sind und für wie viele das Korn reicht. {} = gerade keine Saatzeit.
+## Die geltende Verteilung fürs Winterfutter, wie Fodder.offer sie rechnet.
+static func fodder_now(v: Dictionary) -> Dictionary:
+	return v["me"]["fodder"]
+
+
+## Was eine Verteilung verfüttert: [[Ware, Menge]].
+static func fodder_goods(offer: Dictionary) -> Array:
+	return ["hay", "oats", "rye"].filter(func(id: String) -> bool: return int(offer["share"][id]) > 0).map(func(id: String) -> Array: return [id, int(offer["need"][id])])
+
+
+## „24 Bund Heu, 8 Scheffel Hafer und 4 Scheffel Roggen“
+static func amounts(parts: Array) -> String:
+	return listed(parts.map(func(p: Array) -> String: return "%d %s %s" % [p[1], unit(p[0]), good(p[0])]))
+
+
+static func listed(all: Array) -> String:
+	return str(all[0]) if all.size() == 1 else "%s %s %s" % [", ".join(all.slice(0, -1)), Texts.say("UI_AND"), all[-1]] if not all.is_empty() else ""
+
+
+static func fodder_have(v: Dictionary, offer: Dictionary) -> String:
+	return listed(fodder_goods(offer).map(func(p: Array) -> String: return str(int(v["me"]["stock"][p[0]]))))
+
+
+## Was für diese Verteilung nachzukaufen ist, damit auch Saat und Küche reichen: [[Ware, Menge]]. Leer = es reicht.
+static func fodder_missing(v: Dictionary, offer: Dictionary) -> Array:
+	var missing: Dictionary = Reserve.missing(v["me"], v["season"], offer) if int(v["season"]) >= Closing.AUTUMN else {}
+	return ["hay", "oats", "rye"].filter(func(id: String) -> bool: return missing.has(id)).map(func(id: String) -> Array: return [id, missing[id]])
+
+
+## Was den Leuten bei diesem Abschluss zu essen fehlt, gerechnet wie core/closing.gd: Erst verdirbt etwas, im Sommer kommt die
+## Ernte dazu, dann wird gegessen. {good: günstigste Sorte, n: so viel jetzt kaufen, money: Preis beim Abschluss}, {} = es
+## reicht. planned = als wäre schon gesät und geerntet, was heute noch geht, denn das steht als eigener Punkt daneben.
+static func meal(data: Dictionary, v: Dictionary, planned: bool) -> Dictionary:
+	var me: Dictionary = v["me"]
+	var can: Callable = func(kind: String) -> bool: return planned and int(me["days"]) >= int(me["work"][kind]["next"])
+	var stock: Dictionary = me["stock"].duplicate()
+	var goods: Array = data["rules"]["food"]["goods"]
+	var sow: Dictionary = sowing(data, v)
+	if not sow.is_empty() and int(sow["empty"]) > 0:
+		if can.call("sow"):
+			stock[sow["good"]] -= int(sow["fits"]) * int(sow["each"])
+		# Die andere Sorte, sonst zählt der Kauf gleich wieder als Saat.
+		goods = goods.filter(func(id: String) -> bool: return id != sow["good"])
+	var need: int = me["food_need"]
+	for f: Dictionary in me["fields"] if int(v["season"]) == Closing.SUMMER else []:
+		if f["crop"] != "" and (f["harvested"] or can.call("harvest")):
+			var got: int = yields(data, f["crop"], f["soil"])[v["harvest_grade"]]
+			need -= got - got / int(data["rules"]["lord"]["tithe_divisor"])
+	var lack: Callable = func(good: String, more: int) -> int:
+		return need - data["rules"]["food"]["goods"].reduce(func(sum: int, id: String) -> int:
+			var n: int = int(stock[id]) + (more if id == good else 0)
+			return sum + n - n * int(me["spoil_permille"][id]) / 1000, 0)
+	var short: int = lack.call("", 0)
+	if short <= 0:
+		return {}
+	var out: Dictionary = {}
+	for good: String in goods:
+		var n: int = short
+		while lack.call(good, n) > 0 and int(me["spoil_permille"][good]) < 1000:
+			n += 1
+		var cost: int = quote(data, v, good, n, true)["total"]
+		if out.is_empty() or cost < int(out["cost"]):
+			out = {"good": good, "n": n, "cost": cost}
+	out["money"] = Market.quote(data, {"market": v["market"], "farms": v["farms"]}, "rye", short, true, data["rules"]["food"]["emergency_percent"])["total"]
+	return out
+
+
+## Wie viel Korn dieser Sorte „Das steht an“ für Vieh oder Küche nennt.
+static func grain_wanted(data: Dictionary, v: Dictionary, id: String) -> int:
+	for part: Array in fodder_missing(v, fodder_now(v)):
+		if part[0] == id and id != "hay":
+			return part[1]
+	var food: Dictionary = meal(data, v, true)
+	return int(food["n"]) if food.get("good", "") == id else 0
+
+
+## Wie viele Felder mit dieser Saat noch zu bestellen sind und für wie viele das Korn reicht; „one“ fehlt fürs nächste
+## Feld. {} = gerade keine Saatzeit.
 static func sowing(data: Dictionary, v: Dictionary) -> Dictionary:
 	for id: String in data["crops"]:
 		var crop: Dictionary = data["crops"][id]
@@ -225,5 +313,5 @@ static func sowing(data: Dictionary, v: Dictionary) -> Dictionary:
 		var empty: int = (v["me"]["sow_now"] as Array).size()
 		var each: int = v["me"]["seed"][id]
 		var have: int = v["me"]["stock"][crop["good"]]
-		return {"good": crop["good"], "empty": empty, "fits": mini(empty, have / each), "lack": maxi(0, empty * each - have), "one": maxi(0, each - have)}
+		return {"good": crop["good"], "each": each, "empty": empty, "fits": mini(empty, have / each), "lack": maxi(0, empty * each - have), "one": maxi(0, each * (mini(empty, have / each) + 1) - have)}
 	return {}

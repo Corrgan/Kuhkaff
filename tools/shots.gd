@@ -57,6 +57,8 @@ func _go() -> void:
 				await _family()
 			"side":
 				await _side()
+			"fodder":
+				await _fodder()
 	print("%d Bilder in %s %s" % [taken, folder, hand.trouble])
 	quit(0 if hand.trouble == "" else 1)
 
@@ -193,6 +195,86 @@ func _side() -> void:
 	await hand.pick_option("clear")
 	await shot("nebenbei-raeumen")
 	await hand.leave()
+
+
+## Winterfutter, aus wirklich gespielten Partien: gesperrt im Sommer, Vorschau, Warnung, Mangel, Abschluss, Kuh danach.
+func _fodder() -> void:
+	await hand.begin(7, 1, 4)
+	await hand.option("hay", "fodder")
+	await shot("futter-sommer-gesperrt")
+	await hand.leave()
+	# Herbst: Es ist alles da, aber die Saat reicht danach nicht.
+	await hand.begin(17, 2, 4)
+	await hand.go_to("hay")
+	await hand.command("a")
+	await shot("heuschober-auswahl")
+	await hand.option("hay", "fodder")
+	await hand.spread("oats", 50)
+	await shot("futter-saat-in-gefahr")
+	await hand.command("a")
+	await shot("futter-warnung-saat")
+	await hand.command("b")
+	await hand.leave()
+	# Winter mit zu wenig Korn.
+	await hand.begin(5, 3, 4)
+	await hand.option("hay", "fodder")
+	await hand.spread("hay", 40)
+	await hand.spread("oats", 40)
+	await hand.spread("rye", 20)
+	await shot("futter-40-40-20-mangel")
+	await hand.command("a")
+	if main.game.yard.trough.asking:
+		await hand.command("a")
+	await hand.settle()
+	await hand.leave()
+	main.game.yard._show_work()
+	main.game.yard.touch()
+	await shot("das-steht-an")
+	await hand.leave()
+	main.game.end_day()
+	await shot("feierabend-warnung")
+	await hand.press("go_work")
+	await hand.leave()
+	# Zweiter Winter, alles aus dem eigenen Lager.
+	await hand.begin(1, 7, 4)
+	await hand.option("hay", "fodder")
+	await hand.spread("hay", 100)
+	await shot("futter-100-heu")
+	await hand.command("a")
+	await hand.settle()
+	await hand.spread("hay", 70)
+	await shot("futter-70-30")
+	await hand.spread("hay", 50)
+	await shot("futter-50-50")
+	await hand.command("a")
+	await hand.settle()
+	await shot("futter-gewaehlt")
+	await hand.leave()
+	# Den Abschluss zu zeichnen dauert ohne Grafikkarte Minuten.
+	RenderingServer.render_loop_enabled = false
+	await hand.hold_end()
+	await _until("report")
+	RenderingServer.render_loop_enabled = true
+	await shot("abschluss-mit-bonus")
+	RenderingServer.render_loop_enabled = false
+	await hand.press("more")
+	RenderingServer.render_loop_enabled = true
+	await shot("abschluss-seite-zwei")
+	RenderingServer.render_loop_enabled = false
+	await hand.press("next")
+	await hand.until_free()
+	RenderingServer.render_loop_enabled = true
+	await hand.option("cows", "look")
+	await _info("kuh-mit-bonus")
+	await hand.leave()
+	# Kurz oder lang gedrückt entscheidet die Uhr, und langsam gezeichnet wäre jeder Druck lang.
+	RenderingServer.render_loop_enabled = false
+	await hand.menu()
+	RenderingServer.render_loop_enabled = true
+	await hand.press("help")
+	await hand.press("term:FODDER")
+	await shot("hilfe-winterfutter")
+	await hand.press("back")
 
 
 ## Krug, Familie und Lehre wie in den Vorlagen 10 und 11.

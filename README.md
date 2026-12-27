@@ -9,6 +9,9 @@ je Kuh. Die Wirtschaft ist ernst gemeint, der Humor ist trocken und norddeutsch.
 **Stand: erste spielbare Rohfassung.** Eine Partie Lehnszeit über 40 Runden lässt sich mit 4 bis 8 Höfen von Anfang bis Ende
 spielen, allein gegen Computerhöfe oder reihum an einem Gerät. Regeln, Zahlen und Bilder ändern sich noch.
 
+**Bilder und Töne:** Neue und geänderte Bilder und Töne seit der ersten Rohfassung liegen nicht in diesem Repo. Das Spiel startet auch
+ohne sie, zeigt aber an manchen Stellen nichts oder ein älteres Bild. Tests, die diese Dateien brauchen, schlagen hier fehl.
+
 ## Was es werden soll
 
 - **Epochen:** ein erfundenes Land vom Mittelalter bis heute. Eine Partie spielt in einer Epoche, zuerst kommt die

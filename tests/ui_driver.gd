@@ -16,7 +16,7 @@ const SIDES: Dictionary = {SIDE_LEFT: [KEY_LEFT, JOY_BUTTON_DPAD_LEFT], SIDE_TOP
 const TRIGGER_AXES: Dictionary = {"next": JOY_AXIS_TRIGGER_RIGHT, "prev": JOY_AXIS_TRIGGER_LEFT}
 ## Wo ein Zug zu machen ist: [Platz, Punkt der Auswahl, Fenster]
 const WHERE: Dictionary = {"sow": ["fields", "look", "fields"], "harvest": ["fields", "look", "fields"], "manure": ["manure", "each", "manure"], "mow": ["meadows", "look", "meadows"], "care": ["cows", "look", "care"],
-	"buy_good": ["goods", "buy", "goods_buy"], "sell_good": ["goods", "sell", "goods_sell"], "hire_hand": ["people", "hire", "hire"], "hire_laborer": ["people", "hire", "hire"], "ask_land": ["lord", "lord", "lord"],
+	"buy_good": ["goods", "buy", "goods_buy"], "sell_good": ["goods", "sell", "goods_sell"], "hire_hand": ["people", "hire", "hire"], "hire_laborer": ["people", "hire", "hire"], "buy_land": ["lord", "lord", "lord"],
 	"build": ["workshop", "build", "build"], "repair": ["workshop", "repair", "repair"], "buy_tool": ["smith", "tools", "tools"],
 	"take_contract": ["office", "board", "board"], "deliver": ["office", "board", "board"]}
 
@@ -389,7 +389,7 @@ func _click_place(id: String) -> void:
 		for y: int in range(3, 38):
 			for x: int in range(1, 20):
 				var at := Vector2(lerpf(from.x, to.x, x / 20.0), lerpf(from.y, to.y, y / 40.0))
-				if Rect2(Vector2.ZERO, main.size).grow(-4).has_point(at) and not _yard()._has_point(at) and [Vector2.ZERO, Vector2(1, 1), Vector2(-1, -1)].all(func(d: Vector2) -> bool: return map.role_at(at + d) == id):
+				if Rect2(Vector2.ZERO, main.size).grow(-4).has_point(at) and not _yard()._has_point(at) and _yard().signed(at / _yard().unit()) == "" and [Vector2.ZERO, Vector2(1, 1), Vector2(-1, -1)].all(func(d: Vector2) -> bool: return map.role_at(at + d) == id):
 					await _click_at(at)
 					if _yard().at != id or _yard().mode != "menu" and not _yard().place()["options"].is_empty():
 						fail("Klick auf %s öffnet %s/%s" % [id, _yard().at, _yard().mode])
@@ -482,14 +482,18 @@ func _other_row(want: int) -> bool:
 func set_amount(want: int) -> void:
 	var most: int = _yard().count_now()["most"]
 	var step: int = _yard().count_now().get("step", 0)
-	if most - want < absi(_yard().amount - want) / 10:
+	if (step <= 1 or want == most) and most - want < absi(_yard().amount - want) / 10 and not _yard().count_now().has("no_most"):
 		await command("x")
 	for i: int in 300:
 		var by: int = want - _yard().amount
 		if trouble != "" or by == 0:
 			return
 		if step > 0:
-			if absi(by) > step * 5:
+			# Krumm vorgeschlagen: erst ganz herunter, von dort gehen ganze Fuder.
+			if by % step != 0:
+				await command("prev")
+			# Ein großer Schritt über die Grenze hinaus bliebe auf dem krummen Rest stehen.
+			elif absi(by) > step * 5 and (by < 0 or _yard().amount + step * 10 <= most):
 				await command("next" if by > 0 else "prev")
 			else:
 				await command("right" if by > 0 else "left")
@@ -682,6 +686,35 @@ func _wish_step(m: Dictionary) -> String:
 	return "?"
 
 
+## Winterfutter: erst alles Heu, dann die beiden Getreide hochdrehen, dann übernehmen.
+func feed(oats: int, rye: int) -> void:
+	if _yard().mode != "feed":
+		await option("hay", "fodder")
+	await spread("hay", 100)
+	await spread("oats", oats)
+	await spread("rye", rye)
+	await command("a")
+	if _yard().mode == "feed" and _yard().trough.asking:
+		await command("a")
+	await settle()
+
+
+## Dreht an einem Regler, bis er auf so viel Prozent steht.
+func spread(good: String, percent: int) -> void:
+	var to: int = _yard().trough.ROWS.find(good)
+	for i: int in 24:
+		var by: int = percent - int(_yard().trough.offer()["share"][good])
+		if trouble != "" or by == 0:
+			return
+		if device != "mouse" and _yard().trough.pick != to:
+			await command("down")
+		elif device == "mouse":
+			await _click_at(_spot(_yard().zones["btn:%s:%d" % ["more" if by > 0 else "less", to]]))
+		else:
+			await command("right" if by > 0 else "left")
+	fail("%s lässt sich nicht auf %d %% drehen" % [good, percent])
+
+
 ## Eine Zeile im Blatt für Antrag oder Lehre wählen und drücken.
 func row(id: String) -> void:
 	var ids: Array = _yard().deal.spec()["rows"].map(func(r: Dictionary) -> String: return r["id"])
@@ -739,9 +772,32 @@ func perform(m: Dictionary) -> bool:
 				await _window("lord", "lord", "lord")
 				await to_tile("corvee")
 				await command("x")
-		"ask_land":
-			await to_tile("land")
-			await command("a" if m["kind"] == "field" else "x")
+		"buy_land":
+			await tile(m["kind"])
+			await command("a")
+		"list_land", "unlist_land":
+			var kind: String = "field" if main.game._view["me"]["fields"].any(func(p: Dictionary) -> bool: return p["id"] == m["plot"]) else "meadow"
+			await _window(kind + "s", "sale", kind + "_sale")
+			if type == "unlist_land":
+				await to_tile(str(m["plot"]))
+				await command("x")
+			else:
+				await tile(str(m["plot"]))
+				for part: String in ["price", "floor"]:
+					await set_amount(m[part])
+					await command("a")
+				await settle()
+		"take_land", "bid_land":
+			if _yard().mode != "tiles" or _yard().list != "land_offers":
+				await _window("lord", "lord", "lord")
+				await tile("near")
+			await tile(str(m["plot"]))
+			await pick_option("buy" if type == "take_land" else "bid")
+			if type == "bid_land":
+				await set_amount(m["amount"])
+				await command("a")
+		"feed":
+			await feed(m["oats"], m["rye"])
 		"hire_hand", "hire_laborer":
 			await tile(type)
 		"buy_good", "sell_good":
@@ -824,8 +880,8 @@ func perform(m: Dictionary) -> bool:
 			await _pick(1, [m["cow"]])
 			await press("unlist")
 		"bailiff":
-			await leave()
-			await hold_end()
+			# Selbst zum Vogt: Über den Feierabend ginge die Runde danach gleich zu Ende.
+			await option("lord", "bailiff")
 			await skip_film()
 			await press("answer:" + m["answer"])
 			await skip_film()

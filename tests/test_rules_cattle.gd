@@ -23,7 +23,7 @@ func _farm(game: Game) -> Dictionary:
 	for cow: Dictionary in farm["cows"]:
 		cow.merge({"age": 16, "milk": 1000, "health": 100, "quirks": [], "cared": true}, true)
 	farm["money"] = 5000
-	farm["stock"] = {"rye": 100, "oats": 0, "hay": 100, "milk": 0}
+	farm["stock"] = {"rye": 100, "oats": 0, "hay": 1200, "milk": 0}
 	return farm
 
 
@@ -40,7 +40,7 @@ func test_a_cow_calves_once_a_year() -> void:
 		for season: int in 4:
 			game.state["round"] = year * 4 + season
 			farm["money"] = 5000
-			farm["stock"]["hay"] = 100
+			farm["stock"]["hay"] = 1200
 			farm["stock"]["rye"] = 100
 			for cow: Dictionary in mothers:
 				cow["cared"] = true
@@ -80,15 +80,15 @@ func test_milk_falls_with_age() -> void:
 	same(_milk(true, false, 44), 56, "11 Jahre")
 
 
-## „Frisst für zwei“, und eine Kuh braucht 4 Fuder im Winter.
+## „Frisst für zwei“, und eine Kuh braucht 48 Bund im Winter.
 func test_the_glutton_eats_for_two() -> void:
 	var game: Game = _quiet()
 	var farm: Dictionary = _farm(game)
 	farm["cows"][0]["quirks"] = ["glutton"]
-	farm["stock"]["hay"] = 20
+	farm["stock"]["hay"] = 240
 	game.state["round"] = 3
 	Closing.close_round(game.data, game.state)
-	same(farm["stock"]["hay"], 8, "8 Fuder für den Vielfraß, 4 für die andere")
+	same(farm["stock"]["hay"], 96, "96 Bund für den Vielfraß, 48 für die andere")
 	ok(not game.state["report"].any(func(e: Dictionary) -> bool: return e["key"] == "CLOSE_HUNGRY" and int(e["to"]) == 0), "keine hungert")
 
 

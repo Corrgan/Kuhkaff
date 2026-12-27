@@ -90,7 +90,8 @@ static func from_data(epoch: Dictionary, saved: Dictionary) -> Dictionary:
 		return {"ok": false, "reason": loaded["reason"], "session": null}
 	var session: RefCounted = for_game(loaded["game"])
 	session.log = saved["log"]
-	if typeof(saved.get("origin")) == TYPE_DICTIONARY and typeof(saved.get("marks")) == TYPE_ARRAY and Game.check_config(epoch, saved["origin"]) == "" \
+	# Ein angehobener alter Stand lässt sich nicht mehr von Anfang an nachspielen.
+	if saved["state"]["format"] == Game.FORMAT and typeof(saved.get("origin")) == TYPE_DICTIONARY and typeof(saved.get("marks")) == TYPE_ARRAY and Game.check_config(epoch, saved["origin"]) == "" \
 			and (saved["marks"] as Array).all(func(m: Variant) -> bool: return typeof(m) == TYPE_DICTIONARY and typeof(m.get("round")) == TYPE_INT and typeof(m.get("moves")) == TYPE_INT and typeof(m.get("hash")) == TYPE_STRING):
 		session.origin = saved["origin"]
 		session.marks = saved["marks"]

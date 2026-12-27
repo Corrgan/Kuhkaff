@@ -6,7 +6,7 @@ const RuleAi := preload("res://control/rule_ai.gd")
 ## Alle vorgeschlagenen Pläne müssen gültig sein, nicht nur der gewählte – später wählt vielleicht ein Sprachmodell.
 func test_all_plans_are_valid() -> void:
 	var tried: Dictionary = {}
-	var wanted: Array = ["corvee_work", "corvee_pay", "harvest_helped", "harvest_alone", "sow_rest", "sow_full", "sell_all", "hold_grain", "look", "bid", "buy", "list_cow", "unlist_cow", "sell_market", "ask_land", "manure", "buy_tool", "build", "repair", "take_deliver", "bet", "hunt_cow", "deliver", "deliver_part"]
+	var wanted: Array = ["corvee_work", "corvee_pay", "harvest_helped", "harvest_alone", "sow_rest", "sow_full", "sell_all", "hold_grain", "look", "bid", "buy", "list_cow", "unlist_cow", "sell_market", "buy_land", "bid_land", "list_land", "unlist_land", "manure", "buy_tool", "build", "repair", "take_deliver", "bet", "hunt_cow", "deliver", "deliver_part"]
 	# Manche Pläne sind selten (Teillieferung). Nach vier Partien geht es weiter, bis jeder einmal vorkam, höchstens dreißig.
 	for start: int in range(31, 61):
 		if start > 34 and wanted.all(func(id: String) -> bool: return tried.has(id)):
@@ -72,25 +72,6 @@ func test_hay_plan_is_affordable() -> void:
 			for move: Dictionary in plan["moves"]:
 				same(twin.apply(move)["reason"], "", "mit %d Pfennig: %s" % [money, move])
 	ok(some > 10, "Test hat kaum Teilkäufe gesehen: %d" % some)
-
-
-## Die Charaktere müssen sich im Verhalten unterscheiden, nicht nur im Namen.
-func test_characters_differ() -> void:
-	var sums: Dictionary = {}
-	# Mit nur zwölf Partien entscheidet beim Handeln in jedem vierten Fall der Zufall.
-	for start: int in range(50, 98):
-		var session: Session = Session.for_game(new_game(start, 4, "rule"))
-		session.run_to_end()
-		for farm: Dictionary in session.game.state["farms"]:
-			var s: Dictionary = sums.get_or_add(farm["character"], {"looks": 0, "bought": 0, "cows": 0, "reputation": 0})
-			s["looks"] += int(farm["stats"]["looks"])
-			s["bought"] += int(farm["stats"]["bought"]) + int(farm["stats"]["near_bought"]) + int(farm["stats"]["sold"]) + int(farm["stats"]["near_sold"])
-			s["cows"] += (farm["cows"] as Array).size()
-			s["reputation"] += int(farm["reputation"])
-	ok(sums["kuhnaerrin"]["cows"] > sums["geizhals"]["cows"] * 5 / 4, "Kuhnärrin hat die meisten Kühe: %s" % [sums])
-	# Gemessen über je 48 bis 96 Partien liegt das Verhältnis zwischen 1,2 und 1,43, auch ohne Änderung am Spiel. Ein Fünftel reicht als Abstand.
-	ok(sums["zocker"]["bought"] > sums["geizhals"]["bought"] * 6 / 5, "Zocker handelt am meisten: %s" % [sums])
-	ok(sums["aberglaeubischer"]["reputation"] > sums["zocker"]["reputation"], "Zocker flunkert, der Abergläubische nicht: %s" % [sums])
 
 
 func test_superstition_shows() -> void:

@@ -55,6 +55,9 @@ static func vec(pair: Array) -> Vector2:
 
 
 static func image(file: String) -> Image:
+	# Nicht jedes Bild liegt im Repo: Was fehlt, bleibt unsichtbar.
+	if not FileAccess.file_exists(FOLDER.path_join(file)):
+		return Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	var img := Image.new()
 	if img.load_png_from_buffer(FileAccess.get_file_as_bytes(FOLDER.path_join(file))) != OK:
 		push_error("Bild fehlt: " + file)

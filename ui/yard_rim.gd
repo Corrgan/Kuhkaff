@@ -10,6 +10,8 @@ const Words := preload("res://ui/words.gd")
 ## Höhe des Bereichs, den Leiste und Hinweiszeile verdecken.
 const TOP: int = 19
 const FOOT: int = 16
+## So viel tiefer hängen Namensschild, Wimpel und Feierabend bei Info: gerade unter den Namen der Vorräte.
+const MORE: int = 14
 ## So lange muss Feierabend gehalten werden. Wer kürzer als TAP_MSEC drückt, will ins Menü.
 ## Schmaler als das lohnt sich eine Meldung neben den Hinweisen nicht.
 const NOTE_NARROW: float = 90.0
@@ -27,7 +29,7 @@ func _init(owner_yard: Control) -> void:
 
 func draw_bar(more: bool) -> void:
 	var w: float = yard.room().x
-	var h: int = 36 if more else TOP
+	var h: int = 27 + MORE if more else TOP
 	yard._pen.patch("ui_brett", -1, -1, w + 2, h + 1)
 	yard._pen.fill(0, h - 2, w, 1, Pen.DARK)
 	yard._pen.fill(0, h - 1, w, 1, Pen.INK)
@@ -49,7 +51,7 @@ func draw_bar(more: bool) -> void:
 		about += "\n" + Texts.say("UI_DUE_AUTUMN", {"money_text": Texts.money(Words.rent_ahead(yard._view), "SHORT")})
 	yard.tip(Rect2(38, 0, 66, TOP), about + _since(changed.get("money", 0), true))
 	if more:
-		yard._pen.text(54, 27, Texts.say("UI_BAR_MONEY"), Pen.LINEN, -1, Pen.INK)
+		yard._pen.text(54, 25, Texts.say("UI_BAR_MONEY"), Pen.LINEN, -1, Pen.INK)
 	if more and int(changed.get("money", 0)) != 0:
 		yard._pen.text(54, 18.5, ("+" if changed["money"] > 0 else "") + Texts.money(changed["money"], "SHORT"), Pen.GOOD if changed["money"] > 0 else Pen.WARN, -1, Pen.INK)
 	var x: int = 106
@@ -61,7 +63,7 @@ func draw_bar(more: bool) -> void:
 		var by: int = changed.get(f[2], 0)
 		yard.tip(Rect2(x, 0, 38, TOP), Texts.say("UI_TIP_" + str(f[2]).to_upper()) + _since(by, false))
 		if more:
-			yard._pen.text(x, 27, Texts.say("UI_BAR_" + str(f[2]).to_upper()), Pen.LINEN, -1, Pen.INK)
+			yard._pen.text(x, 25, Texts.say("UI_BAR_" + str(f[2]).to_upper()), Pen.LINEN, -1, Pen.INK)
 		if more and by != 0:
 			yard._pen.text(x + 18, 18.5, "%+d" % by, Pen.GOOD if by > 0 else Pen.WARN, -1, Pen.INK)
 		x += 38
@@ -202,10 +204,18 @@ func close_button(pen: Pen, box_end: float, y: float) -> void:
 	yard.tip(r, Texts.say("UI_TIP_CLOSE"))
 
 
+## Was unter den Zeilen steht: wie viel noch offen ist, wenn nicht alles passt, dann der Blick voraus.
+func work_notes() -> Array:
+	var out: Array = yard.game.ahead()
+	if yard.list_more() > 0:
+		out.push_front(Texts.say("UI_WORK_MORE", {"n": yard.list_more()}))
+	return out
+
+
 ## Die offene Arbeit unter dem Feierabend-Knopf.
 func draw_work() -> void:
 	var work: Array = yard.list_rows()
-	var ahead: Array = yard.game.ahead()
+	var ahead: Array = work_notes()
 	var said: Array = work.map(func(w: Dictionary) -> String: return Texts.say("UI_DONE_ROW", {"what": w["text"]}) if w.get("done", false) else w["text"])
 	var wide: float = 110
 	for line: String in said:
