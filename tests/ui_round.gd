@@ -71,7 +71,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _sidelines, _free_plots, _side_coins, _carpenter, _workshops, _office, _own_notice, _own_served, _sounds, _heir, _report_order, _sell_list, _list_form, _fallen, _fallen_watching, _fallen_two, _arrows, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder_after_load, _mudder]:
+	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _sidelines, _free_plots, _side_coins, _carpenter, _workshops, _office, _own_notice, _own_served, _sounds, _heir, _report_order, _sell_list, _list_form, _fallen, _fallen_watching, _fallen_two, _late_signal, _arrows, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder_after_load, _mudder]:
 		if str(args["only"]) != "" and part.get_method() != args["only"]:
 			continue
 		motor.hits.clear()
@@ -908,6 +908,23 @@ func _fallen_two() -> void:
 			done += 1 if str(seen[from]).begins_with("Zug") else 0
 			from += 1
 		same(seen.slice(from), case[2], "es fällt %s%s: %s" % [case[0], ", letzte Runde" if case[1] else "", seen])
+
+
+## Eine aufgegebene Partie meldet sich im selben Bild nicht mehr, auch wenn sie noch ein Blatt offen hätte.
+func _late_signal() -> void:
+	for to_start: bool in [true, false]:
+		await _start(7, 1, 4)
+		var old: Control = main.game
+		old.play.reports[old.viewer] = {"round": 1}
+		main.close()
+		if to_start:
+			main.show_start()
+		else:
+			main.start_new()
+		await hand.frames(3)
+		same(main.sheet_name, "start" if to_start else "", "nach %s bleibt es dabei" % ("„Zum Startbild“" if to_start else "„Neue Partie“"))
+		if main.sheet_name not in ["start", ""]:
+			return
 
 
 ## In jedem Blatt und im Handelsfenster führt von jedem Knopf ein Weg mit den Pfeilen zu jedem anderen, so wie Godot

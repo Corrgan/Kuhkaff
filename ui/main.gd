@@ -363,10 +363,18 @@ func _new_setup() -> void:
 		setup["seats"].append({"name": names[i % names.size()], "who": "human" if i == 0 else characters[(i - 1) % characters.size()]})
 
 
+## queue_free wirkt erst am Ende des Bildes, bis dahin darf sich die alte Partie nicht mehr melden.
+func _drop_game() -> void:
+	if game == null:
+		return
+	game.wants.disconnect(_on_wants)
+	game.process_mode = Node.PROCESS_MODE_DISABLED
+	game.queue_free()
+	game = null
+
+
 func show_start() -> void:
-	if game != null:
-		game.queue_free()
-		game = null
+	_drop_game()
 	if _backdrop == null:
 		_backdrop = Map.new()
 		_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -507,8 +515,7 @@ func start_new() -> void:
 func _begin(play: Match) -> void:
 	_drop_sheet()
 	_message = ""
-	if game != null:
-		game.queue_free()
+	_drop_game()
 	if _backdrop != null:
 		_backdrop.queue_free()
 		_backdrop = null
