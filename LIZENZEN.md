@@ -15,8 +15,9 @@ Im Einzelnen:
 
 | Was | Woher | Lizenz |
 |---|---|---|
-| `assets/art/`, `assets/map.json` | eigene Zeichnungen für Kuhkaff, auch die Oberfläche in `assets/art/oberflaeche/` mit ihren zwei handgesetzten Bitmap-Schriften | CC BY-SA 4.0 |
+| `assets/art/`, die Karten `assets/map.json` und `assets/map_*.json`, die Bildtabellen `assets/graphics.json` und `assets/graphics_*.json` | eigene Zeichnungen für Kuhkaff, auch die Oberfläche in `assets/art/oberflaeche/` mit ihren zwei handgesetzten Bitmap-Schriften, samt Karten und Bildtabellen dazu | CC BY-SA 4.0 |
 | `assets/audio/`: Tieraufnahmen, Amboss, Tür, Forke, Wetzstein, Markt | [BigSoundBank](https://bigsoundbank.com), Joseph Sardin und Pablo Bergel, zugeschnitten und angeglichen | CC0 |
+| `assets/audio/schleife_hof_sommer.ogg` | Mischung: Wind, Laub, Grillen und Vögel selbst erzeugt, dazu leise eingemischt `kuh_2.wav`, `huhn_2.wav` und `kuh_3.wav` ([BigSoundBank](https://bigsoundbank.com), Joseph Sardin) | selbst erzeugter Anteil und Mischung CC BY-SA 4.0, die Aufnahmen darin CC0 |
 | `assets/audio/`: alle übrigen Töne | selbst berechnet (Liste in [assets/audio/QUELLEN.md](assets/audio/QUELLEN.md)) | CC BY-SA 4.0 |
 | `assets/fonts/DejaVu*.ttf` | [DejaVu Fonts](https://dejavu-fonts.github.io/), aus dem Debian-Paket `fonts-dejavu` | [Bitstream-Vera- und Arev-Lizenz](assets/fonts/LICENSE-DejaVu.txt), Änderungen gemeinfrei |
 | `data/sprueche.json` | überlieferte Redensarten, eigene Auswahl | Auswahl CC BY-SA 4.0, die Sprüche selbst sind Volksgut |
