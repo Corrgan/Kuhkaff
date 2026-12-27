@@ -1,0 +1,122 @@
+# Kuhkaff – Anleitung zur Lehnszeit
+
+## Ziel
+
+Du führst einen Hof durch 40 Runden, das sind zehn Jahre. Jede Runde ist eine Jahreszeit, die erste ein Frühling.
+Am Ende zählt, was der Hof wert ist: Geld, Vorräte, Vieh und Land, dazu dein Ansehen. Ein Stück Land zählt
+20 Groschen, jeder Punkt Ansehen einen Groschen.
+
+Zum Start hast du 60 Groschen, 6 Felder, 2 Wiesen, 2 Kühe und Korn bis zur ersten Ernte. Gespielt wird mit 4 bis
+8 Höfen. Sitzen mehrere Menschen davor, wird das Gerät weitergereicht. Die übrigen Höfe führt der Computer.
+12 Pfennig sind ein Groschen: „9 Gr 4“ heißt 9 Groschen und 4 Pfennig.
+
+![Startbild mit vier Höfen](bilder/start.png)
+
+## Ablauf einer Runde
+
+1. Oben neben dem Hofnamen hängen **Fähnchen** für das, was noch zu tun ist. Unten links steht ein Spruch zum
+   Wetter. Im ersten Jahr führt **Mudder** Schritt für Schritt. Gesperrt wird dabei nichts.
+2. Du gehst zu den Häusern und Feldern und tust, was du willst. Fast alles kostet **Arbeitstage**: 10 je Person
+   und Runde. Übrige verfallen. Handeln kostet keine.
+3. **Feierabend** beendet deinen Zug. Die Taste wird gehalten, damit es nicht aus Versehen passiert. Fehlt Geld
+   oder bleibt Arbeit liegen, fragt das Spiel vorher nach.
+4. Sind alle Höfe durch, kommt der **Abschluss**: Ernte, Milch und Heu kommen in den Speicher, alle essen, Lohn
+   und Zins werden fällig. Dann beginnt die nächste Jahreszeit.
+
+![Der Hof im Sommer](bilder/hof.png)
+
+## Menüs und Tasten
+
+| Was | Controller | Tastatur | Maus |
+|---|---|---|---|
+| Wählen | Steuerkreuz, linker Stick | Pfeile | zeigen |
+| Öffnen, machen | A | Enter, Leertaste | Klick |
+| Einen Schritt zurück | B | Esc | rechte Taste |
+| Das Wichtigste sofort | X | X | Knopf unten |
+| Mehr anzeigen | Y halten | I halten | „Info“ unten halten |
+| Zum nächsten Offenen | RT, LT | Tab, Umschalt+Tab | Fähnchen oben anklicken |
+| Bei Mengen: zehn auf einmal | RT, LT | Tab, Umschalt+Tab | „-10“, „+10“ (Mausrad: einzeln) |
+| Beim Verkaufen: Reserve freigeben | RB, LB | E, Q | „Reserve freigeben“ |
+| Anderer Ort; im Fenster weiterblättern | RB, LB | E, Q | Pfeile unten oder am Fenster |
+| Menü | Menü-Taste kurz | Esc auf dem Hof | „Menü“ |
+| Feierabend | Menü-Taste halten | F halten | „Feierabend“ halten |
+| Offene Arbeit zeigen | – | F kurz | „Feierabend“ kurz |
+| Karte schieben | rechter Stick | W A S D | ziehen |
+| Karte zoomen | rechten Stick drücken | Plus, Minus | Mausrad |
+
+Dazu: F1 Hilfe, F9 Fehlerbericht, F11 Vollbild.
+
+Im **Menü**: Weiterspielen, Letzte Meldungen, Speichern, Laden, Hilfe, Vibration, Einstellungen, Fehlerbericht,
+Zum Startbild, Beenden. Von selbst gespeichert wird zu Beginn jeder Runde. In den **Einstellungen** stellst du die
+Töne leiser, lauter oder aus. Die **Hilfe** erklärt jedes Wort, das hier nur kurz vorkommt.
+
+## Die vier Jahreszeiten
+
+| Jahreszeit | Was geht und was fällig ist |
+|---|---|
+| Frühling | Hafer säen. Die meisten Kälber kommen. |
+| Sommer | Ernten, Wiesen mähen, 2 Tage Frondienst. Tagelöhner gibt es. |
+| Herbst | Roggen säen, 3 Tage Frondienst, großer Viehmarkt. Zu Martini kommt der Vogt und will den Grundzins: 7½ Groschen je Feld und Wiese. Knechte und Mägde einstellen. |
+| Winter | Das Vieh frisst Heu: 4 Fuder je Kuh, 2 je Kalb. Der Lehnsherr vergibt Land an den mit der meisten Gunst, etwas Glück gehört dazu. Gute Zeit für Schmied und Zimmerei. |
+
+Von jeder Kornernte geht vorher ein Zehntel als Zehnter weg.
+
+## Die Orte
+
+**Auf dem Hof**
+
+- **Kuhstall:** versorgen, Milch und Vieh verkaufen. Jede erwachsene Kuh will jede Runde einen
+  Arbeitstag.
+- **Acker** und **Wiesen:** säen, ernten, mähen. Ein Feld braucht 10 Scheffel Saat.
+- **Misthaufen:** 6 Fuhren verbessern ein Feld.
+- **Heuschober** und **Speicher:** Vorräte ansehen, kaufen und verkaufen.
+- **Haupthaus:** Leute, Tagelöhner, Knechte, Kinder und deine Talente.
+- **Nebenbei:** drei Plätze für Sachen, die ohne Arbeit laufen, etwa Hühnerstall (8 Gr, 1 Gr je Jahreszeit,
+  wenn der Fuchs nicht war) oder Gänse (12 Gr, 6 Gr zu Martini).
+
+![Der Kuhstall](bilder/stall.png)
+
+**In der Stadt und im Dorf** (der Weg steht am Rand der Karte)
+
+- **Viehmarkt:** Kühe kaufen, bieten, genauer ansehen. Je Kuh und Runde ein Gegengebot.
+- **Kontor:** Aufträge mit Frist, besser bezahlt als der Speicher, höchstens zwei zugleich. Spielen mehrere
+  Menschen, kann man auch selbst einen Zettel aushängen.
+- **Gutshof:** Frondienst, Freikaufen, Land.
+- **Dorfschmiede:** Gerät, das Arbeitstage spart (Mistforke 6 Gr, Sense 10, Pflug 18, Wagen 36).
+- **Zimmerei:** ausbauen und ausbessern.
+- **Krug:** Partnersuche und Umlernen.
+
+![Auf dem Viehmarkt](bilder/viehmarkt.png)
+
+## Der Vogt
+
+Er will zu Martini von jedem Hof eine Antwort. Ehrlich zahlen ist sicher. Eine Ausrede senkt den Zins, wenn er sie
+glaubt. Die Prozente sagen, wie oft das gut geht, X oder I schlüsselt sie auf. Wer auffliegt, zahlt nach und Strafe
+dazu.
+
+![Der Vogt wartet auf eine Antwort](bilder/vogt.png)
+
+## Zehn Tipps
+
+1. Versorge zuerst die Kühe. Ohne gibt es nur ein Drittel der Milch, und sie werden krank.
+2. Verkauf die Milch in der Runde nach dem Melken, sonst wird sie sauer.
+3. Leg für Martini Geld zurück. Zu Beginn sind das 60 Groschen.
+4. Verkauf nicht das Saatgut.
+5. Lass jedes Feld alle drei Jahre ein Jahr ruhen. Zwei Ernten, eine Brache: Dann bleibt der Boden gut.
+6. Fahr den Mist aufs Feld.
+7. Mäh im Sommer. Im Herbst ist es zu spät fürs Winterheu.
+8. Vergiss den Frondienst nicht. Sonst zahlst du das Anderthalbfache und verlierst Gunst.
+9. Sieh dir eine teure Kuh vor dem Kauf genauer an. Ein Stern heißt: Das sagt nur der Verkäufer.
+10. Im Winter bleiben Tage übrig. Bessere aus, was abgenutzt ist.
+
+## Häufige Fehler
+
+- **„Säen geht nicht.“** Hafer nur im Frühling, Roggen nur im Herbst, und es braucht Saatgut.
+- **Die neue Kuh lässt sich nicht verkaufen.** Erst nach dem Abschluss.
+- **Der Kornboden ist leer.** Dann wird zum Anderthalbfachen dazugekauft.
+- **Feierabend geht nicht.** Zu Martini erst dem Vogt antworten.
+- **Kein Talent wählbar.** Punkte gibt es erst mit der nächsten Stufe.
+- **Pleite.** Wer beim Abschluss im Minus ist, verliert zuerst die Vorräte, unter Preis. Dann werden die Kühe
+  verkauft, die über die zwei vom Start hinausgehen, die billigsten zuerst. Reicht das nicht, hilft beim ersten Mal
+  die Verwandtschaft, beim zweiten Mal nimmt der Vogt so viele Kühe mit wie
+  nötig, auch die vom Start, beim dritten Mal ist der Hof weg.
