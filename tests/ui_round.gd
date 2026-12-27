@@ -795,52 +795,65 @@ func _fallen() -> void:
 	same(main.sheet_name, "start", "und zurück zum Startbild")
 
 
-## Spielen nach dem eigenen Untergang nur noch die Nachbarn, kommt man ins Menü: speichern, zum Startbild, laden.
+## Spielen nach dem Untergang aller Menschen (einer oder zwei) nur noch die Nachbarn, kommt man ins Menü: speichern, zum Startbild, laden.
 func _fallen_watching() -> void:
-	await _start(7, 1, 4)
-	var farm: Dictionary = main.game.play.session.game.state["farms"][0]
-	farm["money"] = -1000000
-	farm["bust"] = 2
-	await hand.hold_end()
-	for i: int in 900:
-		if main.sheet_name != "":
-			break
-		await process_frame
-	await hand.press("next")
-	await hand.frames(3)
-	await _watch_menu()
-	same(main.sheet_name, "menu", "das Menü geht auf, während die Nachbarn spielen")
-	if main.sheet_name != "menu":
-		return
-	var round_: int = main.game.play.session.game.state["round"]
-	await hand.frames(30)
-	same(int(main.game.play.session.game.state["round"]), round_, "solange das Menü offen ist, ruht die Partie")
-	await hand.press("save")
-	await hand.press("slot:1")
-	await hand.press("back")
-	await hand.press("continue")
-	for i: int in 900:
-		if int(main.game.play.session.game.state["round"]) > round_:
-			break
-		await process_frame
-	ok(int(main.game.play.session.game.state["round"]) > round_, "danach spielen die Nachbarn weiter")
-	await _watch_menu()
-	await hand.press("to_start")
-	same(main.sheet_name, "start", "zum Startbild")
-	await hand.press("load")
-	await hand.press("slot:1")
-	await hand.frames(3)
-	same([main.sheet_name, main.game.play.session.game.state["farms"][0]["alive"]], ["", false], "der Stand nach dem Untergang lädt")
-	await _watch_menu()
-	await hand.press("news")
-	await hand.press("back")
-	await hand.press("continue")
-	for i: int in 6000:
-		if main.sheet_name != "":
-			break
-		await process_frame
-	same(main.sheet_name, "over", "und läuft bis zum Endstand")
-	await hand.press("again")
+	for humans: int in [1, 2]:
+		if humans == 1:
+			await _start(7, 1, 4)
+		else:
+			await hand.begin(7, 1, 4, humans)
+		var state: Dictionary = main.game.play.session.game.state
+		for h: int in humans:
+			state["farms"][h]["money"] = -1000000
+			state["farms"][h]["bust"] = 2
+		var slot: String = "slot:%d" % humans
+		var read: int = 0
+		for i: int in 9000:
+			await process_frame
+			if hand.trouble != "" or main.sheet_name == "" and main.game.play.watching():
+				break
+			if main.sheet_name == "handover":
+				await hand.press("seat")
+			elif main.sheet_name == "report":
+				read += 1
+				await hand.press("next")
+			elif main.sheet_name == "" and main.game.awake and not main.game._dirty and main.game.play.actor() == main.game.viewer and main.game.viewer >= 0 and main.game.play.reports[main.game.viewer].is_empty():
+				await hand.hold_end()
+		ok(read >= humans, "jeder hat sein Blatt gelesen: %d von %d" % [read, humans])
+		await hand.frames(3)
+		await _watch_menu()
+		same(main.sheet_name, "menu", "das Menü geht auf, während die Nachbarn spielen")
+		if main.sheet_name != "menu":
+			return
+		var round_: int = main.game.play.session.game.state["round"]
+		await hand.frames(30)
+		same(int(main.game.play.session.game.state["round"]), round_, "solange das Menü offen ist, ruht die Partie")
+		await hand.press("save")
+		await hand.press(slot)
+		await hand.press("back")
+		await hand.press("continue")
+		for i: int in 900:
+			if int(main.game.play.session.game.state["round"]) > round_:
+				break
+			await process_frame
+		ok(int(main.game.play.session.game.state["round"]) > round_, "danach spielen die Nachbarn weiter")
+		await _watch_menu()
+		await hand.press("to_start")
+		same(main.sheet_name, "start", "zum Startbild")
+		await hand.press("load")
+		await hand.press(slot)
+		await hand.frames(3)
+		same([main.sheet_name, main.game.play.session.game.state["farms"][0]["alive"]], ["", false], "der Stand nach dem Untergang lädt")
+		await _watch_menu()
+		await hand.press("news")
+		await hand.press("back")
+		await hand.press("continue")
+		for i: int in 6000:
+			if main.sheet_name != "":
+				break
+			await process_frame
+		same(main.sheet_name, "over", "und läuft bis zum Endstand")
+		await hand.press("again")
 
 
 ## Menü, während man nur zuschaut: Menütaste, Esc oder der Knopf.
