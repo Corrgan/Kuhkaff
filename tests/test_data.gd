@@ -174,3 +174,8 @@ func test_core_stays_pure() -> void:
 			ok(not (sources[file] as String).contains(word), "%s benutzt %s" % [file, word])
 		if file != "core/canon.gd":
 			ok(not (sources[file] as String).contains("float"), file + " benutzt Kommazahlen")
+
+
+func test_merge_keeps_entries_without_id_apart() -> void:
+	var got: Array = Loader._merged([{"a": 1}, {"id": "x", "v": 1}], [{"b": 2}, {"id": "x", "w": 2}])
+	same(got, [{"a": 1}, {"id": "x", "v": 1, "w": 2}, {"b": 2}], "ohne id kommt ein Eintrag hinzu")
