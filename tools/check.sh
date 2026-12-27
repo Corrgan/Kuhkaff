@@ -33,7 +33,7 @@ if [ "$1" != --lose ]; then
 	lost=$(git ls-files --others --exclude-standard)
 	[ -z "$lost" ]
 	say $? "Keine vergessenen Dateien ${lost//$'\n'/, }"
-	allowed='^(core|control|io|ui|tests|tools)/[a-z0-9_/]+\.(gd|gd\.uid|tscn|sh|py|json|gdshader|gdshader\.uid)$|^data/[a-z0-9_/]+\.json$|^locale/[a-z]+\.po$|^docs/[a-z-]+\.md$|^assets/(graphics|graphics_[a-z]+|map|map_[a-z]+)\.json$|^assets/art/([a-z]+/)?[a-z0-9_-]+\.png(\.import)?$|^assets/fonts/[A-Za-z-]+\.(ttf|ttf\.import|txt)$|^(README|CONTRIBUTING|LIZENZEN)\.md$|^LICENSE[A-Za-z0-9.-]*$|^project\.godot$|^export_presets\.cfg$|^\.git(ignore|attributes)$|^\.editorconfig$'
+	allowed='^(core|control|io|ui|tests|tools)/[a-z0-9_/]+\.(gd|gd\.uid|tscn|sh|py|json|gdshader|gdshader\.uid)$|^data/[a-z0-9_/]+\.json$|^locale/[a-z]+\.po$|^docs/[a-z-]+\.md$|^docs/bilder/(\.gdignore|[a-z0-9-]+\.png)$|^assets/(graphics|graphics_[a-z]+|map|map_[a-z]+)\.json$|^assets/art/([a-z]+/)?[a-z0-9_-]+\.png(\.import)?$|^assets/fonts/[A-Za-z-]+\.(ttf|ttf\.import|txt)$|^assets/audio/([a-z0-9_]+\.(wav|ogg)(\.import)?|QUELLEN\.md)$|^(README|CONTRIBUTING|LIZENZEN)\.md$|^LICENSE[A-Za-z0-9.-]*$|^project\.godot$|^export_presets\.cfg$|^\.git(ignore|attributes)$|^\.editorconfig$'
 	strange=$(git ls-files | grep -vE "$allowed")
 	[ -z "$strange" ]
 	say $? "Keine Fremddateien ${strange//$'\n'/, }"
@@ -50,7 +50,7 @@ fi
 echo $? > "$logs/import.code"
 clean import
 say $? "Projekt lädt ohne Fehlermeldung"
-names=(import partie start bedienung runde-pad runde-keys erbe-maus maus knoepfe fuehrung bericht)
+names=(import partie start bedienung runde-pad runde-keys erbe-maus maus plaetze-maus knoepfe zuschauen-maus fuehrung bericht)
 suites=()
 for f in tests/test_*.gd; do
 	f=${f#tests/test_}
@@ -66,7 +66,9 @@ jobs_of() {
 	# Mit der Maus läuft nur die Erbenwahl einzeln, den Rest deckt die ganze Partie ab.
 	echo "erbe-maus --script res://tests/ui_round.gd -- --device mouse --only _heir"
 	echo "maus --script res://tests/ui_round.gd -- --device mouse --only _pointer"
+	echo "plaetze-maus --script res://tests/ui_round.gd -- --device mouse --only _free_plots"
 	echo "knoepfe --script res://tests/ui_round.gd -- --device mouse --only _every_button"
+	echo "zuschauen-maus --script res://tests/ui_round.gd -- --device mouse --only _fallen_watching"
 	echo "fuehrung --script res://tests/ui_round.gd -- --device mouse --only _mudder_leads"
 	echo "bericht --script res://tests/ui_report.gd"
 	echo "kacheln --script res://tests/ui_tiles.gd"
@@ -95,8 +97,12 @@ grep -q "^BESTANDEN" "$logs/erbe-maus" && clean erbe-maus
 say $? "Offenes Erbe mit der Maus: Menü, Speichern, Laden, Übergabe"
 grep -q "^BESTANDEN" "$logs/maus" && clean maus
 say $? "Zeiger: was die Maus trifft"
+grep -q "^BESTANDEN" "$logs/plaetze-maus" && clean plaetze-maus
+say $? "Jeder freie Platz reagiert auf die Maus: $(grep -oE '[0-9]+ Prüfungen$' "$logs/plaetze-maus")"
 grep -q "^BESTANDEN" "$logs/knoepfe" && clean knoepfe
 say $? "Jeder Knopf in jedem Fenster mit der Maus, keine Kennung doppelt: $(grep -oE '[0-9]+ Prüfungen$' "$logs/knoepfe")"
+grep -q "^BESTANDEN" "$logs/zuschauen-maus" && clean zuschauen-maus
+say $? "Nach dem Untergang mit der Maus ins Menü: $(grep -oE '[0-9]+ Prüfungen$' "$logs/zuschauen-maus")"
 grep -q "^BESTANDEN" "$logs/fuehrung" && clean fuehrung
 say $? "Mudders Kasten führt von jeder Karte hin"
 grep -q "^BESTANDEN" "$logs/kacheln" && clean kacheln

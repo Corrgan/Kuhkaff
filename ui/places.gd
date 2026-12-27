@@ -16,7 +16,7 @@ extends RefCounted
 const Texts := preload("res://io/texts.gd")
 
 const LOCATIONS: Dictionary = {
-	"yard": {"map": "res://assets/map.json", "start": "cows", "pages": ["fields", "cows", "goods", "people", "near"]},
+	"yard": {"map": "res://assets/map.json", "start": "cows", "pages": ["fields", "cows", "goods", "people", "sidelines", "near"]},
 	"city": {"map": "res://assets/map_city.json", "start": "market", "pages": ["market", "office", "tavern"]},
 	"manor": {"map": "res://assets/map_manor.json", "start": "lord", "pages": ["lord"]},
 	"carpenter": {"map": "res://assets/map_carpenter.json", "start": "workshop", "pages": ["carpenter"]},

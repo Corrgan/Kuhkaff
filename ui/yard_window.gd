@@ -104,7 +104,7 @@ func frame() -> Rect2:
 	y = minf(y, yard.room().y - FOOT - 2 - most)
 	var counting: bool = yard.mode == "count" and not yard.window.has("slots")
 	# Ohne Reserve an dieser Ware braucht es nur die üblichen Zeilen.
-	high += (_count_high() - 2.0 if yard.count_now().has("kept") else minf(_strip_high(), 44.0)) if counting else _buttons_high()
+	high += (_count_high() - 2.0 if yard.count_now().has("kept") or yard.count_now().has("said") else minf(_strip_high(), 44.0)) if counting else _buttons_high()
 	return Rect2(yard.room().x - 2 - wide if right_side() else 2.0, y, wide, high)
 
 
@@ -175,6 +175,8 @@ func draw_window() -> void:
 		for way: int in [-1, 1]:
 			if _more(way):
 				yard.zone("edge:%d" % way, Rect2(row().position.x - 6 if way < 0 else row().end.x - 9, row().position.y, 15, tile_size().y))
+	if yard.window.has("taken"):
+		_taken(x + box.size.x - 92, beam - 2)
 	if yard.window.has("hung"):
 		_hung(x + 6, row().position.y)
 	if yard.window.has("slots"):
@@ -184,7 +186,11 @@ func draw_window() -> void:
 	if yard.window.has("blank"):
 		yard._pen.text(x + box.size.x / 2, row().get_center().y - 3, yard.window["blank"], Pen.SAND, 0, Pen.INK)
 	if yard.window.has("note") and not _bidding():
-		yard._pen.text(x + box.size.x / 2, y + _base_high() - 11, yard.window["note"], Pen.SAND, 0, Pen.INK)
+		# Sagt die gewählte Kachel selbst etwas, steht das dort.
+		var note: String = yard.window["note"]
+		if yard.tile < yard.window["tiles"].size():
+			note = yard.window["tiles"][yard.tile].get("note", note)
+		yard._pen.text(x + box.size.x / 2, y + _base_high() - 11, note, Pen.SAND, 0, Pen.INK)
 	if yard.mode == "count":
 		_count(box)
 	elif yard.mode == "tiles":
@@ -227,7 +233,7 @@ func _count(box: Rect2) -> void:
 	var pen: Pen = yard._pen
 	var c: Dictionary = yard.count_now()
 	var said: Array = c["preview"].call(yard.amount)
-	var label: String = (yard.tile_now()["second"] if yard.bidding else yard.tile_now()["act"])["label"]
+	var label: String = c.get("label", (yard.tile_now()["second"] if yard.bidding else yard.tile_now()["act"])["label"])
 	var x: float = box.position.x + 4
 	var y: float = box.end.y - _count_high() - 3
 	pen.fill(x, y, box.size.x - 8, _count_high(), Pen.DARK)
@@ -244,8 +250,10 @@ func _count(box: Rect2) -> void:
 	var less: bool = yard.amount > int(c["least"])
 	var at: float = x + 3
 	for part: Array in [["prev", "-10", less], ["left", "-1", less], ["", "", true], ["right", "+1", more], ["next", "+10", more], ["x", Texts.say("UI_DO_MOST"), more]]:
+		if part[0] == "x" and c.has("no_most"):
+			continue
 		if part[0] == "":
-			pen.title(at + 17, y + 6, Texts.money(yard.amount, "SHORT") if c.get("in_tile", false) else str(yard.amount), Pen.WHITE, 0, Pen.INK)
+			pen.title(at + 17, y + 6, Texts.money(yard.amount, "SHORT") if c.get("in_tile", false) or c.get("money", false) else str(yard.amount), Pen.WHITE, 0, Pen.INK)
 			at += 36
 			continue
 		var wide: float = maxf(20, ceilf(Pen.width(part[1])) + 8)
@@ -255,6 +263,8 @@ func _count(box: Rect2) -> void:
 	var wide_buy: float = clampf(ceilf(Pen.width(buy)) + 14, 70, box.size.x - 70)
 	yard._rim.button(pen, Rect2(x + 3, y + 19, wide_buy, 15), buy, "a", "" if yard.amount > 0 else c.get("kept", " "), "knopf_messing", said[1])
 	yard._rim.button(pen, Rect2(box.end.x - 4 - 3 - 44, y + 19, 44, 15), Texts.say("UI_BACK"), "b")
+	if c.has("said"):
+		pen.text(box.position.x + box.size.x / 2, y + 37, said[1], Pen.SAND, 0, Pen.INK)
 	if c.has("cost"):
 		var warn: String = yard.warning(int(c["cost"].call(yard.amount)))
 		if warn != "":
@@ -265,11 +275,23 @@ func _count_high() -> float:
 	var c: Dictionary = yard.count_now()
 	if c.has("kept"):
 		return _kept_high(Texts.say("UI_KEPT_FREE") if yard.released else c["kept"])
-	return 36.0 if not c.has("cost") else 46.0
+	return 46.0 if c.has("cost") or c.has("said") else 36.0
 
 
 func _kept_high(line: String) -> float:
 	return 55.0 + Pen.wrap(line, width() - 16).size() * Pen.LINE
+
+
+## Wie viele Plätze belegt sind, rechts neben dem Titel.
+func _taken(x: float, y: float) -> void:
+	var taken: int = yard.window["taken"][0]
+	var all: int = yard.window["taken"][1]
+	yard._pen.fill(x, y, 88, 14, Pen.INK)
+	yard._pen.fill(x + 1, y + 1, 86, 12, Pen.DARK)
+	for i: int in all:
+		yard._pen.fill(x + 4 + 9 * i, y + 3, 8, 8, Pen.INK)
+		yard._pen.fill(x + 5 + 9 * i, y + 4, 6, 6, Pen.STRAW if i < taken else Pen.BROWN)
+	yard._pen.text(x + 33, y + 4.5, Texts.say("UI_SIDE_TAKEN", {"n": taken, "max": all}), Pen.SAND)
 
 
 ## Die Erwachsenen: gerahmtes Bild, Name, zwei Worte. Nur Anzeige.

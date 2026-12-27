@@ -9,6 +9,9 @@ const Replay := preload("res://control/replay.gd")
 const Canon := preload("res://core/canon.gd")
 const TalentRules := preload("res://core/talents.gd")
 const Pen := preload("res://ui/pen.gd")
+const Words := preload("res://ui/words.gd")
+const Sound := preload("res://ui/sound.gd")
+const Pixel := preload("res://ui/pixel.gd")
 const Args := preload("res://tools/args.gd")
 const Driver := preload("res://tests/ui_driver.gd")
 const Motor := preload("res://tests/test_input.gd").Motor
@@ -20,6 +23,7 @@ const Journal := preload("res://io/journal.gd")
 const Report := preload("res://io/report.gd")
 const Settings := preload("res://io/settings.gd")
 const Main := preload("res://ui/main.tscn")
+const Amount := preload("res://ui/amount.gd")
 const Mudder := preload("res://ui/mudder.gd")
 const Places := preload("res://ui/places.gd")
 const FieldsPage := preload("res://ui/pages/fields.gd")
@@ -67,7 +71,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _soon, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder]:
+	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _sidelines, _free_plots, _side_coins, _carpenter, _workshops, _office, _own_notice, _own_served, _sounds, _heir, _report_order, _sell_list, _list_form, _fallen, _fallen_watching, _fallen_two, _late_signal, _arrows, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder_after_load, _mudder]:
 		if str(args["only"]) != "" and part.get_method() != args["only"]:
 			continue
 		motor.hits.clear()
@@ -119,7 +123,8 @@ func _reach() -> void:
 	for farms: int in range(4, 9):
 		await _start(7, 1, farms)
 		var ids: Array = yard().places.map(func(p: Dictionary) -> String: return p["id"])
-		same(ids.size(), 6 + farms, "Plätze bei %d Höfen" % farms)
+		# Sechs Gebäude, die Höfe und der freie Platz für Nebenbei.
+		same(ids.size(), 7 + farms, "Plätze bei %d Höfen" % farms)
 		for from: String in ids:
 			var seen: Array = [from]
 			for at: String in seen:
@@ -562,30 +567,31 @@ func _talents() -> void:
 	same(main.game.play.session.game.state["farms"][0]["used"].has("all_hands"), false, "im Frühling keine Ernte zu verschenken")
 
 
-## Die Platzhalter sind erreichbar, sagen, was noch kommt, und kosten nichts.
-func _soon() -> void:
+func _sidelines() -> void:
 	await _start(7, 1, 4)
 	var state: Dictionary = main.game.play.session.game.state
-	var before: String = JSON.stringify(state)
-	for spot: Array in [["people", "sidelines", "UI_SOON_SIDELINES"], ["office", "post", "UI_SOON_POST"]]:
-		await hand.option(spot[0], spot[1])
-		same(main.game.yard._note[0] if not main.game.yard._note.is_empty() else "", Texts.say(spot[2]), "%s: der Satz steht da" % spot[1])
-		await hand.leave()
-		same(main.game.yard.mode, "yard", "%s hält nicht fest" % spot[1])
-	await hand.menu()
-	await hand.press("sound")
-	same(main.sheet_name, "menu", "Der Ton-Knopf lässt das Menü offen")
-	ok(Texts.say("UI_SOON_SOUND") in _shown(main), "Ton: der Satz steht da")
-	await hand.press("continue")
-	ok(JSON.stringify(state) == before, "Kein Platzhalter ändert den Spielstand")
-
-
-func _shown(under: Node) -> String:
-	var all: PackedStringArray = []
-	for l: Label in under.find_children("*", "Label", true, false):
-		if l.is_visible_in_tree():
-			all.append(l.text)
-	return "\n".join(all)
+	var farm: Dictionary = state["farms"][0]
+	farm["money"] = 3000
+	farm["retired"] = false
+	main.game.refresh()
+	await hand.frames(3)
+	var money: int = farm["money"]
+	await hand.perform({"type": "buy_sideline", "farm": 0, "sideline": "henhouse"})
+	same([farm["sidelines"].has("henhouse"), money - int(farm["money"])], [true, 96], "Der Hühnerstall kostet 8 Groschen")
+	# Was schon dasteht oder noch nicht geht, nennt den Grund und hat keinen Knopf.
+	var reasons: Dictionary = {}
+	for t: Dictionary in main.game.yard.window["tiles"]:
+		reasons[t["id"]] = t["reason"]
+	same([reasons["henhouse"], reasons["spinning"]], [Texts.reason("already_owned"), Texts.reason("mudder_busy")], "Gekauft bleibt gekauft, das Spinnrad wartet")
+	await hand.perform({"type": "buy_sideline", "farm": 0, "sideline": "garden"})
+	await hand.leave()
+	await hand.go_to("side0")
+	same(main.game.yard.place()["name"], Texts.say("SIDELINE_HENHOUSE"), "Der Stall ist auf dem Hof anwählbar")
+	money = farm["money"]
+	await hand.perform({"type": "clear_sideline", "farm": 0, "sideline": "henhouse"})
+	same([farm["sidelines"].keys(), farm["money"]], [["garden"], money], "Räumen gibt kein Geld zurück")
+	same(main.game.yard.mode, "yard", "Danach steht man wieder auf dem Hof")
+	ok(main.game.yard.place("side0")["name"] == Texts.say("UI_SIDE_FREE"), "Der Platz ist wieder frei")
 
 
 ## Krug und Familie: Antrag mit Zutaten, Lehre mit Umschlag, Umlernen, was die gelernten Kinder tun sollen.
@@ -734,6 +740,331 @@ func _sell_list() -> void:
 	await hand.frames(8)
 	_row_seen("Verkaufen")
 	await hand.press("trade_close")
+
+
+## Nach dem Ändern des Preises muss man wieder auf „Anbieten“ kommen, auch mit einer Macke darüber.
+func _list_form() -> void:
+	await _start(7, 1, 4)
+	var cow: Dictionary = main.game.play.session.game.state["farms"][0]["cows"][0]
+	cow["quirks"] = ["glutton"]
+	cow["revealed"] = true
+	cow["sale"] = {}
+	main.game.refresh()
+	# Nur bei dieser Größe führte kein Weg zurück.
+	var was: Vector2i = root.size
+	root.size = Vector2i(3840, 2118)
+	main.game.open_trade(int(cow["id"]))
+	await hand.frames(6)
+	await hand.press("own:%d" % cow["id"])
+	await hand.press("list")
+	await hand.press("price:+12")
+	await hand.press("floor:-12")
+	await hand.press("tell:glutton")
+	await hand.press("list_go")
+	ok(hand.trouble == "", "Anbieten ist nach dem Preis erreichbar: " + hand.trouble)
+	same(moves().map(func(m: Dictionary) -> String: return m["type"]), ["list_cow"], "die Kuh steht am Markt")
+	await hand.press("trade_close")
+	root.size = was
+
+
+## Fällt der eigene Hof, sieht man das sofort und nicht erst nach der letzten Runde. Danach geht es bis zum Endstand.
+func _fallen() -> void:
+	await _start(7, 1, 4)
+	var farm: Dictionary = main.game.play.session.game.state["farms"][0]
+	farm["money"] = -1000000
+	farm["bust"] = 2
+	var round_: int = main.game.play.session.game.state["round"]
+	await hand.hold_end()
+	for i: int in 900:
+		if main.sheet_name != "":
+			break
+		await process_frame
+	same([main.sheet_name, farm["alive"]], ["report", false], "das Abschlussblatt zum Untergang")
+	var report: Dictionary = main.game.play.reports[0]
+	same(int(report.get("round", -1)), round_, "von der Runde, in der er fiel")
+	ok((report.get("lines", []) as Array).any(func(e: Dictionary) -> bool: return e["key"] == "CLOSE_FARM_LOST"), "mit der Zeile, dass der Hof weg ist")
+	var rows: Array = Words.money_bill(report, farm["name"]).map(func(r: Array) -> String: return r[0])
+	ok(rows.has("UI_BILL_WRITTEN_OFF") and not rows.has("UI_BILL_REST"), "die gestrichene Schuld heißt auch so: %s" % [rows])
+	await hand.press("next")
+	for i: int in 3000:
+		if main.sheet_name == "over":
+			break
+		await process_frame
+	same(main.sheet_name, "over", "die Nachbarn spielen zu Ende")
+	await hand.press("again")
+	same(main.sheet_name, "start", "und zurück zum Startbild")
+
+
+## Spielen nach dem Untergang aller Menschen (einer oder zwei) nur noch die Nachbarn, kommt man ins Menü: speichern, zum Startbild, laden.
+func _fallen_watching() -> void:
+	for humans: int in [1, 2]:
+		if humans == 1:
+			await _start(7, 1, 4)
+		else:
+			await hand.begin(7, 1, 4, humans)
+		var state: Dictionary = main.game.play.session.game.state
+		for h: int in humans:
+			state["farms"][h]["money"] = -1000000
+			state["farms"][h]["bust"] = 2
+		var slot: String = "slot:%d" % humans
+		var read: int = 0
+		for i: int in 9000:
+			await process_frame
+			if hand.trouble != "" or main.sheet_name == "" and main.game.play.watching():
+				break
+			if main.sheet_name == "handover":
+				await hand.press("seat")
+			elif main.sheet_name == "report":
+				read += 1
+				await hand.press("next")
+			elif main.sheet_name == "" and main.game.awake and not main.game._dirty and main.game.play.actor() == main.game.viewer and main.game.viewer >= 0 and main.game.play.reports[main.game.viewer].is_empty():
+				await hand.hold_end()
+		ok(read >= humans, "jeder hat sein Blatt gelesen: %d von %d" % [read, humans])
+		await hand.frames(3)
+		await _watch_menu()
+		same(main.sheet_name, "menu", "das Menü geht auf, während die Nachbarn spielen")
+		if main.sheet_name != "menu":
+			return
+		var round_: int = main.game.play.session.game.state["round"]
+		await hand.frames(30)
+		same(int(main.game.play.session.game.state["round"]), round_, "solange das Menü offen ist, ruht die Partie")
+		await hand.press("save")
+		await hand.press(slot)
+		await hand.press("back")
+		await hand.press("continue")
+		for i: int in 900:
+			if int(main.game.play.session.game.state["round"]) > round_:
+				break
+			await process_frame
+		ok(int(main.game.play.session.game.state["round"]) > round_, "danach spielen die Nachbarn weiter")
+		await _watch_menu()
+		await hand.press("to_start")
+		same(main.sheet_name, "start", "zum Startbild")
+		await hand.press("load")
+		await hand.press(slot)
+		await hand.frames(3)
+		same([main.sheet_name, main.game.play.session.game.state["farms"][0]["alive"]], ["", false], "der Stand nach dem Untergang lädt")
+		await _watch_menu()
+		await hand.press("news")
+		await hand.press("back")
+		await hand.press("continue")
+		for i: int in 6000:
+			if main.sheet_name != "":
+				break
+			await process_frame
+		same(main.sheet_name, "over", "und läuft bis zum Endstand")
+		await hand.press("again")
+
+
+## Menü, während man nur zuschaut: Menütaste, Esc oder der Knopf.
+func _watch_menu() -> void:
+	match hand.device:
+		"pad":
+			for down: bool in [true, false]:
+				hand.pad(JOY_BUTTON_START, down)
+				await hand.frames()
+		"keys":
+			for down: bool in [true, false]:
+				hand.key(KEY_ESCAPE, down)
+				await hand.frames()
+		"mouse":
+			var found: Array = main.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.name == "WatchMenu" and b.is_visible_in_tree())
+			if not found.is_empty():
+				await hand._click_at((found[0] as Button).get_global_rect().get_center())
+	await hand.frames(3)
+
+
+## Zwei Menschen an einem Gerät: Jeder, dessen Hof fällt, bekommt genau einmal das Gerät und sein Blatt.
+## Fall: [wer fällt, in der letzten Runde, erwartet ab dem Ende des zweiten Zugs]
+func _fallen_two() -> void:
+	# In der ersten Runde ist Hof 1 vor Hof 0 dran: Beim Abschluss liegt das Gerät also bei Hof 0.
+	for case: Array in [
+			[[0], false, ["Platz 0", "Blatt 0 weg", "Platz 1", "Blatt 1", "Zug 1"]],
+			[[1], false, ["Platz 1", "Blatt 1 weg", "Platz 0", "Blatt 0", "Zug 0"]],
+			[[0, 1], false, ["Platz 0", "Blatt 0 weg", "Platz 1", "Blatt 1 weg", "Ende"]],
+			[[0], true, ["Platz 0", "Blatt 0 weg", "Ende"]],
+			[[1], true, ["Blatt 0", "Platz 1", "Blatt 1 weg", "Ende"]]]:
+		await hand.begin(7, 1, 4, 2)
+		var state: Dictionary = main.game.play.session.game.state
+		for h: int in case[0]:
+			state["farms"][h]["money"] = -1000000
+			state["farms"][h]["bust"] = 2
+		if case[1]:
+			state["rounds"] = int(state["round"]) + 1
+		var seen: Array = []
+		var turns: int = 0
+		for i: int in 9000:
+			await process_frame
+			if hand.trouble != "":
+				break
+			if main.sheet_name == "handover":
+				await hand.press("seat")
+				seen.append("Platz %d" % main.game.viewer)
+			elif main.sheet_name == "report":
+				var who: int = main.game.viewer
+				var lost: bool = (main.game.play.reports[who]["lines"] as Array).any(func(e: Dictionary) -> bool: return e["key"] == "CLOSE_FARM_LOST" and e["args"]["farm"] == state["farms"][who]["name"])
+				seen.append("Blatt %d%s" % [who, " weg" if lost else ""])
+				await hand.press("next")
+			elif main.sheet_name == "over":
+				seen.append("Ende")
+				break
+			elif main.sheet_name == "" and main.game.awake and not main.game._dirty and main.game.play.actor() == main.game.viewer and main.game.viewer >= 0 and main.game.play.reports[main.game.viewer].is_empty():
+				seen.append("Zug %d" % main.game.viewer)
+				if turns == 2:
+					break
+				turns += 1
+				await hand.hold_end()
+		# Ab dem, was nach dem zweiten Zug kommt.
+		var from: int = 0
+		var done: int = 0
+		while done < 2 and from < seen.size():
+			done += 1 if str(seen[from]).begins_with("Zug") else 0
+			from += 1
+		same(seen.slice(from), case[2], "es fällt %s%s: %s" % [case[0], ", letzte Runde" if case[1] else "", seen])
+
+
+## Eine aufgegebene Partie meldet sich im selben Bild nicht mehr, auch wenn sie noch ein Blatt offen hätte.
+func _late_signal() -> void:
+	for to_start: bool in [true, false]:
+		await _start(7, 1, 4)
+		var old: Control = main.game
+		old.play.reports[old.viewer] = {"round": 1}
+		main.close()
+		if to_start:
+			main.show_start()
+		else:
+			main.start_new()
+		await hand.frames(3)
+		same(main.sheet_name, "start" if to_start else "", "nach %s bleibt es dabei" % ("„Zum Startbild“" if to_start else "„Neue Partie“"))
+		if main.sheet_name not in ["start", ""]:
+			return
+
+
+## In jedem Blatt und im Handelsfenster führt von jedem Knopf ein Weg mit den Pfeilen zu jedem anderen, so wie Godot
+## die Nachbarn oben, unten, links und rechts wählt. „jeder Knopf“ klickt nur mit der Maus und nur auf dem Hof.
+func _arrows() -> void:
+	if hand.device != "pad":
+		return
+	var was: Vector2i = root.size
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(3840, 2118)]:
+		root.size = size
+		await hand.frames(4)
+		var at: String = "%dx%d " % [size.x, size.y]
+		main.show_start()
+		await _all_reach(at + "Startbild")
+		await hand.press("count:8")
+		await hand.press("more")
+		await _all_reach(at + "Startbild mit acht Höfen und mehr")
+		main.show_help("start")
+		await _all_reach(at + "Hilfe")
+		main.show_settings("start")
+		await _all_reach(at + "Einstellungen")
+		main._open("crash", "", Vector2(300, 130))
+		await _all_reach(at + "Absturzfrage")
+		await _start(17, 2, 8)
+		main.show_menu()
+		await _all_reach(at + "Menü")
+		main.save_to("1", true)
+		main.save_to("2", true)
+		for saving: bool in [true, false]:
+			main.show_slots(saving, "menu")
+			await _all_reach(at + ("Speichern" if saving else "Laden"))
+		main._on_wants("news")
+		await _all_reach(at + "Meldungen")
+		main._on_wants("short")
+		await _all_reach(at + "Warnung")
+		main._on_wants("handover")
+		await _all_reach(at + "Weitergeben")
+		main.close()
+		var f9 := InputEventKey.new()
+		f9.keycode = KEY_F9
+		f9.pressed = true
+		main._input(f9)
+		await _all_reach(at + "Fehlerbericht")
+		await hand.press("bug_cancel")
+		await _start(7, 1, 4)
+		var state: Dictionary = main.game.play.session.game.state
+		var farm: Dictionary = state["farms"][0]
+		for kid: Array in [["Fiete", 4], ["Wiebke", 30], ["Hinnerk", 28], ["Antje", 26]]:
+			farm["kids"].append({"id": state["next_id"], "name": kid[0], "female": false, "born": -int(kid[1]), "gift": "smith", "learned": "", "trade": "", "until": 0, "asked": -1})
+			state["next_id"] += 1
+		farm["heir_due"] = true
+		main.game.refresh()
+		await hand.frames(6)
+		await _all_reach(at + "Erbenwahl")
+		await hand.press("heir:%d" % farm["kids"][0]["id"])
+		await _all_reach(at + "Erbenwahl, Rückfrage")
+		await _start(7, 1, 4)
+		await hand.hold_end()
+		for i: int in 600:
+			if main.sheet_name == "report":
+				break
+			await process_frame
+		await _all_reach(at + "Abschluss")
+		await hand.press("next")
+		# Die letzte Runde: Feierabend, Abschlussblatt, weiter, Endstand.
+		await _start(7, 1, 8)
+		main.game.play.session.game.state["rounds"] = int(main.game.play.session.game.state["round"]) + 1
+		await hand.hold_end()
+		for i: int in 900:
+			if main.sheet_name == "report":
+				await hand.press("next")
+			if main.sheet_name == "over":
+				break
+			await process_frame
+		same(main.sheet_name, "over", at + "der Endstand ist da")
+		await _all_reach(at + "Endstand")
+		await _start(7, 1, 4)
+		_more_cows(9)
+		var cows: Array = main.game.play.session.game.state["farms"][0]["cows"]
+		for i: int in 4:
+			cows[i]["quirks"] = main.data["quirks"].keys().slice(0, i)
+			cows[i]["revealed"] = true
+			cows[i]["sale"] = {}
+		main.game.refresh()
+		main.game.open_trade(int(cows[0]["id"]))
+		await _all_reach(at + "Stall verkaufen")
+		for i: int in 4:
+			await hand.press("own:%d" % cows[i]["id"])
+			await hand.press("list")
+			await _all_reach(at + "Anbieten mit %d Macken" % i)
+			if i == 3:
+				await hand.press("price:+120")
+				await _all_reach(at + "Anbieten, Preis geändert")
+				await hand.press("list_go")
+				await _all_reach(at + "nach dem Anbieten")
+			else:
+				await hand.press("form_close")
+		await hand.press("trade_close")
+		await _start(21, 2, 4)
+		await hand.hold_end()
+		await hand.skip_film()
+		await _all_reach(at + "Vogt")
+		# Sein Klopfen kommt nach und nach, es soll nicht im nächsten Lauf gezählt werden.
+		await create_timer(0.9).timeout
+	root.size = was
+	await hand.frames(4)
+
+
+func _all_reach(where: String) -> void:
+	await hand.frames(8)
+	var buttons: Array = main.every_button().filter(func(b: Button) -> bool: return b.is_visible_in_tree())
+	var lost: Array = []
+	for from: Button in buttons:
+		var seen: Dictionary = {from: true}
+		var queue: Array = [from]
+		while not queue.is_empty():
+			var at: Control = queue.pop_front()
+			for side: int in Driver.SIDES:
+				var next: Control = at.find_valid_focus_neighbor(side)
+				if next != null and not seen.has(next):
+					seen[next] = true
+					queue.append(next)
+		var missing: Array = buttons.filter(func(b: Button) -> bool: return not seen.has(b))
+		if not missing.is_empty():
+			lost.append("%s → %s" % [from.get_meta("id"), missing.map(func(b: Button) -> String: return b.get_meta("id"))])
+	print("Pfeile %s: %d Knöpfe, %d mit Lücke" % [where, buttons.size(), lost.size()])
+	ok(not buttons.is_empty() and lost.is_empty(), "%s: jeder Knopf von jedem aus erreichbar, %d Knöpfe, fehlt %s %s" % [where, buttons.size(), lost.slice(0, 3), hand.trouble])
 
 
 func _row_seen(when: String) -> void:
@@ -934,6 +1265,23 @@ func _bailiff() -> void:
 		same(motor.hits.size(), 0, "ohne Controller kein Klopfen")
 	motor.hits.clear()
 	await hand.skip_film()
+	same(main.game.bailiff.buttons[0].get_theme_font("font"), Pixel.font(Pen.SMALL), "der Vogt spricht in der Schrift aus Punkten")
+	var strip: FontFile = Pixel.font(Pen.LARGE)
+	var minus: Rect2 = strip.get_glyph_uv_rect(0, Vector2i(strip.fixed_size, 0), "-".unicode_at(0))
+	var clear: Array = [minus.position.x - 1, minus.end.x].map(func(x: float) -> float:
+		return range(int(minus.size.y)).map(func(y: int) -> float: return strip.get_texture_image(0, Vector2i(strip.fixed_size, 0), 0).get_pixel(int(x), int(minus.position.y) + y).a).max())
+	same(clear, [0.0, 0.0], "neben jedem Zeichen ist Luft, sonst zieht es Striche vom Nachbarn mit")
+	# Sprechzeile und Leiste wachsen gleich, auch wo nur die Höhe oder nur die Breite für mehr reicht.
+	var was: Vector2i = root.size
+	for size: Vector2i in [Vector2i(3840, 2160), Vector2i(3840, 2118), Vector2i(1600, 1200)]:
+		root.size = size
+		await hand.frames(20)
+		var said: Array = main.game.bailiff._scene.get_children().filter(func(n: Node) -> bool: return n is Label and not n.is_queued_for_deletion())
+		same([root.size, said.is_empty()], [size, false], "der Vogt sagt etwas")
+		if not said.is_empty():
+			same(said[0].get_global_transform().get_scale().x, main.game.bailiff._holder.get_global_transform().get_scale().x, "Sprechzeile so groß wie die Leiste bei %s" % size)
+	root.size = was
+	await hand.frames(5)
 	await hand.press("answer:honest")
 	await hand.skip_film()
 	await hand.press("bailiff_close")
@@ -944,6 +1292,51 @@ func _bailiff() -> void:
 	await hand.until_free()
 	Rumble.stop()
 	motor.hits.clear()
+
+
+## Die Töne: zu jedem Anlass der richtige, Menüs hörbar, der Schalter wirkt und gilt nach dem Neustart.
+func _sounds() -> void:
+	await _start(7, 1, 4)
+	same([Settings.sound, Settings.volume, Sound.looping()], [true, 8, "schleife_hof_sommer"], "ab Werk an, im Sommer läuft der Hof")
+	Sound.heard.clear()
+	if hand.device != "mouse":
+		await hand.command("right")
+		await hand.frames(2)
+		same(Sound.heard, ["menue_waehlen"] as Array[String], "Auswahl wandert")
+	Sound.heard.clear()
+	await hand.perform({"type": "sell_good", "farm": 0, "good": "milk", "qty": 1})
+	await hand.settle()
+	ok(Sound.heard.has("muenze_auf"), "Verkaufen klimpert: " + str(Sound.heard))
+	await hand.leave()
+	Sound.heard.clear()
+	main.game.act({"type": "sell_good", "farm": 0, "good": "milk", "qty": 100000})
+	await hand.frames(2)
+	same(Sound.heard, ["menue_geht_nicht"] as Array[String], "Absage")
+	await hand.frames(20)
+	Sound.heard.clear()
+	await hand.hold_end()
+	await hand.until_free()
+	await create_timer(2.0).timeout
+	ok(Sound.heard.has("feierabendglocke") and Sound.heard.has("hahn_1"), "Glocke, dann der Hahn: " + str(Sound.heard))
+	await hand.menu()
+	await hand.press("settings")
+	await hand.press("quieter")
+	same([Settings.volume, Sound.volume], [7, 7], "leiser")
+	await hand.press("sound")
+	Sound.heard.clear()
+	await hand.press("back")
+	await hand.press("continue")
+	if hand.device != "mouse":
+		await hand.command("right")
+	await hand.frames(3)
+	same([Settings.sound, Sound.looping(), Sound.heard.size()], [false, "", 0], "aus heißt aus")
+	Settings.read()
+	same([Settings.sound, Settings.volume], [false, 7], "gilt auch nach dem Neustart")
+	Settings.sound = true
+	Settings.volume = 8
+	Settings.write()
+	Sound.enabled = true
+	Sound.volume = 8
 
 
 ## Der Schalter im Menü: Probe beim Einschalten, bei „aus“ kein einziger Aufruf, gilt auch nach dem Neustart.
@@ -1400,9 +1793,11 @@ func _mudder_leads() -> void:
 			Settings.mudder = true
 			Settings.mudder_done = Mudder.STEPS.map(func(s: Array) -> String: return s[0]).filter(func(id: String) -> bool: return id != step[0])
 			main.game._dirty = true
+			# Nebenbei zeigt auf den ersten freien Platz.
+			var goal: String = "side0" if step[2] == "side" else step[2]
 			var where: String = ""
 			for p: Dictionary in yard().everywhere:
-				if p["id"] == step[2]:
+				if p["id"] == goal:
 					where = p["location"]
 			for location: String in Places.ORDER:
 				yard().visit(location)
@@ -1415,7 +1810,7 @@ func _mudder_leads() -> void:
 					ok(yard().drawn.find("mark") > yard().drawn.find("bars"), "%s: der Rahmen am Wechsler liegt über den Leisten" % step[0])
 					continue
 				# Das Gebäude selbst gewählt: wo Rahmen und Schild sich kreuzen, liegt das Schild oben.
-				yard().at = step[2]
+				yard().at = goal
 				yard().queue_redraw()
 				await hand.settle()
 				if yard()._mudder.marked.grow(3).intersects(yard().sign_at):
@@ -1424,6 +1819,8 @@ func _mudder_leads() -> void:
 					ok(order.find("sign") >= 0 and order.find("mark") >= 0 and order.rfind("mark") < order.find("sign"), "%s: das Schild liegt über Mudders Rahmen (%s)" % [step[0], order])
 			yard().visit("yard")
 			await hand.settle()
+			if step[2] == "side":
+				goal = str(yard()._mudder.now.get("place", ""))
 			if not yard().zones.has("mudder"):
 				ok(false, "%s: kein Kasten" % step[0])
 				continue
@@ -1431,7 +1828,7 @@ func _mudder_leads() -> void:
 			same(yard()._zone(middle), "mudder", "%s: der Kasten liegt obenauf" % step[0])
 			await hand._click_at(middle * yard().unit())
 			await hand.settle()
-			same([yard().location, yard().at, yard().mode], [where, step[2], "menu"], "%s: der Klick führt hin" % step[0])
+			same([yard().location, yard().at, yard().mode], [where, goal, "menu"], "%s: der Klick führt hin" % step[0])
 			reached += 1
 	Settings.mudder = false
 	ok(reached >= 12, "alle Schritte mit Ort geprüft: %d" % reached)
@@ -1469,6 +1866,189 @@ func _one_sign() -> void:
 	await hand.leave()
 
 
+## Nach dem Laden fängt Mudder nicht wieder vorn an, auch wenn die Einstellungen nichts mehr davon wissen: Wer schon
+## Züge gemacht hat, hat ein Haus gefunden, und was in dieser Jahreszeit getan ist, steht im Spielstand.
+func _mudder_after_load() -> void:
+	await _start(7, 0, 4)
+	ok(await hand.perform({"type": "care", "farm": 0, "cow": me()["cows"][0]["id"]}), "Kuh versorgt: %s" % hand.trouble)
+	main.save_to("1", false)
+	Settings.mudder = true
+	Settings.mudder_done = []
+	await hand.leave()
+	await _start(7, 0, 4)
+	Settings.mudder = true
+	Settings.mudder_done = []
+	yard()._mudder.look()
+	same(yard()._mudder.now.get("id", ""), "house", "in der neuen Partie ohne Zug fängt sie vorn an")
+	Settings.mudder_done = []
+	main.load_from("1")
+	await hand.settle()
+	await hand.frames(5)
+	yard()._mudder.look()
+	ok(not yard()._mudder.now.get("id", "") in ["house", ""], "nach dem Laden nicht wieder vorn: %s" % [yard()._mudder.now])
+	Settings.mudder = false
+	await hand.leave()
+
+
+## Alle drei abgesteckten Plätze reagieren auf die Maus, und alle führen auf den ersten freien.
+func _free_plots() -> void:
+	if hand.device != "mouse":
+		return
+	await _start(7, 1, 4)
+	for i: int in 3:
+		var area: Rect2 = yard()._on_screen(main.game.map.place_of("side%d" % i)).intersection(Rect2(4, 50, yard().room().x - 8, yard().room().y - 80))
+		var spot := Vector2.INF
+		var raw: Array = main.game.map._spots.filter(func(s: Dictionary) -> bool: return s["role"] == "side%d" % i)
+		for x: int in range(1, int(area.size.x), 2):
+			for y: int in range(1, int(area.size.y), 2):
+				var p: Vector2 = area.position + Vector2(x, y)
+				var node: Sprite2D = raw[0]["node"]
+				if spot == Vector2.INF and not yard()._has_point(p * yard().unit()) and node.is_pixel_opaque(node.to_local(main.game.map.get_global_transform() * (p * yard().unit()))):
+					spot = p
+		ok(spot != Vector2.INF, "Platz %d ist zu sehen" % (i + 1))
+		if spot == Vector2.INF:
+			continue
+		same(main.game.map.role_at(spot * yard().unit()), "side0", "Platz %d führt auf den ersten freien" % (i + 1))
+		await hand._click_at(spot * yard().unit())
+		await hand.settle()
+		same([yard().at, yard().mode], ["side0", "menu"], "Klick auf Platz %d öffnet die Auswahl" % (i + 1))
+		await hand.leave()
+
+
+## Nach dem Abschluss steigt am Gebäude eine Münze auf, je Sache eine. Nach dem Laden nicht noch einmal.
+func _side_coins() -> void:
+	# Im Herbst bringen Hühner und Gänse beide Geld.
+	await _start(7, 2, 4)
+	var farm: Dictionary = main.game.play.session.game.state["farms"][0]
+	farm["money"] = 3000
+	main.game.refresh()
+	await hand.frames(3)
+	for id: String in ["henhouse", "geese"]:
+		await hand.perform({"type": "buy_sideline", "farm": 0, "sideline": id})
+	await hand.leave()
+	var before: int = _coins_up().size()
+	await _day_over()
+	await hand.leave()
+	var risen: Array = _coins_up()
+	same([before, risen.size()], [0, 2], "je Sache eine Münze steigt auf")
+	main.save_to("1", false)
+	main.load_from("1")
+	await hand.settle()
+	await hand.frames(5)
+	same(_coins_up().size(), 0, "nach dem Laden nicht noch einmal")
+	await hand.leave()
+
+
+func _coins_up() -> Array:
+	return main.game.map._world.get_children().filter(func(n: Node) -> bool: return n is Amount)
+
+
+## Eigener Zettel: nur mit zwei Menschen am Gerät. Ware, Menge, Preis, aushängen und wieder abnehmen.
+func _own_notice() -> void:
+	await _start(7, 1, 4)
+	await hand.go_to("office")
+	same(yard().place("office")["options"].map(func(o: Dictionary) -> String: return o["id"]), ["board"], "allein gibt es keinen eigenen Zettel")
+	await hand.leave()
+	var state: Dictionary = main.game.play.session.game.state
+	state["farms"][1]["control"] = "human"
+	state["farms"][0]["money"] = 2000
+	main.game.refresh()
+	await hand.frames(3)
+	await hand.option("office", "own")
+	same([yard().mode, yard().list], ["tiles", "own"], "das Fenster mit den Waren")
+	await hand.to_tile("rye")
+	await hand.command("a")
+	same(yard().mode, "count", "erst die Menge")
+	var qty: int = yard().amount
+	await hand.command("a")
+	same([yard().mode, yard().count_now().get("money", false)], ["count", true], "dann der Preis")
+	Pen.seen = []
+	Pen.watch = true
+	yard().touch()
+	await hand.frames(3)
+	Pen.watch = false
+	ok(Pen.seen.any(func(s: Array) -> bool: return s[0] == "text" and str(s[1]).begins_with("%d Scheffel Roggen" % qty)), "beim Preis steht im Fenster, wofür er gilt")
+	var offered: int = yard().amount
+	same(yard().zones.has("btn:x"), false, "im Preisschritt gibt es kein „Alles“")
+	if hand.device != "mouse":
+		await hand.command("x")
+	same(yard().amount, offered, "und X setzt nicht das ganze Geld")
+	await hand.command("b")
+	same([yard().mode, yard().amount, yard().count_now().has("next")], ["count", qty, true], "zurück zur Menge")
+	await hand.command("a")
+	var price: int = yard().amount
+	await hand.command("a")
+	await hand.settle()
+	var mine: Array = state["contracts"].filter(func(c: Dictionary) -> bool: return int(c["owner"]) == 0)
+	same([mine.size(), 2000 - int(state["farms"][0]["money"])], [1, price], "der Zettel hängt, das Geld liegt im Kontor")
+	if mine.size() == 1:
+		same([mine[0]["good"], int(mine[0]["qty"])], ["rye", qty], "mit Ware und Menge")
+	await hand.leave()
+	await hand.option("office", "withdraw")
+	await hand.settle()
+	same([state["contracts"].filter(func(c: Dictionary) -> bool: return int(c["owner"]) == 0).size(), int(state["farms"][0]["money"])], [0, 2000], "abgenommen, Geld zurück")
+	await hand.leave()
+
+
+## Wozu der eigene Zettel da ist: Ein Mensch hängt aus, der nächste am selben Gerät nimmt an und liefert.
+func _own_served() -> void:
+	# Vier Menschen: Kein Computerhof greift dazwischen zu. Wer in dieser Jahreszeit anfängt, hängt aus.
+	await hand.begin(7, 1, 4, 4)
+	var first: int = await _seated(-1)
+	var state: Dictionary = main.game.play.session.game.state
+	var buyer: Dictionary = state["farms"][first]
+	buyer["money"] = 2000
+	buyer["stock"]["rye"] = 0
+	main.game.refresh()
+	await hand.frames(3)
+	await hand.option("office", "own")
+	await hand.to_tile("rye")
+	await hand.command("a")
+	await hand.command("a")
+	await hand.command("a")
+	await hand.settle()
+	var mine: Array = state["contracts"].filter(func(c: Dictionary) -> bool: return int(c["owner"]) == first)
+	same(mine.size(), 1, "der erste Hof hat ausgehängt")
+	if mine.is_empty():
+		return
+	var id: int = mine[0]["id"]
+	var qty: int = mine[0]["qty"]
+	var price: int = mine[0]["price"]
+	await hand.leave()
+	await hand.hold_end()
+	var next: int = await _seated(first)
+	var seller: Dictionary = state["farms"][next]
+	seller["stock"]["rye"] = 40
+	main.game.refresh()
+	await hand.frames(3)
+	var money: int = seller["money"]
+	var rye: int = seller["stock"]["rye"]
+	var had: int = buyer["stock"]["rye"]
+	await hand.perform({"type": "take_contract", "farm": next, "contract": id})
+	await hand.perform({"type": "deliver", "farm": next, "contract": id, "qty": qty, "cow": 0})
+	await hand.settle()
+	same([rye - int(seller["stock"]["rye"]), int(seller["money"]) - money], [qty, price], "der zweite gibt den Roggen her und bekommt das Geld")
+	same([int(buyer["stock"]["rye"]) - had, state["contracts"].any(func(c: Dictionary) -> bool: return int(c["id"]) == id)], [qty, false], "der erste hat den Roggen, der Zettel ist weg")
+	await hand.leave()
+
+
+## Bis ein Mensch davorsitzt: Abschlussblätter wegdrücken, bei der Übergabe Platz nehmen. Nicht wieder der Hof before.
+func _seated(before: int) -> int:
+	for i: int in 3000:
+		if hand.trouble != "":
+			break
+		if main.sheet_name == "report":
+			await hand.press("next")
+		elif main.sheet_name == "handover":
+			await hand.press("seat")
+		elif main.sheet_name == "" and main.game.awake and not main.game._dirty and main.game.play.actor() == main.game.viewer and main.game.viewer != before:
+			break
+		await process_frame
+	await hand.settle()
+	ok(main.game.viewer >= 0 and main.game.viewer != before, "ein Hof sitzt davor")
+	return main.game.viewer
+
+
 ## Mudder: ein Jahr genau nach ihren Sätzen, mit dem Gerät dieses Laufs. Und eines, in dem keiner auf sie hört.
 func _mudder() -> void:
 	await _start(7, 0, 4)
@@ -1504,6 +2084,8 @@ func _mudder() -> void:
 			await hand.go_to(now["place"])
 			if yard().mode == "yard":
 				await hand.command("a")
+			if id == "side" and yard().list != "sidelines":
+				await hand.pick_option("sidelines")
 		await hand.settle()
 		ok(Settings.mudder_done.has(id) or now["place"] == "end" or yard()._mudder.now.get("id", "") != id, "erledigt durchs Tun: " + id)
 		await hand.leave()

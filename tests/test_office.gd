@@ -417,3 +417,18 @@ func test_broken_town_in_saves() -> void:
 	old["format"] = 5
 	old.erase("contracts")
 	same(Game.from_json(game.data, Canon.to_text(old))["reason"], "save_format", "alter Spielstand wird abgelehnt")
+
+
+func test_pull_when_broke() -> void:
+	var game: Game = _quiet_game()
+	var farm: Dictionary = game.state["farms"][0]
+	farm["money"] = 0
+	var id: int = _notice(game, {"owner": 0, "taker": -1, "price": 100})
+	var out: Array = Office.pull_when_broke(game.state, 0)
+	ok(Office.find(game.state, id).is_empty(), "eigener Zettel verschwindet")
+	same(out[0]["key"], "CLOSE_NOTICE_BACK", "Rückgabe hat CLOSE_NOTICE_BACK")
+	var taken: Game = _quiet_game()
+	_notice(taken, {"owner": 0, "taker": 1, "price": 100})
+	ok(Office.pull_when_broke(taken.state, 0).is_empty(), "angenommener Zettel: nichts")
+	var no_notice: Game = _quiet_game()
+	ok(Office.pull_when_broke(no_notice.state, 0).is_empty(), "kein Zettel: nichts")

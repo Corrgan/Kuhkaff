@@ -11,7 +11,7 @@
 - Meldungen unten links werden nie abgeschnitten: höchstens zwei Zeilen, wenn nötig über der Hinweiszeile. Ein Test prüft alle Meldungen aus de.po auf Überlänge.
 
 ### Schmied und Kontor
-- Eigene Aufträge aushängen gibt es in der Oberfläche noch nicht, auch nicht mit mehreren Menschen.
+- Eigener Zettel nur, wenn an einem Gerät mindestens zwei Menschen spielen (Regel 14, Vorlage 9): Kontor → „Eigener Zettel“ oder X im Kontorfenster; erst Ware, dann Menge, dann Preis in ganzen Groschen (vorgeschlagen ein Fünftel über heute). Die Frist steht fest: höchstens zwei Jahreszeiten, Milch die laufende. Abnehmen geht am Kontor, das Geld kommt zurück.
 - Beim Werkzeug steht „vorher → nachher“ in Arbeitstagen, bei der Mistforke „2 je Tag“.
 - Wagen und Kuhaufträge: Passen mehrere Kühe, fragt die Kachel, welche (höchstens vier zur Wahl).
 
@@ -48,7 +48,8 @@
 - Nach einem Klick hängt kein Schild, bis die Maus ein Stück weiter ist; bei „Noch offen“ hat Feierabend keins.
 - Brache ist kein Versäumnis: Im Herbst warnt der Feierabend nicht vor leeren Feldern, im Frühling mit der Brache im Satz. Die Reserve zählt je Feld nur eine Saat, samt Schwund bis zur Aussaat.
 - Mudders erledigte Schritte liegen in den Einstellungen, nicht im Spielstand: Wer im ersten Jahr einen anderen Stand lädt, bekommt schon Abgehaktes nicht noch einmal gezeigt.
-- Testversion (26.12.): Platzhalter „Kommt noch“ für Nebenbei (Haupthaus), eigene Aufträge (Kontor) und Ton (Menü). Sie kosten nichts und fallen mit dem jeweiligen Teil wieder weg.
 - Dreifelderwirtschaft paarweise (Feld 1+2, 3+4, 5+6), passend zum Start mit zwei Roggenfeldern.
 - Mausklick auf Mudders Kasten führt zur Stelle. Liegt sie auf einer anderen Karte, ist der Kartenwechsler umrahmt; liegt sie außer Sicht, ein kleiner Rahmen mit Pfeil am Bildrand.
 - „Info“ unten wirkt mit der Maus, solange die Taste gehalten wird, wie auf Tastatur und Controller.
+- Nebenbei: Mudders Winterschritt zeigt auf den ersten freien Platz, nicht aufs Haupthaus (das läge halb hinter ihrem Kasten). Eine gekaufte Sache steht im Fenster als „am Hof“.
+- Töne: Der Hof läuft nur im Sommer mit Hintergrund (es gibt nur die Sommerschleife), der Markt im Handelsfenster. Ohne eigenen Laut klingt ein Gebäude beim Öffnen wie eine Tür, der Stall muht, der Hühnerstall gackert, sein Kauf kräht (`hahn_2`). Ein Ton zum Ereignis geht vor dem Klick, der es ausgelöst hat. Ab Werk an, Lautstärke 8 von 10, zu verstellen unter Einstellungen.

@@ -3,8 +3,11 @@ extends Control
 ## Am Rand steht nur Anzeige, bedient wird nur der Ort selbst. Was es wo gibt, sagt places.gd; hier wird gewählt und gezeichnet.
 ## Alles in Kartenpunkten: Ein Punkt misst scale_now() Bildschirmpixel (2, 4 oder 8), die kleine Schrift halb so viel.
 
+const Sound := preload("res://ui/sound.gd")
 const Pen := preload("res://ui/pen.gd")
 const Art := preload("res://ui/art.gd")
+const Amount := preload("res://ui/amount.gd")
+const Look := preload("res://ui/look.gd")
 const Map := preload("res://ui/map.gd")
 const Hands := preload("res://ui/hands.gd")
 const Places := preload("res://ui/places.gd")
@@ -54,6 +57,8 @@ var places: Array[Dictionary] = []
 var everywhere: Array[Dictionary] = []
 ## Wird gerade ein Gebot eingestellt? Dann gehört die Menge zum Bieten, nicht zum Hauptpunkt der Kachel.
 var bidding: bool = false
+## Der zweite Schritt einer Mengenwahl, etwa der Preis nach der Menge. {} = der erste.
+var _stage: Dictionary = {}
 ## Gewählter Platz und worin man gerade steckt: „yard“, „menu“, „tiles“, „ask“, „pick“, „count“, „talents“, „master“, „deal“.
 var at: String = ""
 var mode: String = "yard"
@@ -142,6 +147,26 @@ func _wire() -> void:
 		map.pointed.connect(_on_pointed)
 
 
+## Abgesteckt sind alle freien Plätze, wählbar ist der erste: Dorthin legt der Kern den Kauf. Die übrigen führen auf ihn.
+func _alias_free() -> void:
+	map.alias = {}
+	var free: Array = map.roles.filter(func(id: String) -> bool: return id.begins_with("side") and int(place(id)["quick"]) >= 0)
+	if free.is_empty():
+		return
+	for i: int in map.plan.get("sidelines", []).size():
+		if not map.roles.has("side%d" % i):
+			map.alias["side%d" % i] = free[0]
+
+
+## Was nebenbei etwas gebracht hat: je Gebäude steigt eine Münze auf. coins = [[sideline, Pfennig], …].
+func show_coins(coins: Array) -> void:
+	for coin: Array in coins:
+		for offer: Dictionary in _view["me"]["sidelines"]["offers"]:
+			if offer["id"] == coin[0] and offer["owned"]:
+				var r: Rect2 = map.place_of("side%d" % (int(offer["place"]) - 1))
+				map.lift(Amount.new(coin[1], Look.PAPER_LIGHT, r.get_center(), map.zoom))
+
+
 ## Geht an einen anderen Ort, ohne Auswahl und Fenster mitzunehmen.
 func visit(to: String) -> void:
 	location = to
@@ -158,6 +183,7 @@ func visit(to: String) -> void:
 func _here() -> void:
 	places.assign(everywhere.filter(func(p: Dictionary) -> bool: return p["location"] == location))
 	map.roles = places.map(func(p: Dictionary) -> String: return p["id"])
+	_alias_free()
 	map.show_view(_view)
 	if place().is_empty():
 		at = places[0]["id"]
@@ -282,6 +308,8 @@ func tile_now() -> Dictionary:
 
 ## Die Menge, die gerade eingestellt wird.
 func count_now() -> Dictionary:
+	if mode == "count" and not _stage.is_empty():
+		return _stage
 	var c: Dictionary = tile_now()["second" if bidding else "act"]["count"]
 	if released and c.has("free"):
 		c = c.merged({"most": c["free"], "least": 1}, true)
@@ -331,6 +359,12 @@ func warning(cost: int) -> String:
 	var rent: int = Words.rent_ahead(_view)
 	var gap: int = rent - (int(_view["me"]["money"]) - cost)
 	return Texts.say("UI_WARN_RENT", {"money_text": Texts.money(mini(gap, rent), "SHORT")}) if cost > 0 and rent > 0 and gap > 0 else ""
+
+
+## Eine Absage: derselbe Satz, dazu der Ton dafür.
+func refuse(line: String) -> void:
+	Sound.menu("menue_geht_nicht")
+	say(line)
 
 
 func say(line: String) -> void:
@@ -393,6 +427,7 @@ func command(c: String) -> void:
 	touch()
 	if held_since >= 0 and c != "hold_off":
 		return
+	_sound_command(c)
 	match c:
 		"left", "right", "up", "down":
 			_move(c)
@@ -434,6 +469,21 @@ func command(c: String) -> void:
 				game.wants.emit("menu")
 			elif short:
 				_show_work()
+
+
+## Menütöne. Was der Zug selbst hören lässt, geht vor.
+func _sound_command(c: String) -> void:
+	match c:
+		"left", "right", "up", "down", "next", "prev", "page_next", "page_prev":
+			Sound.menu("menue_waehlen")
+		"a" when mode == "yard" and not place().get("options", []).is_empty():
+			var voice: Array = place().get("voice", [])
+			# Am Gebäude: sein Laut, sonst die Tür.
+			Sound.menu(Sound.next(voice) if not voice.is_empty() else "tuer_holz")
+		"a", "x":
+			Sound.menu("menue_bestaetigen")
+		"b", "esc" when mode != "yard":
+			Sound.menu("menue_zurueck")
 
 
 func let_go() -> void:
@@ -498,7 +548,7 @@ func _confirm() -> void:
 		"tiles":
 			var t: Dictionary = tile_now()
 			if t["reason"] != "":
-				say(t["reason"])
+				refuse(t["reason"])
 			elif t["act"].has("pick"):
 				_pick()
 			elif t["act"].has("deal"):
@@ -515,14 +565,19 @@ func _confirm() -> void:
 		"pick":
 			var o: Dictionary = option()
 			if o["reason"] != "":
-				say(o["reason"])
+				refuse(o["reason"])
 				return
 			mode = "tiles"
 			_do(o)
 		"count":
 			var c: Dictionary = count_now()
 			if amount <= 0:
-				say(c["kept"])
+				refuse(c["kept"])
+				return
+			if c.has("next"):
+				_stage = c["next"].call(amount)
+				amount = _stage["start"]
+				touch()
 				return
 			var move: Dictionary = c["move"].call(amount)
 			mode = "tiles"
@@ -543,6 +598,7 @@ func _pick() -> void:
 
 func _start_count(for_bid: bool) -> void:
 	bidding = for_bid
+	_stage = {}
 	mode = "count"
 	released = false
 	amount = count_now()["start"]
@@ -566,6 +622,9 @@ func _step_back() -> void:
 			_close_window()
 		"ask", "pick":
 			mode = "tiles"
+		"count" when not _stage.is_empty():
+			_stage = {}
+			amount = count_now()["start"]
 		"count":
 			mode = "tiles"
 			if _direct:
@@ -600,7 +659,7 @@ func _quick() -> void:
 				_do(place()["options"][place()["quick"]])
 		"tiles":
 			_do(_second())
-		"count":
+		"count" when not count_now().has("no_most"):
 			amount = count_now()["most"]
 
 
@@ -614,15 +673,13 @@ func _do(o: Dictionary) -> void:
 	if o.is_empty():
 		return
 	if o["reason"] != "":
-		say(o["reason"])
+		refuse(o["reason"])
 		return
 	var action: Dictionary = o["action"]
 	if action.has("moves"):
 		if mode == "menu":
 			mode = "yard"
 		game.act_all(action["moves"])
-	elif action.has("soon"):
-		say(Texts.say(action["soon"]))
 	elif action.has("trade"):
 		game.open_trade(action.get("cow", -1))
 	elif action.has("bailiff"):
@@ -1204,7 +1261,9 @@ func hints() -> Array:
 		"count" when count_now().get("in_tile", false):
 			out = [[["ways"], Texts.say("UI_AMOUNT"), 0], [["prev", "next"], Texts.say("UI_TEN_GR"), 0], [["a"], Texts.say("UI_BID"), 0], [["b"], Texts.say("UI_CANCEL"), 0]]
 		"count":
-			out = [[["prev", "next"], Texts.say("UI_DO_TEN"), 0], [["x"], Texts.say("UI_DO_MOST"), 0], [["a"], tile_now()["act"]["label"], 0], [["b"], Texts.say("UI_BACK"), 0]]
+			out = [[["prev", "next"], Texts.say("UI_DO_TEN"), 0], [["x"], Texts.say("UI_DO_MOST"), 0], [["a"], count_now().get("label", tile_now()["act"]["label"]), 0], [["b"], Texts.say("UI_BACK"), 0]]
+			if count_now().has("no_most"):
+				out.remove_at(1)
 			if count_now().has("kept"):
 				out.insert(2, [["page_next"], Texts.say("UI_KEEP_AGAIN" if released else "UI_KEEP_RELEASE"), 0])
 	return out

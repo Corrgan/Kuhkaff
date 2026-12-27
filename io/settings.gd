@@ -2,8 +2,19 @@ extends RefCounted
 ## Einstellungen, die über Partien hinweg gelten.
 
 static var path: String = "user://einstellungen.json"
-static var debug: bool = false
+## Gilt gerade: gespeichert oder nur für diesen Start eingeschaltet. Umschalten setzt, was gespeichert wird.
+static var debug: bool:
+	get:
+		return _saved_debug or _start_debug
+	set(on):
+		_saved_debug = on
+		_start_debug = false
+static var _saved_debug: bool = false
+static var _start_debug: bool = false
 static var vibration: bool = true
+static var sound: bool = true
+## Lautstärke 1 bis 10.
+static var volume: int = 8
 ## „Das steht an“ zu Beginn jeder Jahreszeit von selbst zeigen.
 static var list_auto: bool = true
 ## Mudder zeigt das erste Jahr, und was davon schon getan ist.
@@ -13,10 +24,12 @@ static var mudder_done: Array = []
 static var trouble: String = ""
 
 
-static func read() -> void:
+static func read(args: PackedStringArray = OS.get_cmdline_args() + OS.get_cmdline_user_args()) -> void:
 	trouble = ""
 	debug = false
 	vibration = true
+	sound = true
+	volume = 8
 	list_auto = true
 	mudder = true
 	mudder_done = []
@@ -29,12 +42,17 @@ static func read() -> void:
 		else:
 			debug = _flag(json.data, "debug", debug)
 			vibration = _flag(json.data, "vibration", vibration)
+			sound = _flag(json.data, "sound", sound)
+			if typeof(json.data.get("volume")) in [TYPE_INT, TYPE_FLOAT]:
+				volume = clampi(int(json.data["volume"]), 1, 10)
+			elif json.data.has("volume"):
+				trouble = "Einstellung „volume“ unlesbar, es gilt die Voreinstellung"
 			list_auto = _flag(json.data, "list_auto", list_auto)
 			mudder = _flag(json.data, "mudder", mudder)
 			if typeof(json.data.get("mudder_done")) == TYPE_ARRAY:
 				mudder_done = json.data["mudder_done"]
 	# Der Startparameter gilt nur für diesen Start und wird nicht gespeichert.
-	debug = debug or OS.get_cmdline_args().has("--debug") or OS.get_cmdline_user_args().has("--debug")
+	_start_debug = args.has("--debug")
 
 
 static func _flag(from: Dictionary, key: String, usual: bool) -> bool:
@@ -45,4 +63,4 @@ static func _flag(from: Dictionary, key: String, usual: bool) -> bool:
 
 static func write() -> bool:
 	var file := FileAccess.open(path, FileAccess.WRITE)
-	return file != null and file.store_string(JSON.stringify({"debug": debug, "vibration": vibration, "list_auto": list_auto, "mudder": mudder, "mudder_done": mudder_done}))
+	return file != null and file.store_string(JSON.stringify({"debug": _saved_debug, "vibration": vibration, "sound": sound, "volume": volume, "list_auto": list_auto, "mudder": mudder, "mudder_done": mudder_done}))

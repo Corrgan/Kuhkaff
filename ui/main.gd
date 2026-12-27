@@ -1,6 +1,7 @@
 extends Control
 ## Wurzel der Bedienung: Startbild, Spiel und die Blätter darüber (Menü, Hilfe, Abschluss, Endstand, Gerät weitergeben).
 
+const Sound := preload("res://ui/sound.gd")
 const Loader := preload("res://io/data_loader.gd")
 const Saves := preload("res://io/saves.gd")
 const Texts := preload("res://io/texts.gd")
@@ -44,6 +45,8 @@ var _dirty: bool = false
 var _from: String = ""
 ## Zuletzt benutztes Eingabegerät samt Taste, für Bericht und Einblendung.
 var device: String = "–"
+## Menü, solange man nach dem Untergang nur zuschaut.
+var _watch_menu: Button
 var overlay: DebugOverlay
 var _bug: Dictionary = {}
 var _bug_note: String = ""
@@ -66,12 +69,23 @@ func _ready() -> void:
 	if Settings.trouble != "":
 		Journal.line(Settings.trouble)
 	Rumble.enabled = Settings.vibration
+	Sound.setup(self)
+	Sound.enabled = Settings.sound
+	Sound.volume = Settings.volume
 	if not loaded["ok"]:
 		for e: Dictionary in loaded["errors"]:
 			add_child(Look.label(Texts.say(e["key"], e["args"]), Look.HEAD, Color.WHITE))
 		return
 	data = loaded["data"]
 	_new_setup()
+	_watch_menu = Button.new()
+	_watch_menu.name = "WatchMenu"
+	_watch_menu.theme = Pixel.theme()
+	_watch_menu.text = Texts.say("UI_MENU")
+	_watch_menu.focus_mode = Control.FOCUS_NONE
+	_watch_menu.visible = false
+	_watch_menu.pressed.connect(show_menu)
+	add_child(_watch_menu)
 	overlay = DebugOverlay.new(self)
 	add_child(overlay)
 	show_start()
@@ -80,6 +94,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	Sound.stop()
 	Rumble.stop()
 	Journal.stop()
 
@@ -105,6 +120,18 @@ func _fit() -> void:
 	var window: Window = get_window()
 	var room: float = minf(window.size.x / 1280.0, window.size.y / 720.0)
 	window.content_scale_factor = maxf(floorf(room * 4.0) / 4.0, 0.75)
+
+
+## Spielen nur noch die Nachbarn, hört der Hof auf nichts mehr. Dann steht oben rechts ein Menüknopf.
+func _show_watch_menu() -> void:
+	_watch_menu.visible = sheet == null and game != null and game.visible and game.play.watching()
+	if not _watch_menu.visible:
+		return
+	var window: Window = get_window()
+	var unit: float = Sheet.zoom_for(window.size) / window.content_scale_factor
+	_watch_menu.scale = Vector2(unit, unit)
+	_watch_menu.position = Vector2(size.x - (_watch_menu.size.x + 4) * unit, 30 * unit)
+	_watch_menu.move_to_front()
 
 
 # --- Blätter ----------------------------------------------------------------------------------------
@@ -146,6 +173,8 @@ func _lock(on: bool) -> void:
 
 func _process(_delta: float) -> void:
 	Rumble.tick()
+	_show_watch_menu()
+	Sound.ambient(game.background() if game != null and game.visible else "")
 	if _dirty and sheet != null:
 		_dirty = false
 		var id: String = sheet.page.focused_id()
@@ -247,6 +276,15 @@ func _input(event: InputEvent) -> void:
 	var key: bool = event is InputEventKey and event.pressed and not event.echo
 	_note_device(event)
 	Rumble.note(event)
+	# Blätter, Vogt und Handel. Der Hof sagt selbst, was er tut.
+	if sheet != null or (game != null and game.visible and game.away()):
+		for pair: Array in [["ui_up", "menue_waehlen"], ["ui_down", "menue_waehlen"], ["ui_left", "menue_waehlen"], ["ui_right", "menue_waehlen"], ["ui_accept", "menue_bestaetigen"], ["ui_cancel", "menue_zurueck"]]:
+			if event.is_action_pressed(pair[0], true):
+				Sound.menu(pair[1])
+	if sheet == null and game != null and game.visible and game.play.watching() and (key and event.keycode == KEY_ESCAPE or event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START):
+		get_viewport().set_input_as_handled()
+		show_menu()
+		return
 	if key and event.keycode == KEY_F9:
 		get_viewport().set_input_as_handled()
 		report_bug()
@@ -325,10 +363,18 @@ func _new_setup() -> void:
 		setup["seats"].append({"name": names[i % names.size()], "who": "human" if i == 0 else characters[(i - 1) % characters.size()]})
 
 
+## queue_free wirkt erst am Ende des Bildes, bis dahin darf sich die alte Partie nicht mehr melden.
+func _drop_game() -> void:
+	if game == null:
+		return
+	game.wants.disconnect(_on_wants)
+	game.process_mode = Node.PROCESS_MODE_DISABLED
+	game.queue_free()
+	game = null
+
+
 func show_start() -> void:
-	if game != null:
-		game.queue_free()
-		game = null
+	_drop_game()
 	if _backdrop == null:
 		_backdrop = Map.new()
 		_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -470,8 +516,7 @@ func start_new() -> void:
 func _begin(play: Match) -> void:
 	_drop_sheet()
 	_message = ""
-	if game != null:
-		game.queue_free()
+	_drop_game()
 	if _backdrop != null:
 		_backdrop.queue_free()
 		_backdrop = null
@@ -488,7 +533,7 @@ func _begin(play: Match) -> void:
 func show_menu() -> void:
 	Rumble.stop()
 	_from = ""
-	_open("menu", Texts.say("UI_MENU"), Vector2(240, 254))
+	_open("menu", Texts.say("UI_MENU"), Vector2(240, 226))
 
 
 func _fill_menu() -> void:
@@ -497,7 +542,7 @@ func _fill_menu() -> void:
 	sheet.page.add(grid)
 	for row: Array in [["continue", "ui_haken", "UI_CONTINUE", close, "", "Main"], ["news", "ui_glocke", "UI_NEWS", _show_news, "", "Button"], ["save", "", "UI_SAVE", show_slots.bind(true, "menu"), "", "Button"],
 			["load", "", "UI_LOAD", show_slots.bind(false, "menu"), "", "Button"], ["help", "", "UI_HELP", show_help.bind("menu"), "", "Button"],
-			["vibration", "", "UI_VIBRATION_ON" if Settings.vibration else "UI_VIBRATION_OFF", _switch_vibration, "UI_VIBRATION_HINT", "Button"], ["sound", "", "UI_SOUND", func() -> void: pass, "UI_SOON_SOUND", "Button"], ["settings", "", "UI_SETTINGS", show_settings.bind("menu"), "", "Button"],
+			["vibration", "", "UI_VIBRATION_ON" if Settings.vibration else "UI_VIBRATION_OFF", _switch_vibration, "UI_VIBRATION_HINT", "Button"], ["settings", "", "UI_SETTINGS", show_settings.bind("menu"), "", "Button"],
 			["bug", "ui_warnung", "UI_BUG", report_bug, "UI_BUG_HINT", "Button"], ["to_start", "ui_hof", "UI_TO_START", show_start, "UI_TO_START_HINT", "Button"], ["quit", "", "UI_QUIT", get_tree().quit, "UI_TO_START_HINT", "Button"]]:
 		var b: Button = _button(row[0], Texts.say(row[2]), row[3], Texts.say(row[4]) if row[4] != "" else "", "", row[5], grid)
 		b.icon = _mark(row[1])
@@ -701,15 +746,19 @@ func _changes(page: Sheet.Page, before: Dictionary, after: Dictionary) -> void:
 
 
 func _report_read() -> void:
+	game.keep_coins(game.play.reports[game.viewer]["lines"])
 	game.play.reports[game.viewer] = {}
 	_after_report()
 
 
 func _after_report() -> void:
-	if game.play.is_over():
+	# Muss noch ein Gefallener ans Gerät, macht das Spiel selbst weiter.
+	if game.play.is_over() and game.play.fallen() < 0:
 		_open("over", Texts.say("UI_OVER_HEAD"), Vector2(380, 262))
 		return
 	close()
+	if game.play.is_over():
+		return
 	var round_: int = game.play.view(game.viewer)["round"]
 	if round_ != _shown_round:
 		_shown_round = round_
@@ -882,7 +931,7 @@ func _drop_heir() -> void:
 
 
 func _fill_handover() -> void:
-	var who: int = game.play.actor()
+	var who: int = game.next_seat()
 	var name: String = game.play.view(who)["me"]["name"]
 	sheet.page.text(Texts.say("UI_HANDOVER_TEXT", {"farm": name}), Look.INK, Look.HEAD)
 	_button("seat", Texts.say("UI_HANDOVER_GO", {"farm": name}), func() -> void:
@@ -901,11 +950,30 @@ func _fill_settings() -> void:
 	_button("back", Texts.say("UI_BACK"), _step_back, "", "", "Main")
 	var f: Container = sheet.page.card(null, Texts.say("UI_DEBUG_ON" if Settings.debug else "UI_DEBUG_OFF"), [Texts.say("UI_DEBUG_TEXT")])
 	_button("debug", Texts.say("UI_DEBUG_TURN_OFF" if Settings.debug else "UI_DEBUG_TURN_ON"), _switch_debug, "", "", "Button", f)
+	var s: Container = sheet.page.card(null, Texts.say("UI_SOUND_ON", {"n": Settings.volume}) if Settings.sound else Texts.say("UI_SOUND_OFF"), [Texts.say("UI_SOUND_TEXT")])
+	_button("sound", Texts.say("UI_SOUND_TURN_OFF" if Settings.sound else "UI_SOUND_TURN_ON"), _set_sound.bind(not Settings.sound, Settings.volume), "", "", "Button", s)
+	if Settings.sound:
+		_button("quieter", Texts.say("UI_SOUND_QUIETER"), _set_sound.bind(true, maxi(1, Settings.volume - 1)), "", "", "Button", s)
+		_button("louder", Texts.say("UI_SOUND_LOUDER"), _set_sound.bind(true, mini(Sound.FULL, Settings.volume + 1)), "", "", "Button", s)
 	var l: Container = sheet.page.card(null, Texts.say("UI_LIST_ON" if Settings.list_auto else "UI_LIST_OFF"), [Texts.say("UI_LIST_TEXT")])
 	_button("list_auto", Texts.say("UI_LIST_TURN_OFF" if Settings.list_auto else "UI_LIST_TURN_ON"), func() -> void:
 		Settings.list_auto = not Settings.list_auto
 		Settings.write()
 		_dirty = true, "", "", "Button", l)
+
+
+func _set_sound(on: bool, volume: int) -> void:
+	Settings.sound = on
+	Settings.volume = volume
+	Settings.write()
+	Sound.enabled = on
+	Sound.volume = volume
+	if on:
+		Sound.apply()
+		Sound.play("menue_bestaetigen")
+	else:
+		Sound.stop()
+	_dirty = true
 
 
 func _switch_debug() -> void:

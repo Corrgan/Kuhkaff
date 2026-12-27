@@ -30,6 +30,7 @@ import schmiede as S
 import stadtorte as T
 import familie as F
 import talente as TA
+import nebenbei as NB
 import szenen
 from bauteile import IDX, RGB, Blatt, tausch
 
@@ -424,6 +425,32 @@ def family():
     banner("familie", F.stube(268))
 
 
+def sidelines():
+    """Nebenbei: die Sachen auf dem Hof, ihre Kacheln und das Titelbild des Fensters."""
+    for name in NB.MALER:
+        a, shade = NB.sache(name)
+        img = np.array(rgba(a))
+        img[(a < 0) & shade] = (0x2b, 0x1c, 0x30, 80)
+        entry("ui_side_" + name, Image.fromarray(img, "RGBA"), (NB.EX, NB.EY))
+    for i, thing in enumerate(NB.SACHEN):
+        name = thing[0]
+        s = Blatt(np.full((36, 48), IDX["p"], np.int16))
+        for k in range(16):
+            s.zeile(1 + int(O.wuerfel(k, i, 3) * 43), 1 + int(O.wuerfel(k, i, 4) * 33), "o.o" if k % 3 else "r.r")
+        a = NB.reif() if name == "obstwiese" else NB.sache(name)[0]
+        x, y = NB.AUSSCHNITT[name]
+        a = a[y:y + 36, x:x + 48]
+        s.bild(a, 0, 0)
+        entry("ui_neben_" + name, rgba(s.n))
+        # Noch nicht zu haben: nur der Umriss in Holzfarben, mit Schloss.
+        light = RGB[a].sum(-1)
+        s.n[:] = IDX["1"]
+        s.bild(np.where(a < 0, a, np.where(light > 330, IDX["3"], np.where(light > 200, IDX["2"], IDX["1"]))), 0, 0)
+        s.bild(Z.karte(TA.SCHLOSS), 1, 1)
+        entry("ui_neben_%s_zu" % name, rgba(s.n))
+    banner("nebenbei", NB.hofbild(260))
+
+
 def city(k):
     """Die Stadt aus dem Entwurf, dazu links der Krug. Er steht im Entwurf nur auf seinem eigenen Ausschnitt."""
     make = A.Ansicht.male
@@ -492,6 +519,7 @@ def main():
     Z.KARTE.jz = 1
     windows()
     family()
+    sidelines()
     talents()
     with open(os.path.join(ROOT, "assets/graphics_orte.json"), "w", encoding="utf-8") as f:
         f.write("{\n" + ",\n".join('%s: %s' % (json.dumps(k), json.dumps(v, ensure_ascii=False)) for k, v in sorted(table.items())) + "\n}\n")

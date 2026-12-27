@@ -24,6 +24,7 @@
   "cows": [[384, 574], [344, 604], [440, 602], [290, 624], [384, 632], [480, 638], [236, 652], [336, 664], [430, 674], [530, 670], [186, 680], [274, 692]],
   "cow_poses": ["frisst-rechtsunten", "steht-linksunten", "frisst-linksunten", "liegt-rechtsunten", "wedelt-linksunten", "liegt-linksunten", "steht-rechtsunten", "frisst-linksunten", "steht-linksunten", "frisst-rechtsunten", "liegt-rechtsunten", "frisst-linksunten"],
   "figures": {"home": [366, 512], "farm:0": [850, 276], "farm:1": [348, 356], "farm:2": [960, 322], "farm:3": [998, 442], "farm:4": [554, 300], "farm:5": [986, 606], "farm:6": [180, 342]},
+  "sidelines": [[548, 373], [266, 371], [538, 449]],
   "things": [
     {"art": "zaun-0110", "at": [384, 528]},
     {"art": "zaun-1010", "at": [368, 536]},
@@ -67,7 +68,6 @@
     {"art": "leiter", "at": [492, 438]},
     {"art": "koerbe", "at": [440, 446]},
     {"art": "waescheleine", "at": [540, 470]},
-    {"art": "bienenkoerbe", "at": [500, 528]},
     {"art": "heuschober2", "at": [590, 540]},
     {"art": "karren", "at": [536, 570]},
     {"art": "haupthaus2", "at": [800, 272], "role": "farm:0"},
@@ -156,8 +156,6 @@
     {"art": "schaf-geschoren-frisst-linksunten", "at": [270, 270], "in": [1]},
     {"art": "hund-steht-rechtsunten", "at": [336, 508]},
     {"art": "katze-schlaeft-linksunten", "at": [266, 514]},
-    {"art": "gans-steht-rechtsunten", "at": [450, 540]},
-    {"art": "gans-zischt-linksunten", "at": [478, 548]},
     {"art": "storch-steht-rechtsunten", "at": [216, 214], "in": [0, 1]},
     {"art": "storch-klappert-linksunten", "at": [420, 252], "in": [1]},
     {"art": "kraehe-pickt-linksunten", "at": [772, 476]},
@@ -169,13 +167,7 @@
     {"art": "mueller-steht1-unten", "at": [620, 288]},
     {"art": "pfarrer-steht2-unten", "at": [1128, 238]},
     {"art": "haendler-steht1-unten", "at": [912, 378]},
-    {"art": "huhn-pickt-rechtsunten", "at": [412, 516]},
-    {"art": "huhn-steht-linksunten", "at": [428, 530]},
-    {"art": "huhn-pickt-linksunten", "at": [328, 534]},
     {"art": "huhn-pickt-linksunten", "at": [820, 296]},
-    {"art": "huhn-steht-rechtsunten", "at": [776, 322]},
-    {"art": "huhn-pickt-rechtsunten", "at": [556, 330]},
-    {"art": "hahn-steht-linksunten", "at": [373, 435]},
-    {"art": "hahn-pickt-rechtsunten", "at": [868, 262]}
+    {"art": "huhn-steht-rechtsunten", "at": [776, 322]}
   ]
 }

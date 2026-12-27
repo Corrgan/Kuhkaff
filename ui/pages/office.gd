@@ -5,7 +5,6 @@ const Texts := preload("res://io/texts.gd")
 const Words := preload("res://ui/words.gd")
 const Art := preload("res://ui/art.gd")
 const Places := preload("res://ui/places.gd")
-const Goods := preload("res://ui/pages/goods.gd")
 
 const TILE := Vector2(62, 96)
 
@@ -27,8 +26,9 @@ static func places(ui: Object, v: Dictionary) -> Array:
 			options[1]["reason"] = Texts.reason("no_stock")
 		else:
 			quick = 1
-	options.append(Places.option("post", "ui_kontor", Texts.say("UI_POST"), {"soon": "UI_SOON_POST"}, {"hint": Texts.say("UI_SOON_POST")}))
-	var line: String = Texts.say("UI_LINE_OFFICE", {"n": o["notices"].size(), "held": o["held"].size()})
+	if multiplayer(v):
+		options.append(_own_option(ui, v))
+	var line: String = Texts.say("UI_LINE_OFFICE_ONE" if o["notices"].size() == 1 else "UI_LINE_OFFICE", {"n": o["notices"].size(), "held": o["held"].size()})
 	return [{"id": "office", "name": Texts.say("UI_PLACE_OFFICE"), "line": line, "quick": quick, "look": "", "options": options, "pennants": {}}]
 
 
@@ -54,7 +54,51 @@ static func _deliver(c: Dictionary, qty: int, cow: int) -> Dictionary:
 	return {"type": "deliver", "contract": c["id"], "qty": qty, "cow": cow}
 
 
-static func tiles(ui: Object, v: Dictionary, _list: String) -> Dictionary:
+## Eigene Zettel gibt es nur, wenn an einem Gerät mehrere Menschen spielen.
+static func multiplayer(v: Dictionary) -> bool:
+	return (v["farms"] as Array).filter(func(f: Dictionary) -> bool: return f["control"] == "human" and f["alive"]).size() > 1
+
+
+## Aushängen oder, wenn schon einer hängt, wieder abnehmen.
+static func _own_option(ui: Object, v: Dictionary) -> Dictionary:
+	var own: Dictionary = v["office"]["own"]
+	if own.is_empty():
+		return Places.option("own", "ui_kontor", Texts.say("UI_OWN"), {"list": "own"}, {"hint": Texts.say("UI_OWN_HINT")})
+	var move: Dictionary = {"type": "withdraw_contract"}
+	return Places.option("withdraw", "ui_kontor", Texts.say("UI_OWN_DOWN"), {"moves": [move]},
+		{"reason": ui.reason_for(move), "hint": Texts.say("UI_OWN_DOWN_HINT", {"what": _what(own), "n": own["qty"], "unit": Words.unit(own["good"]), "money": int(own["price"])})})
+
+
+## Erst die Ware, dann die Menge, dann der Preis. Die Frist steht fest: so lange wie erlaubt, höchstens zwei Jahreszeiten.
+static func _own_tiles(ui: Object, v: Dictionary) -> Dictionary:
+	var tiles: Array = []
+	var money: int = int(v["me"]["money"]) / 12 * 12
+	var allowed: Dictionary = v["office"]["post"]["due_max"]
+	for id: String in allowed:
+		var each: int = v["market"][id]["price"]
+		var due: int = clampi(int(allowed[id]), 0, 2)
+		var when: String = Texts.say("UI_DUE_NOW_%d" % int(v["season"])) if due == 0 else Texts.say("UI_DUE_%d" % ((int(v["season"]) + due) % 4))
+		var why: String = ui.reason_for({"type": "post_contract", "good": id, "qty": 1, "price": 12, "due_in": due})
+		var per: String = Texts.say("UI_PER_" + id.to_upper())
+		var today: String = Texts.say("UI_OWN_PRICE", {"money": each, "per": per, "when": when})
+		var tile: Dictionary = Places.tile(id, Words.good(id), "want", {"good": id, "each": each, "per": per, "when": when, "reason": why, "details": [today, Texts.say("UI_OWN_HINT")]})
+		tile["act"] = Places.option("post", "", Texts.say("UI_OWN_POST"), {})
+		var price: Callable = func(n: int) -> Dictionary:
+			# Vorgeschlagen ist ein Fünftel über heute, auf ganze Groschen.
+			return {"least": 12, "most": maxi(12, money), "start": clampi((n * each * 6 / 5 + 11) / 12 * 12, 12, maxi(12, money)), "step": 12, "money": true, "unit": "", "label": Texts.say("UI_OWN_POST"),
+				# Wofür der Preis gilt, steht in der Mengenwahl. „Alles“ gibt es nicht: Es wäre das ganze Geld.
+				"said": true, "no_most": true,
+				"move": func(p: int) -> Dictionary: return {"type": "post_contract", "good": id, "qty": n, "price": p, "due_in": due},
+				"preview": func(p: int) -> Array: return [Texts.money(p, "SHORT"), Texts.say("UI_OWN_FOR", {"n": n, "unit": Words.unit(id), "what": Words.good(id), "when": when})]}
+		tile["act"]["count"] = {"least": 1, "most": int(ui.data["rules"]["trade"]["max_qty"]), "start": 10, "unit": Words.unit(id), "label": Texts.say("UI_OWN_NEXT"), "next": price, "said": true, "no_most": true,
+			"preview": func(n: int) -> Array: return ["%d %s" % [n, Words.unit(id)], today]}
+		tiles.append(tile)
+	return {"title": Texts.say("UI_OWN"), "shed": [], "noun": Texts.say("UI_CHOOSE"), "all": {}, "start": 0, "tiles": tiles, "size": TILE, "gap": 5, "wide": 212.0, "banner": "ui_titel_kontor"}
+
+
+static func tiles(ui: Object, v: Dictionary, list: String) -> Dictionary:
+	if list == "own":
+		return _own_tiles(ui, v)
 	var o: Dictionary = v["office"]
 	var notices: Array = o["notices"].map(_notice.bind(ui, v))
 	var slots: int = notices.size()
@@ -72,6 +116,8 @@ static func tiles(ui: Object, v: Dictionary, _list: String) -> Dictionary:
 		out["blank"] = Texts.say("UI_BOARD_EMPTY")
 	if not _deliveries(ui, v).is_empty():
 		out["all"] = Places.bulk(ui, "deliver_all", "ui_sack", Texts.say("UI_DELIVER_ALL"), _deliveries(ui, v), 0, "")
+	elif multiplayer(v) and o["own"].is_empty():
+		out["all"] = Places.option("own", "", Texts.say("UI_OWN_UP"), {"list": "own"})
 	return out
 
 

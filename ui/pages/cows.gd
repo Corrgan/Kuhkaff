@@ -57,7 +57,7 @@ static func _shed(ui: Object, v: Dictionary) -> Dictionary:
 	var cows: Array = me["cows"]
 	var open: Array = hungry(cows)
 	var milk: int = me["stock"]["milk"]
-	var out: Dictionary = {"id": "cows", "name": Texts.say("UI_PLACE_COWS"), "wares": [["ui_milch", milk]], "options": [], "pennants": {}, "quick": -1}
+	var out: Dictionary = {"id": "cows", "name": Texts.say("UI_PLACE_COWS"), "wares": [["ui_milch", milk]], "options": [], "pennants": {}, "quick": -1, "voice": ["kuh_1", "kuh_2", "kuh_3"]}
 	if not cows.is_empty():
 		var none: String = "" if cows.any(func(c: Dictionary) -> bool: return c["revealed"]) else Texts.reason("cow_too_new")
 		out["options"] = [_care_all(ui, open),

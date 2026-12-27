@@ -157,6 +157,27 @@ func test_settings_survive_and_forgive() -> void:
 	Settings.debug = false
 
 
+func test_start_switch_debug_is_not_saved() -> void:
+	var was: String = Settings.path
+	Settings.path = "user://test_einstellungen_debug_%d.json" % OS.get_process_id()
+	Settings.read(["--debug"])
+	ok(Settings.debug, "mit --debug an")
+	Settings.write()
+	Settings.read([])
+	ok(not Settings.debug, "ein Speichern aus anderem Anlass macht den Startparameter nicht dauerhaft")
+	# Der Schalter im Menü wirkt und wird gespeichert, auch bei gesetztem Startparameter.
+	Settings.read(["--debug"])
+	Settings.debug = not Settings.debug
+	ok(not Settings.debug, "im Menü ausgeschaltet")
+	Settings.debug = true
+	Settings.write()
+	Settings.read([])
+	ok(Settings.debug, "im Menü eingeschaltet bleibt an")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
+	Settings.path = was
+	Settings.debug = false
+
+
 func test_fonts_know_every_letter() -> void:
 	# BATCH_ steht nur im Terminal.
 	var find := RegEx.create_from_string("(?m)^msgid \"(?!BATCH_).+\"\nmsgstr \"(.*)\"$")

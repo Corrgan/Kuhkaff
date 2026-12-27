@@ -1,9 +1,12 @@
 extends Node2D
 ## Ein Betrag mit Münze, der von einem Startpunkt aufsteigt und vergeht: „-50“ oder „+50“.
 ## Weg, Dauer und Glanz stehen beim Bild der Münze. Alle Maße in Bildpixeln des Elternknotens, vergrößert wird nur dort.
+## Die Schrift ist dieselbe aus Punkten wie in den Fenstern.
 
 const Art := preload("res://ui/art.gd")
 const Look := preload("res://ui/look.gd")
+const Pixel := preload("res://ui/pixel.gd")
+const Pen := preload("res://ui/pen.gd")
 const Texts := preload("res://io/texts.gd")
 const Fade := preload("res://ui/amount.gdshader")
 
@@ -18,26 +21,30 @@ var _coin := Sprite2D.new()
 var _cloths: Array[ShaderMaterial] = []
 
 
-## at: Mitte und Zeile, über der es losgeht. zoom: Vergrößerung des Elternknotens, damit die Schrift scharf bleibt.
+## at: Mitte und Zeile, über der es losgeht. _zoom: Vergrößerung des Elternknotens; die Punktschrift braucht sie nicht.
 ## between: linke und rechte Grenze, wo etwas im Weg hängt.
-func _init(amount: int, color: Color, at: Vector2, zoom: int, between: Vector2 = Vector2(-INF, INF)) -> void:
+func _init(amount: int, color: Color, at: Vector2, _zoom: int, between: Vector2 = Vector2(-INF, INF)) -> void:
 	money = amount
 	_start = Time.get_ticks_msec()
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var size: Vector2 = Art.vec(Art.entry(COIN)["size"])
-	var l: Label = Look.label(text_of(amount), 12 * zoom, color, "bold")
-	l.autowrap_mode = TextServer.AUTOWRAP_OFF
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_color_override("font_outline_color", Look.INK)
-	l.add_theme_constant_override("outline_size", 2 * zoom)
-	l.scale = Vector2.ONE / zoom
+	var font: FontFile = Pixel.font(Pen.LARGE)
 	# Selbst gemessen, denn außerhalb des Baums kennt das Schild seine Größe noch nicht.
-	var need: Vector2 = Art.font("bold").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12 * zoom).ceil()
-	l.size = need
-	l.position.y = roundf((size.y - need.y / zoom) / 2)
-	l.material = _cloth(zoom)
-	add_child(l)
-	var text_wide: float = ceilf(need.x / zoom) + 2
+	var need: Vector2 = font.get_string_size(text_of(amount), HORIZONTAL_ALIGNMENT_LEFT, -1, Pixel.TITLE).ceil()
+	var cloth: ShaderMaterial = _cloth(1)
+	# Die Punktschrift hat keinen Rand: dunkel rundum, darüber in der Farbe.
+	for by: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN, Vector2.ONE, Vector2.ZERO]:
+		var l := Label.new()
+		l.text = text_of(amount)
+		l.add_theme_font_override("font", font)
+		l.add_theme_font_size_override("font_size", Pixel.TITLE)
+		l.add_theme_color_override("font_color", color if by == Vector2.ZERO else Look.INK)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.size = need
+		l.position = by + Vector2(0, roundf((size.y - need.y) / 2))
+		l.material = cloth
+		add_child(l)
+	var text_wide: float = need.x + 2
 	_coin.centered = false
 	_coin.position.x = text_wide
 	_coin.material = _cloth(1)

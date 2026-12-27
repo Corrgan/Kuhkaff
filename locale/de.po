@@ -1769,7 +1769,7 @@ msgid "HELP_BUST_HEAD"
 msgstr "Pleite"
 
 msgid "HELP_BUST_TEXT"
-msgstr "Wer beim Abschluss im Minus ist, verliert zuerst seine Vorräte. Reicht das nicht, hilft beim ersten Mal die Verwandtschaft. Beim zweiten Mal nimmt der Vogt Vieh mit. Beim dritten Mal ist der Hof weg."
+msgstr "Wer beim Abschluss im Minus ist, verliert zuerst seine Vorräte. Danach werden Kühe über den Anfangsbestand notverkauft. Reicht das nicht, hilft beim ersten Mal die Verwandtschaft. Beim zweiten Mal nimmt der Vogt Vieh mit. Beim dritten Mal ist der Hof weg."
 
 msgid "HELP_SCORE_HEAD"
 msgstr "Endstand"
@@ -1907,7 +1907,7 @@ msgid "UI_LIST_GO_HINT"
 msgstr "Bleibt stehen, bis jemand kauft oder du es dir anders überlegst."
 
 msgid "HELP_KEYS_TEXT"
-msgstr "Controller: Steuerkreuz oder linker Stick springt von Gebäude zu Gebäude. A öffnet und macht, B geht einen Schritt zurück, X macht sofort das Wichtigste, Y halten zeigt mehr.\n\nRT und LT springen dorthin, wo noch etwas zu tun ist, bei Mengen und Geboten sind es zehn auf einmal. RB und LB wechseln im offenen Fenster zum nächsten Gebäude. Rechter Stick sieht sich um, drauf drücken ändert den Zoom. Menü kurz öffnet das Menü, Menü halten ist Feierabend.\n\nTastatur: Pfeile, Enter oder Leertaste, Escape. X macht das Wichtigste, I halten zeigt mehr, Tab und Umschalt+Tab gehen wie RT und LT, E und Q wie RB und LB, F halten ist Feierabend. WASD schiebt die Karte, Plus und Minus zoomen. F1 Hilfe, F9 Fehlerbericht, F11 Vollbild. Auf dem Viehmarkt kauft K sofort.\n\nMaus: Gebäude anklicken, rechte Taste geht zurück, Feierabend gedrückt halten. Karte ziehen, Mausrad für Zoom und Mengen."
+msgstr "Controller: Steuerkreuz oder linker Stick springt von Gebäude zu Gebäude. A öffnet und macht, B geht einen Schritt zurück, X macht sofort das Wichtigste, Y halten zeigt mehr.\n\nRT und LT springen dorthin, wo noch etwas zu tun ist, bei Mengen und Geboten sind es zehn auf einmal. RB und LB wechseln im offenen Fenster zum nächsten Gebäude. Rechter Stick sieht sich um, drauf drücken ändert den Zoom. Menü kurz öffnet das Menü, Menü halten ist Feierabend.\n\nTastatur: Pfeile, Enter oder Leertaste, Escape. X macht das Wichtigste, I halten zeigt mehr, Tab und Umschalt+Tab gehen wie RT und LT, E und Q wie RB und LB, F halten ist Feierabend. WASD schiebt die Karte, Plus und Minus zoomen. F1 Hilfe, F9 Fehlerbericht, F11 Vollbild.\n\nMaus: Gebäude anklicken, rechte Taste geht zurück, Feierabend gedrückt halten. Karte ziehen, Mausrad für Zoom und Mengen."
 
 msgid "HELP_SEASONS_TEXT"
 msgstr "Frühling: Hafer säen, die meisten Kälber.\nSommer: ernten, mähen, Frondienst.\nHerbst: Roggen säen, großer Viehmarkt, Frondienst, Grundzins, Knechte einstellen.\nWinter: Vieh frisst Heu, der Lehnsherr vergibt Land."
@@ -3060,6 +3060,9 @@ msgstr "Hilfe der Verwandtschaft"
 msgid "UI_BILL_SEIZED"
 msgstr "Pfändung, Erlass"
 
+msgid "UI_BILL_WRITTEN_OFF"
+msgstr "Schulden gestrichen"
+
 msgid "UI_BILL_REST"
 msgstr "Übriges"
 
@@ -3360,6 +3363,12 @@ msgstr "Du hast was gelernt. Such dir ein Talent aus."
 msgid "MUDDER_TAVERN"
 msgstr "Im Krug findet sich, wer den Hof mit dir führt."
 
+msgid "MUDDER_SIDE"
+msgstr "Hühner, Garten, Immen: was nebenbei läuft, bringt auch was."
+
+msgid "MUDDER_SIDE_NONE"
+msgstr "Alle drei Plätze sind voll."
+
 msgid "MUDDER_WIN"
 msgstr "Am Ende zählen Geld, Vorräte, Vieh, Land und Ansehen. Feierabend."
 
@@ -3462,23 +3471,140 @@ msgstr "für {crop}"
 msgid "UI_FIELD_REST"
 msgstr "Brache"
 
-msgid "UI_TEST_BUILD"
-msgstr "Testversion 26.12.2026, Nr. 3c"
-
 msgid "UI_SIDELINES"
 msgstr "Nebenbei"
 
-msgid "UI_SOON_SIDELINES"
-msgstr "Kommt noch: Garten, Gänse, Hühner, Bienen, Obst und Spinnrad."
+msgid "UI_SIDE_FREE"
+msgstr "Freier Platz"
 
-msgid "UI_POST"
-msgstr "Zettel aushängen"
+msgid "UI_SIDE_COUNT"
+msgstr "{n} von {max} belegt"
 
-msgid "UI_SOON_POST"
-msgstr "Kommt noch: eigene Aufträge aushängen."
+msgid "UI_SIDE_TAKEN"
+msgstr "{n} von {max} belegt"
 
-msgid "UI_SOUND"
-msgstr "Ton: kommt noch"
+msgid "UI_SIDE_CLEAR"
+msgstr "Platz räumen"
 
-msgid "UI_SOON_SOUND"
-msgstr "Kommt noch: Musik und Geräusche."
+msgid "UI_SIDE_CLEAR_HINT"
+msgstr "Weg damit. Geld gibt es keins zurück."
+
+msgid "UI_SIDE_NO_MONEY_1"
+msgstr "Kein Geld"
+
+msgid "UI_SIDE_NO_MONEY_2"
+msgstr "zurück"
+
+msgid "UI_SIDE_SAVES"
+msgstr "spart {n}"
+
+msgid "UI_SIDE_RANGE"
+msgstr "{low} bis {high}"
+
+msgid "UI_SIDE_OWNED"
+msgstr "am Hof"
+
+msgid "UI_SIDE_RIPE_IN"
+msgstr "Trägt in {n} Runden"
+
+msgid "UI_SIDE_NOTE_HENHOUSE"
+msgstr "Mit Hahn Eike. Ab und zu kommt der Fuchs."
+
+msgid "UI_SIDE_NOTE_GARDEN"
+msgstr "Spart {n} Scheffel Korn in der Küche."
+
+msgid "UI_SIDE_NOTE_BEEHIVES"
+msgstr "Je nach Wetter. Neben dem Baumgarten {money} mehr."
+
+msgid "UI_SIDE_NOTE_GEESE"
+msgstr "Zu Martini, wenn der Zins fällig ist."
+
+msgid "UI_SIDE_NOTE_ORCHARD"
+msgstr "Trägt erst {years} Jahre nach dem Pflanzen."
+
+msgid "UI_SIDE_NOTE_SPINNING"
+msgstr "Erst mit Mudder auf dem Altenteil."
+
+msgid "UI_SIDE_LINE_HENHOUSE"
+msgstr "Hahn Eike"
+
+msgid "UI_SIDE_LINE_GARDEN"
+msgstr "Korn für die Küche"
+
+msgid "UI_SIDE_LINE_BEEHIVES"
+msgstr "Honig im Sommer"
+
+msgid "UI_SIDE_LINE_GEESE"
+msgstr "Zu Martini"
+
+msgid "UI_SIDE_LINE_ORCHARD"
+msgstr "Obst im Herbst"
+
+msgid "UI_SIDE_LINE_SPINNING"
+msgstr "Garn im Winter"
+
+msgid "UI_OWN"
+msgstr "Eigener Zettel"
+
+msgid "UI_OWN_UP"
+msgstr "Eigenen aushängen"
+
+msgid "UI_OWN_HINT"
+msgstr "Du suchst was. Ein anderer Hof kann liefern, das Geld liegt so lange im Kontor."
+
+msgid "UI_OWN_DOWN"
+msgstr "Zettel abnehmen"
+
+msgid "UI_OWN_DOWN_HINT"
+msgstr "Gesucht: {n} {unit} {what}. Du bekommst {money} zurück."
+
+msgid "UI_OWN_PRICE"
+msgstr "Heute {money} {per}. Frist: {when}."
+
+msgid "UI_OWN_POST"
+msgstr "Aushängen"
+
+msgid "UI_OWN_NEXT"
+msgstr "Weiter"
+
+msgid "UI_OWN_FOR"
+msgstr "{n} {unit} {what}, {when}"
+
+msgid "UI_PER_RYE"
+msgstr "je Scheffel"
+
+msgid "UI_PER_OATS"
+msgstr "je Scheffel"
+
+msgid "UI_PER_HAY"
+msgstr "je Fuder"
+
+msgid "UI_PER_MILK"
+msgstr "je Kanne"
+
+msgid "UI_LINE_OFFICE_ONE"
+msgstr "1 Aushang, {held} angenommen"
+
+msgid "UI_SOUND_ON"
+msgstr "Töne: an, Lautstärke {n} von 10"
+
+msgid "UI_SOUND_OFF"
+msgstr "Töne: aus"
+
+msgid "UI_SOUND_TEXT"
+msgstr "Tiere, Handgriffe, Menüs und im Sommer der Hof im Hintergrund."
+
+msgid "UI_SOUND_TURN_OFF"
+msgstr "Töne ausschalten"
+
+msgid "UI_SOUND_TURN_ON"
+msgstr "Töne einschalten"
+
+msgid "UI_SOUND_QUIETER"
+msgstr "Leiser"
+
+msgid "UI_SOUND_LOUDER"
+msgstr "Lauter"
+
+msgid "UI_TEST_BUILD"
+msgstr "Testversion 27.12.2026, Nr. 4"

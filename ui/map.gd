@@ -31,6 +31,8 @@ var _plaids: Array[ShaderMaterial] = []
 var _spots: Array = []
 ## Rollen, die gerade auswählbar sind.
 var roles: Array = []
+## Stellen, die für eine andere gelten: {"side2": "side1"}. Klick und Überfahren wirken dort wie drüben.
+var alias: Dictionary = {}
 var _hover: String = ""
 var _marked: String = ""
 var _outline: Array[Node] = []
@@ -190,6 +192,7 @@ func show_view(v: Dictionary) -> void:
 		_ground(meadow_art(me["meadows"][i], v["season"]), Art.vec(plan["meadows"][i]), "meadows")
 	for i: int in mini(me["cows"].size(), plan["cows"].size()):
 		_own.append_array(_place(Art.cow(me["cows"][i], plan["cow_poses"][i]), Art.vec(plan["cows"][i]), "cows"))
+	_show_sidelines(v)
 	var slot: int = 0
 	for i: int in (v["farms"] as Array).size():
 		var farm: Dictionary = v["farms"][i]
@@ -200,6 +203,25 @@ func show_view(v: Dictionary) -> void:
 		if farm["alive"]:
 			_own.append_array(_place(Art.farmer(farm["shirt"], farm["shirt_check"]), Art.vec(plan["figures"][key]), "people" if key == "home" else key))
 	mark(_marked)
+
+
+## Die drei Plätze fürs Nebenbei: abgesteckt, solange sie frei sind.
+func _show_sidelines(v: Dictionary) -> void:
+	var places: Array = plan.get("sidelines", [])
+	for i: int in places.size():
+		var art: String = "ui_side_frei"
+		for offer: Dictionary in v["me"]["sidelines"]["offers"]:
+			if int(offer["place"]) == i + 1:
+				art = "ui_side_" + picture_of(str(offer["id"]))
+				# Früchte hängen erst an den ausgewachsenen Bäumen, und das im Herbst.
+				if offer["id"] == "orchard" and int(offer["ripe_in"]) == 0 and int(v["season"]) == 2:
+					art += "_reif"
+		_own.append_array(_place(art, Art.vec(places[i]), "side%d" % i))
+
+
+## Wie eine Sache des Nebenbei bei den Bildern heißt.
+static func picture_of(id: String) -> String:
+	return {"henhouse": "huehnerstall", "garden": "gemuesegarten", "beehives": "bienenkoerbe", "geese": "gaense", "orchard": "obstwiese", "spinning": "spinnrad"}[id]
 
 
 func _ground(name: String, at: Vector2, role: String) -> void:
@@ -228,9 +250,14 @@ static func field_art(field: Dictionary, season: int) -> String:
 
 # --- Auswahl ----------------------------------------------------------------------------------------
 
+## Etwas, das in Kartenpunkten über allem steht, etwa eine aufsteigende Münze.
+func lift(node: Node2D) -> void:
+	_world.add_child(node)
+
+
 ## Häuser und Land einer Rolle, ohne Vieh und Leute: Die laufen nur mit, damit man sie anklicken kann.
 func _marks(role: String) -> Array:
-	return _spots.filter(func(s: Dictionary) -> bool: return s["role"] == role and (s["node"].get_parent() == _fields or _stock.has(s["node"]))).map(func(s: Dictionary) -> Sprite2D: return s["node"])
+	return _spots.filter(func(s: Dictionary) -> bool: return s["role"] == role and (s["node"].get_parent() == _fields or _stock.has(s["node"]) or str(s["role"]).begins_with("side"))).map(func(s: Dictionary) -> Sprite2D: return s["node"])
 
 
 static func _box(s: Sprite2D) -> Rect2:
@@ -458,14 +485,14 @@ func role_at(at: Vector2) -> String:
 	var best: Dictionary = {}
 	for s: Dictionary in _spots:
 		# Bei wenigen Höfen steht manches Haus leer.
-		if not roles.has(s["role"]):
+		if not roles.has(s["role"]) and not alias.has(s["role"]):
 			continue
 		var node: Sprite2D = s["node"]
 		if node.is_pixel_opaque(node.to_local(get_global_transform() * at)):
 			# Stehendes liegt über Feldern, weiter vorn über weiter hinten.
 			if best.is_empty() or best["node"].get_parent() == _fields or (node.get_parent() != _fields and node.position.y > best["node"].position.y):
 				best = s
-	return "" if best.is_empty() else best["role"]
+	return "" if best.is_empty() else alias.get(best["role"], best["role"])
 
 
 func _point_at(at: Vector2) -> void:

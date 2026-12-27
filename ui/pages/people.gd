@@ -5,6 +5,7 @@ const Texts := preload("res://io/texts.gd")
 const Places := preload("res://ui/places.gd")
 const Words := preload("res://ui/words.gd")
 const Tavern := preload("res://ui/pages/tavern.gd")
+const Sidelines := preload("res://ui/pages/sidelines.gd")
 
 const KID := Vector2(58, 88)
 const TRADE_ORDER: Array[String] = ["smith", "carpenter", "office", "official"]
@@ -19,7 +20,7 @@ static func places(_ui: Object, v: Dictionary) -> Array:
 		Places.option("hire", "ui_knecht", Texts.say("UI_HIRE"), {"list": "hire"}, {"hint": Texts.say("UI_HIRE_TEXT", {"n": me["laborers"], "next": me["hands_next"]})}),
 		Places.option("talents", "ui_freipunkt", Texts.say("UI_TALENTS"), {"talents": true}, {"price": Texts.say("UI_POINTS_FREE", {"n": free}) if free > 0 else "", "hint": Texts.say("UI_TALENTS_HINT", {"level": me["talents"]["level"], "into": me["talents"]["xp_into"], "next": me["talents"]["xp_next"]})}),
 		Places.option("family", "ui_leute", Texts.say("UI_FAMILY"), {"list": "family"}, {"hint": Texts.say("UI_FAMILY_HINT", {"n": me["family"]["children"].size()})}),
-		Places.option("sidelines", "ui_mist", Texts.say("UI_SIDELINES"), {"soon": "UI_SOON_SIDELINES"}, {"hint": Texts.say("UI_SOON_SIDELINES")})]}]
+		Sidelines.option(v)]}]
 
 
 static func tiles(ui: Object, v: Dictionary, list: String) -> Dictionary:
@@ -30,6 +31,8 @@ static func tiles(ui: Object, v: Dictionary, list: String) -> Dictionary:
 			return _plan(ui, v)
 		"wish":
 			return _wish(ui, v)
+	if list == "sidelines" or list.begins_with("clear_"):
+		return Sidelines.tiles(ui, v, list)
 	return {"title": Texts.say("UI_HIRE"), "shed": [], "noun": Texts.say("UI_CHOOSE"), "all": {}, "start": 0, "tiles": _hire(ui, v)}
 
 

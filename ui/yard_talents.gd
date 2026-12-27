@@ -2,6 +2,7 @@ extends RefCounted
 ## Talentfenster im Haupthaus: je Seite ein Baum, sechs Talente in drei Reihen, darunter die Truhe mit den zwei Meisterstücken.
 ## Zustand (Baum, Auswahl) hält diese Datei, den Betrieb („talents“, „master“) hält yard.gd.
 
+const Sound := preload("res://ui/sound.gd")
 const Pen := preload("res://ui/pen.gd")
 const Art := preload("res://ui/art.gd")
 const Texts := preload("res://io/texts.gd")
@@ -91,13 +92,13 @@ func confirm() -> void:
 		yard.mode = "master"
 		master = maxi(0, _chosen())
 	else:
-		yard.say(Texts.reason("tree_not_full"))
+		yard.refuse(Texts.reason("tree_not_full"))
 
 
 func _learn(entry: Dictionary) -> void:
 	var why: String = _reason(entry)
 	if why != "":
-		yard.say(why)
+		yard.refuse(why)
 		return
 	yard.game.act({"type": "learn", "talent": entry["id"]})
 
