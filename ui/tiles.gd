@@ -46,6 +46,12 @@ static func draw(pen: Pen, x: float, y: float, t: Dictionary, on: bool, name: St
 			_lord(pen, x, y, t)
 		"tool":
 			_tool(pen, x, y, t)
+		"want":
+			pen.fill(x + 4, y + 11, 54, 30, Pen.INK)
+			pen.art("ui_ware_" + str(t["good"]), x + 5, y + 12)
+			pen.title(x + 31, y + 48, Texts.money(t["each"], "SHORT"), Pen.INK, 0)
+			pen.text(x + 31, y + 60, Texts.say("UI_OWN_EACH"), Pen.INK, 0)
+			pen.text(x + 31, y + 74, t["when"], Pen.BROWN, 0)
 		"note":
 			_note(pen, x, y, t, season)
 		"build":

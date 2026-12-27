@@ -3539,3 +3539,33 @@ msgstr "Obst im Herbst"
 
 msgid "UI_SIDE_LINE_SPINNING"
 msgstr "Garn im Winter"
+
+msgid "UI_OWN"
+msgstr "Eigener Zettel"
+
+msgid "UI_OWN_UP"
+msgstr "Eigenen aushängen"
+
+msgid "UI_OWN_HINT"
+msgstr "Du suchst was. Ein anderer Hof kann liefern, das Geld liegt so lange im Kontor."
+
+msgid "UI_OWN_DOWN"
+msgstr "Zettel abnehmen"
+
+msgid "UI_OWN_DOWN_HINT"
+msgstr "Gesucht: {n} {unit} {what}. Du bekommst {money} zurück."
+
+msgid "UI_OWN_PRICE"
+msgstr "Heute {money} das Stück. Frist: {when}."
+
+msgid "UI_OWN_POST"
+msgstr "Aushängen"
+
+msgid "UI_OWN_NEXT"
+msgstr "Weiter"
+
+msgid "UI_OWN_FOR"
+msgstr "{n} {unit} {what}, {when}"
+
+msgid "UI_OWN_EACH"
+msgstr "das Stück"

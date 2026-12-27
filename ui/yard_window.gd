@@ -233,7 +233,7 @@ func _count(box: Rect2) -> void:
 	var pen: Pen = yard._pen
 	var c: Dictionary = yard.count_now()
 	var said: Array = c["preview"].call(yard.amount)
-	var label: String = (yard.tile_now()["second"] if yard.bidding else yard.tile_now()["act"])["label"]
+	var label: String = c.get("label", (yard.tile_now()["second"] if yard.bidding else yard.tile_now()["act"])["label"])
 	var x: float = box.position.x + 4
 	var y: float = box.end.y - _count_high() - 3
 	pen.fill(x, y, box.size.x - 8, _count_high(), Pen.DARK)
@@ -251,7 +251,7 @@ func _count(box: Rect2) -> void:
 	var at: float = x + 3
 	for part: Array in [["prev", "-10", less], ["left", "-1", less], ["", "", true], ["right", "+1", more], ["next", "+10", more], ["x", Texts.say("UI_DO_MOST"), more]]:
 		if part[0] == "":
-			pen.title(at + 17, y + 6, Texts.money(yard.amount, "SHORT") if c.get("in_tile", false) else str(yard.amount), Pen.WHITE, 0, Pen.INK)
+			pen.title(at + 17, y + 6, Texts.money(yard.amount, "SHORT") if c.get("in_tile", false) or c.get("money", false) else str(yard.amount), Pen.WHITE, 0, Pen.INK)
 			at += 36
 			continue
 		var wide: float = maxf(20, ceilf(Pen.width(part[1])) + 8)

@@ -71,6 +71,8 @@ func _fill_office(game: Object) -> void:
 		state["contracts"].append({"id": state["next_id"], "owner": -1, "taker": c[2], "good": c[0], "qty": c[1], "delivered": 0, "price": MONEY, "due": int(state["round"]) + 1,
 			"color": "COLOR_BLACK_PIED" if c[0] == "cattle" else "", "max_years": 12 if c[0] == "cattle" else 0, "counts": true})
 		state["next_id"] += 1
+	# Zwei Menschen am Gerät, damit auch das Fenster für den eigenen Zettel gemessen wird.
+	state["farms"][1]["control"] = "human"
 
 
 func _measure(main: Control) -> void:
@@ -168,7 +170,7 @@ func _extreme(v: Variant, key: String = "") -> Variant:
 	if v is Array:
 		return v.map(func(e: Variant) -> Variant: return _extreme(e, key))
 	if v is int:
-		if key in ["money", "ask", "price", "rent", "corvee_fee", "day_value", "day_price", "total"]:
+		if key in ["money", "ask", "price", "rent", "corvee_fee", "day_value", "day_price", "total", "each"]:
 			return MONEY
 		if key in ["qty", "open", "qty_max", "manure", "rye", "oats", "hay"]:
 			return MANY

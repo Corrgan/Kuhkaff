@@ -68,7 +68,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _sidelines, _free_plots, _side_coins, _carpenter, _workshops, _office, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder_after_load, _mudder]:
+	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _sidelines, _free_plots, _side_coins, _carpenter, _workshops, _office, _own_notice, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder_after_load, _mudder]:
 		if str(args["only"]) != "" and part.get_method() != args["only"]:
 			continue
 		motor.hits.clear()
@@ -1551,6 +1551,42 @@ func _side_coins() -> void:
 
 func _coins_up() -> Array:
 	return main.game.map._world.get_children().filter(func(n: Node) -> bool: return n is Amount)
+
+
+## Eigener Zettel: nur mit zwei Menschen am Gerät. Ware, Menge, Preis, aushängen und wieder abnehmen.
+func _own_notice() -> void:
+	await _start(7, 1, 4)
+	await hand.go_to("office")
+	same(yard().place("office")["options"].map(func(o: Dictionary) -> String: return o["id"]), ["board"], "allein gibt es keinen eigenen Zettel")
+	await hand.leave()
+	var state: Dictionary = main.game.play.session.game.state
+	state["farms"][1]["control"] = "human"
+	state["farms"][0]["money"] = 2000
+	main.game.refresh()
+	await hand.frames(3)
+	await hand.option("office", "own")
+	same([yard().mode, yard().list], ["tiles", "own"], "das Fenster mit den Waren")
+	await hand.to_tile("rye")
+	await hand.command("a")
+	same(yard().mode, "count", "erst die Menge")
+	var qty: int = yard().amount
+	await hand.command("a")
+	same([yard().mode, yard().count_now().get("money", false)], ["count", true], "dann der Preis")
+	await hand.command("b")
+	same([yard().mode, yard().amount, yard().count_now().has("next")], ["count", qty, true], "zurück zur Menge")
+	await hand.command("a")
+	var price: int = yard().amount
+	await hand.command("a")
+	await hand.settle()
+	var mine: Array = state["contracts"].filter(func(c: Dictionary) -> bool: return int(c["owner"]) == 0)
+	same([mine.size(), 2000 - int(state["farms"][0]["money"])], [1, price], "der Zettel hängt, das Geld liegt im Kontor")
+	if mine.size() == 1:
+		same([mine[0]["good"], int(mine[0]["qty"])], ["rye", qty], "mit Ware und Menge")
+	await hand.leave()
+	await hand.option("office", "withdraw")
+	await hand.settle()
+	same([state["contracts"].filter(func(c: Dictionary) -> bool: return int(c["owner"]) == 0).size(), int(state["farms"][0]["money"])], [0, 2000], "abgenommen, Geld zurück")
+	await hand.leave()
 
 
 ## Mudder: ein Jahr genau nach ihren Sätzen, mit dem Gerät dieses Laufs. Und eines, in dem keiner auf sie hört.

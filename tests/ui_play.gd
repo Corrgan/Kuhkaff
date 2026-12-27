@@ -109,7 +109,8 @@ func _go() -> void:
 func _reference(data: Dictionary, config: Dictionary, character: String, rounds: int) -> Session:
 	var session: Session = Session.for_game(Core.create(data, config)["game"])
 	session.controllers[0] = Whole.new(data, data["characters"][character])
-	# Eigene Zettel kann die Bedienung noch nicht. Raus, sobald ui_driver.gd die Züge kann.
+	# Eigene Zettel gibt es in der Bedienung nur mit mehreren Menschen, hier spielt einer. Dazu nur in ganzen Groschen
+	# und mit fester Frist; die Regel-KI bietet in Pfennigen. Geprüft wird das Aushängen in ui_round.gd.
 	session.controllers[0].closed = ["post"]
 	while (rounds == 0 or int(session.game.state["round"]) < rounds) and session.step():
 		pass

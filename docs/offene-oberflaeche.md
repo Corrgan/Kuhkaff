@@ -11,7 +11,7 @@
 - Meldungen unten links werden nie abgeschnitten: höchstens zwei Zeilen, wenn nötig über der Hinweiszeile. Ein Test prüft alle Meldungen aus de.po auf Überlänge.
 
 ### Schmied und Kontor
-- Eigene Aufträge aushängen gibt es in der Oberfläche noch nicht, auch nicht mit mehreren Menschen.
+- Eigener Zettel nur, wenn an einem Gerät mindestens zwei Menschen spielen (Regel 14, Vorlage 9): Kontor → „Eigener Zettel“ oder X im Kontorfenster; erst Ware, dann Menge, dann Preis in ganzen Groschen (vorgeschlagen ein Fünftel über heute). Die Frist steht fest: höchstens zwei Jahreszeiten, Milch die laufende. Abnehmen geht am Kontor, das Geld kommt zurück.
 - Beim Werkzeug steht „vorher → nachher“ in Arbeitstagen, bei der Mistforke „2 je Tag“.
 - Wagen und Kuhaufträge: Passen mehrere Kühe, fragt die Kachel, welche (höchstens vier zur Wahl).
 

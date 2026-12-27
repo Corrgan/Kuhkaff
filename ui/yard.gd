@@ -56,6 +56,8 @@ var places: Array[Dictionary] = []
 var everywhere: Array[Dictionary] = []
 ## Wird gerade ein Gebot eingestellt? Dann gehört die Menge zum Bieten, nicht zum Hauptpunkt der Kachel.
 var bidding: bool = false
+## Der zweite Schritt einer Mengenwahl, etwa der Preis nach der Menge. {} = der erste.
+var _stage: Dictionary = {}
 ## Gewählter Platz und worin man gerade steckt: „yard“, „menu“, „tiles“, „ask“, „pick“, „count“, „talents“, „master“, „deal“.
 var at: String = ""
 var mode: String = "yard"
@@ -305,6 +307,8 @@ func tile_now() -> Dictionary:
 
 ## Die Menge, die gerade eingestellt wird.
 func count_now() -> Dictionary:
+	if mode == "count" and not _stage.is_empty():
+		return _stage
 	var c: Dictionary = tile_now()["second" if bidding else "act"]["count"]
 	if released and c.has("free"):
 		c = c.merged({"most": c["free"], "least": 1}, true)
@@ -547,6 +551,11 @@ func _confirm() -> void:
 			if amount <= 0:
 				say(c["kept"])
 				return
+			if c.has("next"):
+				_stage = c["next"].call(amount)
+				amount = _stage["start"]
+				touch()
+				return
 			var move: Dictionary = c["move"].call(amount)
 			mode = "tiles"
 			if _direct:
@@ -566,6 +575,7 @@ func _pick() -> void:
 
 func _start_count(for_bid: bool) -> void:
 	bidding = for_bid
+	_stage = {}
 	mode = "count"
 	released = false
 	amount = count_now()["start"]
@@ -589,6 +599,9 @@ func _step_back() -> void:
 			_close_window()
 		"ask", "pick":
 			mode = "tiles"
+		"count" when not _stage.is_empty():
+			_stage = {}
+			amount = count_now()["start"]
 		"count":
 			mode = "tiles"
 			if _direct:
@@ -1225,7 +1238,7 @@ func hints() -> Array:
 		"count" when count_now().get("in_tile", false):
 			out = [[["ways"], Texts.say("UI_AMOUNT"), 0], [["prev", "next"], Texts.say("UI_TEN_GR"), 0], [["a"], Texts.say("UI_BID"), 0], [["b"], Texts.say("UI_CANCEL"), 0]]
 		"count":
-			out = [[["prev", "next"], Texts.say("UI_DO_TEN"), 0], [["x"], Texts.say("UI_DO_MOST"), 0], [["a"], tile_now()["act"]["label"], 0], [["b"], Texts.say("UI_BACK"), 0]]
+			out = [[["prev", "next"], Texts.say("UI_DO_TEN"), 0], [["x"], Texts.say("UI_DO_MOST"), 0], [["a"], count_now().get("label", tile_now()["act"]["label"]), 0], [["b"], Texts.say("UI_BACK"), 0]]
 			if count_now().has("kept"):
 				out.insert(2, [["page_next"], Texts.say("UI_KEEP_AGAIN" if released else "UI_KEEP_RELEASE"), 0])
 	return out
