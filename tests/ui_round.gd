@@ -9,6 +9,7 @@ const Replay := preload("res://control/replay.gd")
 const Canon := preload("res://core/canon.gd")
 const TalentRules := preload("res://core/talents.gd")
 const Pen := preload("res://ui/pen.gd")
+const Sound := preload("res://ui/sound.gd")
 const Pixel := preload("res://ui/pixel.gd")
 const Args := preload("res://tools/args.gd")
 const Driver := preload("res://tests/ui_driver.gd")
@@ -69,7 +70,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _sidelines, _free_plots, _side_coins, _carpenter, _workshops, _office, _own_notice, _own_served, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder_after_load, _mudder]:
+	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _market, _manor, _people, _talents, _family, _sidelines, _free_plots, _side_coins, _carpenter, _workshops, _office, _own_notice, _own_served, _sounds, _heir, _report_order, _sell_list, _triggers, _all_open, _lost, _evening, _bailiff, _vibration, _pointer, _seed, _board, _every_button, _mudder_leads, _mudder_after_load, _mudder]:
 		if str(args["only"]) != "" and part.get_method() != args["only"]:
 			continue
 		motor.hits.clear()
@@ -939,6 +940,11 @@ func _bailiff() -> void:
 	motor.hits.clear()
 	await hand.skip_film()
 	same(main.game.bailiff.buttons[0].get_theme_font("font"), Pixel.font(Pen.SMALL), "der Vogt spricht in der Schrift aus Punkten")
+	var strip: FontFile = Pixel.font(Pen.LARGE)
+	var minus: Rect2 = strip.get_glyph_uv_rect(0, Vector2i(strip.fixed_size, 0), "-".unicode_at(0))
+	var clear: Array = [minus.position.x - 1, minus.end.x].map(func(x: float) -> float:
+		return range(int(minus.size.y)).map(func(y: int) -> float: return strip.get_texture_image(0, Vector2i(strip.fixed_size, 0), 0).get_pixel(int(x), int(minus.position.y) + y).a).max())
+	same(clear, [0.0, 0.0], "neben jedem Zeichen ist Luft, sonst zieht es Striche vom Nachbarn mit")
 	# Sprechzeile und Leiste wachsen gleich, auch wo nur die Höhe oder nur die Breite für mehr reicht.
 	var was: Vector2i = root.size
 	for size: Vector2i in [Vector2i(3840, 2160), Vector2i(3840, 2118), Vector2i(1600, 1200)]:
@@ -960,6 +966,51 @@ func _bailiff() -> void:
 	await hand.until_free()
 	Rumble.stop()
 	motor.hits.clear()
+
+
+## Die Töne: zu jedem Anlass der richtige, Menüs hörbar, der Schalter wirkt und gilt nach dem Neustart.
+func _sounds() -> void:
+	await _start(7, 1, 4)
+	same([Settings.sound, Settings.volume, Sound.looping()], [true, 8, "schleife_hof_sommer"], "ab Werk an, im Sommer läuft der Hof")
+	Sound.heard.clear()
+	if hand.device != "mouse":
+		await hand.command("right")
+		await hand.frames(2)
+		same(Sound.heard, ["menue_waehlen"] as Array[String], "Auswahl wandert")
+	Sound.heard.clear()
+	await hand.perform({"type": "sell_good", "farm": 0, "good": "milk", "qty": 1})
+	await hand.settle()
+	ok(Sound.heard.has("muenze_auf"), "Verkaufen klimpert: " + str(Sound.heard))
+	await hand.leave()
+	Sound.heard.clear()
+	main.game.act({"type": "sell_good", "farm": 0, "good": "milk", "qty": 100000})
+	await hand.frames(2)
+	same(Sound.heard, ["menue_geht_nicht"] as Array[String], "Absage")
+	await hand.frames(20)
+	Sound.heard.clear()
+	await hand.hold_end()
+	await hand.until_free()
+	await create_timer(2.0).timeout
+	ok(Sound.heard.has("feierabendglocke") and Sound.heard.has("hahn_1"), "Glocke, dann der Hahn: " + str(Sound.heard))
+	await hand.menu()
+	await hand.press("settings")
+	await hand.press("quieter")
+	same([Settings.volume, Sound.volume], [7, 7], "leiser")
+	await hand.press("sound")
+	Sound.heard.clear()
+	await hand.press("back")
+	await hand.press("continue")
+	if hand.device != "mouse":
+		await hand.command("right")
+	await hand.frames(3)
+	same([Settings.sound, Sound.looping(), Sound.heard.size()], [false, "", 0], "aus heißt aus")
+	Settings.read()
+	same([Settings.sound, Settings.volume], [false, 7], "gilt auch nach dem Neustart")
+	Settings.sound = true
+	Settings.volume = 8
+	Settings.write()
+	Sound.enabled = true
+	Sound.volume = 8
 
 
 ## Der Schalter im Menü: Probe beim Einschalten, bei „aus“ kein einziger Aufruf, gilt auch nach dem Neustart.

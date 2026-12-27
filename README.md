@@ -33,3 +33,8 @@ absprechen. Mehr steht in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Programm: [MIT](LICENSE). Bilder, Töne und Texte: [CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0.txt).
 Einzelheiten in [LIZENZEN.md](LIZENZEN.md).
+
+## Danke
+
+Die Tieraufnahmen und viele Handgriffe stammen von Joseph Sardin und Pablo Bergel, bereitgestellt unter CC0 auf
+[BigSoundBank](https://bigsoundbank.com). Einzelheiten in [assets/audio/QUELLEN.md](assets/audio/QUELLEN.md).

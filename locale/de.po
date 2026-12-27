@@ -3581,3 +3581,24 @@ msgstr "je Kanne"
 
 msgid "UI_LINE_OFFICE_ONE"
 msgstr "1 Aushang, {held} angenommen"
+
+msgid "UI_SOUND_ON"
+msgstr "Töne: an, Lautstärke {n} von 10"
+
+msgid "UI_SOUND_OFF"
+msgstr "Töne: aus"
+
+msgid "UI_SOUND_TEXT"
+msgstr "Tiere, Handgriffe, Menüs und im Sommer der Hof im Hintergrund."
+
+msgid "UI_SOUND_TURN_OFF"
+msgstr "Töne ausschalten"
+
+msgid "UI_SOUND_TURN_ON"
+msgstr "Töne einschalten"
+
+msgid "UI_SOUND_QUIETER"
+msgstr "Leiser"
+
+msgid "UI_SOUND_LOUDER"
+msgstr "Lauter"

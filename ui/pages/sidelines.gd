@@ -19,7 +19,7 @@ static func places(_ui: Object, v: Dictionary) -> Array:
 	for i: int in int(side["slots"]):
 		if at.has(i + 1):
 			var id: String = at[i + 1]["id"]
-			out.append({"id": "side%d" % i, "name": _name(id), "line": _line(at[i + 1]), "quick": -1, "look": "", "pennants": {},
+			out.append({"voice": ["huhn", "huhn_2"] if id == "henhouse" else [], "id": "side%d" % i, "name": _name(id), "line": _line(at[i + 1]), "quick": -1, "look": "", "pennants": {},
 				"options": [Places.option("clear", "ui_mist", Texts.say("UI_SIDE_CLEAR"), {"list": "clear_" + id}, {"hint": Texts.say("UI_SIDE_CLEAR_HINT")})]})
 		elif not free:
 			free = true

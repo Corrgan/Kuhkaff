@@ -2,6 +2,7 @@ extends ScrollContainer
 ## Scrollbare Seite aus Überschriften, Karten und Knöpfen. Wird nach jedem Zug neu aufgebaut.
 ## Jeder Knopf trägt eine Kennung (id). Nach dem Neuaufbau bleibt die Auswahl beim Knopf mit derselben Kennung.
 
+const Sound := preload("res://ui/sound.gd")
 const Look := preload("res://ui/look.gd")
 const Pixel := preload("res://ui/pixel.gd")
 const Pen := preload("res://ui/pen.gd")
@@ -106,6 +107,7 @@ func button(into: Container, id: String, label: String, hint: String, reason: St
 	b.focus_entered.connect(hinted.emit.bind(b))
 	b.mouse_entered.connect(hinted.emit.bind(b))
 	b.pressed.connect(func() -> void:
+		Sound.menu("menue_bestaetigen" if str(b.get_meta("reason", "")) == "" else "menue_geht_nicht")
 		hinted.emit(b)
 		if reason == "":
 			action.call())

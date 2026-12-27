@@ -27,19 +27,26 @@ static func font(name: String) -> FontFile:
 	out.fixed_size = high
 	out.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_ENABLED
 	var size := Vector2i(high, 0)
-	out.set_texture_image(0, size, 0, Art.frame(name).get_image())
 	out.set_cache_ascent(0, high, ascent)
 	out.set_cache_descent(0, high, high - ascent)
-	var x: int = 0
+	# Im Schriftbild stehen die Zeichen ohne Luft. Beim Vergrößern griffe die Grafikkarte am Rand ins Nachbarzeichen
+	# und zöge dünne Striche, deshalb bekommt jedes rundum einen leeren Punkt.
+	var strip: Image = Art.frame(name).get_image()
+	var apart := Image.create_empty(strip.get_width() + 2 * (e["widths"] as Array).size(), high + 2, false, strip.get_format())
+	var from: int = 0
+	var x: int = 1
 	for i: int in (e["widths"] as Array).size():
 		var wide: int = e["widths"][i]
 		var code: int = String(e["glyphs"])[i].unicode_at(0)
 		out.set_glyph_advance(0, high, code, Vector2(wide + int(e["gap"]), 0))
 		out.set_glyph_offset(0, size, code, Vector2(0, -ascent))
 		out.set_glyph_size(0, size, code, Vector2(wide, high))
-		out.set_glyph_uv_rect(0, size, code, Rect2(x, 0, wide, high))
+		apart.blit_rect(strip, Rect2i(from, 0, wide, high), Vector2i(x, 1))
+		out.set_glyph_uv_rect(0, size, code, Rect2(x, 1, wide, high))
 		out.set_glyph_texture_idx(0, size, code, 0)
-		x += wide
+		from += wide
+		x += wide + 2
+	out.set_texture_image(0, size, 0, apart)
 	_fonts[name] = out
 	return out
 

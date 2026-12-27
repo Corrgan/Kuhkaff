@@ -2,6 +2,7 @@ extends Control
 ## Der Vogt kommt (Regel 8): hereinkommen, Hand aufhalten, Antwort wählen, Ausgang. Jeder Film lässt sich überspringen.
 ## Welche Antworten es gibt, was sie bringen und mit welcher Chance, steht alles in der Sicht.
 
+const Sound := preload("res://ui/sound.gd")
 const Scene := preload("res://ui/scene.gd")
 const Amount := preload("res://ui/amount.gd")
 const Art := preload("res://ui/art.gd")
@@ -220,6 +221,7 @@ func _button(id: String, text: String, reason: String, action: Callable) -> Butt
 	b.set_meta("id", id)
 	b.set_meta("reason", reason)
 	b.pressed.connect(func() -> void:
+		Sound.menu("menue_bestaetigen" if reason == "" else "menue_geht_nicht")
 		if reason == "":
 			action.call())
 	_rows.add_child(b)

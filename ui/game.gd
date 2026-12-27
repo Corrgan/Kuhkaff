@@ -1,6 +1,7 @@
 extends Control
 ## Spielbildschirm: die Karte, darauf die Bedienung des Hofs, darüber Handelsfenster und Vogt. Schickt nur Züge und zeigt nur die Sicht des eigenen Hofs.
 
+const Sound := preload("res://ui/sound.gd")
 const Settings := preload("res://io/settings.gd")
 const Match := preload("res://ui/match.gd")
 const Map := preload("res://ui/map.gd")
@@ -254,16 +255,61 @@ func reason_for(move: Dictionary) -> String:
 func act(move: Dictionary) -> bool:
 	var got: Dictionary = play.submit(_full(move))
 	if not got["ok"]:
-		yard.say(Texts.reason(got["reason"]))
+		yard.refuse(Texts.reason(got["reason"]))
 		return false
 	var said: Array = []
+	_sound_move(move["type"])
 	for e: Dictionary in got["events"]:
+		_sound_event(e)
 		if FELT.has(e["key"]):
 			Rumble.play(FELT[e["key"]])
 		said.append(Words.event(e))
 	yard.answer(" ".join(said) if not said.is_empty() else _done(move))
 	refresh()
 	return true
+
+
+## Die Schleife, die zum Bild gehört. Für den Hof gibt es bisher nur die vom Sommer.
+func background() -> String:
+	if _view.is_empty() or bailiff.visible:
+		return ""
+	if trade.visible:
+		return "schleife_markt"
+	return "schleife_hof_sommer" if int(_view["season"]) == 1 else ""
+
+
+func _sound_move(type: String) -> void:
+	match type:
+		"care":
+			Sound.play(Sound.next(["kuh_1", "kuh_2", "kuh_3"]))
+		"manure":
+			Sound.play("mist_forke")
+		"mow":
+			Sound.play("sense")
+		"end_turn":
+			Sound.play("feierabendglocke")
+
+
+func _sound_event(e: Dictionary) -> void:
+	match e["key"]:
+		"GOOD_SOLD":
+			Sound.play("muenze_auf")
+		"BID_YES":
+			Sound.play("handschlag")
+		"COW_BOUGHT", "COW_SOLD":
+			Sound.play("handschlag")
+			Sound.play("kuh_2" if e["key"] == "COW_BOUGHT" else "kuh_3", 0.9)
+		"BID_NO", "BID_INSULT":
+			Sound.menu("menue_geht_nicht")
+		"TOOL_BOUGHT", "REPAIRED":
+			Sound.play("amboss")
+		"PROPOSE_NO":
+			Sound.play("korb")
+		"CONTRACT_DONE", "CONTRACT_DONE_COW":
+			Sound.play("auftrag_erfuellt")
+		"SIDELINE_BOUGHT":
+			if e["args"]["thing"] == "SIDELINE_HENHOUSE":
+				Sound.play("hahn_2")
 
 
 ## Antwort für die Züge beim Lehnsherrn und Gesinde, zu denen der Regelkern nichts sagt.
@@ -291,7 +337,7 @@ func act_all(moves: Array) -> void:
 func end_day() -> void:
 	var why: String = reason_for({"type": "end_turn"})
 	if why != "":
-		yard.say(why)
+		yard.refuse(why)
 	elif bailiff_waits():
 		visit_bailiff()
 	elif Words.short(data, _view) > 0 or not lost_work().is_empty():
@@ -363,6 +409,7 @@ func visit_bailiff() -> void:
 	yard.pause()
 	bailiff.open(_view)
 	Rumble.play("knock")
+	Sound.play("tuer_holz")
 
 
 func leave_bailiff() -> void:
@@ -446,11 +493,18 @@ func refresh_now() -> void:
 ## Hält zu Beginn jeder Runde fest, was da war.
 func _remember() -> void:
 	var mark: Dictionary = _marks.get(viewer, {})
+	var me: Dictionary = _view["me"]
+	var level: int = me["talents"]["level"]
+	if not mark.is_empty() and level > int(mark["level"]):
+		Sound.play("stufe_auf", 0.5)
+		mark["level"] = level
 	if not mark.is_empty() and int(mark["round"]) == int(_view["round"]):
 		return
-	var me: Dictionary = _view["me"]
+	if not mark.is_empty():
+		# Nach der Feierabendglocke kräht der Hahn den neuen Tag ein.
+		Sound.play("hahn_1", 1.5)
 	var now: Dictionary = {"money": me["money"], "days": me["days"], "manure": me["manure"], "reputation": me["reputation"], "favor": me["favor"]}.merged(me["stock"])
-	_marks[viewer] = {"round": _view["round"], "now": now, "before": mark.get("now", {})}
+	_marks[viewer] = {"level": level, "round": _view["round"], "now": now, "before": mark.get("now", {})}
 
 
 ## Veränderung seit Beginn der letzten Runde. Leer in der ersten Runde und gleich nach dem Laden.

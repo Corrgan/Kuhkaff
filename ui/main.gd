@@ -1,6 +1,7 @@
 extends Control
 ## Wurzel der Bedienung: Startbild, Spiel und die Blätter darüber (Menü, Hilfe, Abschluss, Endstand, Gerät weitergeben).
 
+const Sound := preload("res://ui/sound.gd")
 const Loader := preload("res://io/data_loader.gd")
 const Saves := preload("res://io/saves.gd")
 const Texts := preload("res://io/texts.gd")
@@ -66,6 +67,9 @@ func _ready() -> void:
 	if Settings.trouble != "":
 		Journal.line(Settings.trouble)
 	Rumble.enabled = Settings.vibration
+	Sound.setup(self)
+	Sound.enabled = Settings.sound
+	Sound.volume = Settings.volume
 	if not loaded["ok"]:
 		for e: Dictionary in loaded["errors"]:
 			add_child(Look.label(Texts.say(e["key"], e["args"]), Look.HEAD, Color.WHITE))
@@ -80,6 +84,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	Sound.stop()
 	Rumble.stop()
 	Journal.stop()
 
@@ -146,6 +151,7 @@ func _lock(on: bool) -> void:
 
 func _process(_delta: float) -> void:
 	Rumble.tick()
+	Sound.ambient(game.background() if game != null and game.visible else "")
 	if _dirty and sheet != null:
 		_dirty = false
 		var id: String = sheet.page.focused_id()
@@ -247,6 +253,11 @@ func _input(event: InputEvent) -> void:
 	var key: bool = event is InputEventKey and event.pressed and not event.echo
 	_note_device(event)
 	Rumble.note(event)
+	# Blätter, Vogt und Handel. Der Hof sagt selbst, was er tut.
+	if sheet != null or (game != null and game.visible and game.away()):
+		for pair: Array in [["ui_up", "menue_waehlen"], ["ui_down", "menue_waehlen"], ["ui_left", "menue_waehlen"], ["ui_right", "menue_waehlen"], ["ui_accept", "menue_bestaetigen"], ["ui_cancel", "menue_zurueck"]]:
+			if event.is_action_pressed(pair[0], true):
+				Sound.menu(pair[1])
 	if key and event.keycode == KEY_F9:
 		get_viewport().set_input_as_handled()
 		report_bug()
@@ -901,11 +912,30 @@ func _fill_settings() -> void:
 	_button("back", Texts.say("UI_BACK"), _step_back, "", "", "Main")
 	var f: Container = sheet.page.card(null, Texts.say("UI_DEBUG_ON" if Settings.debug else "UI_DEBUG_OFF"), [Texts.say("UI_DEBUG_TEXT")])
 	_button("debug", Texts.say("UI_DEBUG_TURN_OFF" if Settings.debug else "UI_DEBUG_TURN_ON"), _switch_debug, "", "", "Button", f)
+	var s: Container = sheet.page.card(null, Texts.say("UI_SOUND_ON", {"n": Settings.volume}) if Settings.sound else Texts.say("UI_SOUND_OFF"), [Texts.say("UI_SOUND_TEXT")])
+	_button("sound", Texts.say("UI_SOUND_TURN_OFF" if Settings.sound else "UI_SOUND_TURN_ON"), _set_sound.bind(not Settings.sound, Settings.volume), "", "", "Button", s)
+	if Settings.sound:
+		_button("quieter", Texts.say("UI_SOUND_QUIETER"), _set_sound.bind(true, maxi(1, Settings.volume - 1)), "", "", "Button", s)
+		_button("louder", Texts.say("UI_SOUND_LOUDER"), _set_sound.bind(true, mini(Sound.FULL, Settings.volume + 1)), "", "", "Button", s)
 	var l: Container = sheet.page.card(null, Texts.say("UI_LIST_ON" if Settings.list_auto else "UI_LIST_OFF"), [Texts.say("UI_LIST_TEXT")])
 	_button("list_auto", Texts.say("UI_LIST_TURN_OFF" if Settings.list_auto else "UI_LIST_TURN_ON"), func() -> void:
 		Settings.list_auto = not Settings.list_auto
 		Settings.write()
 		_dirty = true, "", "", "Button", l)
+
+
+func _set_sound(on: bool, volume: int) -> void:
+	Settings.sound = on
+	Settings.volume = volume
+	Settings.write()
+	Sound.enabled = on
+	Sound.volume = volume
+	if on:
+		Sound.apply()
+		Sound.play("menue_bestaetigen")
+	else:
+		Sound.stop()
+	_dirty = true
 
 
 func _switch_debug() -> void:

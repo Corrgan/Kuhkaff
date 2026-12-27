@@ -3,6 +3,7 @@ extends Control
 ## Am Rand steht nur Anzeige, bedient wird nur der Ort selbst. Was es wo gibt, sagt places.gd; hier wird gewählt und gezeichnet.
 ## Alles in Kartenpunkten: Ein Punkt misst scale_now() Bildschirmpixel (2, 4 oder 8), die kleine Schrift halb so viel.
 
+const Sound := preload("res://ui/sound.gd")
 const Pen := preload("res://ui/pen.gd")
 const Art := preload("res://ui/art.gd")
 const Amount := preload("res://ui/amount.gd")
@@ -360,6 +361,12 @@ func warning(cost: int) -> String:
 	return Texts.say("UI_WARN_RENT", {"money_text": Texts.money(mini(gap, rent), "SHORT")}) if cost > 0 and rent > 0 and gap > 0 else ""
 
 
+## Eine Absage: derselbe Satz, dazu der Ton dafür.
+func refuse(line: String) -> void:
+	Sound.menu("menue_geht_nicht")
+	say(line)
+
+
 func say(line: String) -> void:
 	_note = [line, Time.get_ticks_msec() + NOTE_MSEC]
 	touch()
@@ -420,6 +427,7 @@ func command(c: String) -> void:
 	touch()
 	if held_since >= 0 and c != "hold_off":
 		return
+	_sound_command(c)
 	match c:
 		"left", "right", "up", "down":
 			_move(c)
@@ -461,6 +469,21 @@ func command(c: String) -> void:
 				game.wants.emit("menu")
 			elif short:
 				_show_work()
+
+
+## Menütöne. Was der Zug selbst hören lässt, geht vor.
+func _sound_command(c: String) -> void:
+	match c:
+		"left", "right", "up", "down", "next", "prev", "page_next", "page_prev":
+			Sound.menu("menue_waehlen")
+		"a" when mode == "yard" and not place().get("options", []).is_empty():
+			var voice: Array = place().get("voice", [])
+			# Am Gebäude: sein Laut, sonst die Tür.
+			Sound.menu(Sound.next(voice) if not voice.is_empty() else "tuer_holz")
+		"a", "x":
+			Sound.menu("menue_bestaetigen")
+		"b", "esc" when mode != "yard":
+			Sound.menu("menue_zurueck")
 
 
 func let_go() -> void:
@@ -525,7 +548,7 @@ func _confirm() -> void:
 		"tiles":
 			var t: Dictionary = tile_now()
 			if t["reason"] != "":
-				say(t["reason"])
+				refuse(t["reason"])
 			elif t["act"].has("pick"):
 				_pick()
 			elif t["act"].has("deal"):
@@ -542,14 +565,14 @@ func _confirm() -> void:
 		"pick":
 			var o: Dictionary = option()
 			if o["reason"] != "":
-				say(o["reason"])
+				refuse(o["reason"])
 				return
 			mode = "tiles"
 			_do(o)
 		"count":
 			var c: Dictionary = count_now()
 			if amount <= 0:
-				say(c["kept"])
+				refuse(c["kept"])
 				return
 			if c.has("next"):
 				_stage = c["next"].call(amount)
@@ -650,7 +673,7 @@ func _do(o: Dictionary) -> void:
 	if o.is_empty():
 		return
 	if o["reason"] != "":
-		say(o["reason"])
+		refuse(o["reason"])
 		return
 	var action: Dictionary = o["action"]
 	if action.has("moves"):

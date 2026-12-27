@@ -2,6 +2,7 @@ extends RefCounted
 ## Fragen und Bangen: links, um wen es geht und woraus die Chance besteht, rechts die Punkte dazu. Antrag im Krug und Lehrstelle.
 ## Was darin steht, sagt die Seite (tavern.gd, people.gd) mit deal(); den Betrieb („deal“) hält yard.gd.
 
+const Sound := preload("res://ui/sound.gd")
 const Pen := preload("res://ui/pen.gd")
 const Art := preload("res://ui/art.gd")
 const Texts := preload("res://io/texts.gd")
@@ -41,7 +42,7 @@ func move(way: String) -> void:
 func confirm() -> void:
 	var row: Dictionary = spec()["rows"][pick]
 	if row["reason"] != "":
-		yard.say(row["reason"])
+		yard.refuse(row["reason"])
 	elif row.has("toggle"):
 		on[row["toggle"]] = not on.get(row["toggle"], false)
 	else:

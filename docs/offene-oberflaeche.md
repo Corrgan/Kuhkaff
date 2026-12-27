@@ -52,3 +52,4 @@
 - Mausklick auf Mudders Kasten führt zur Stelle. Liegt sie auf einer anderen Karte, ist der Kartenwechsler umrahmt; liegt sie außer Sicht, ein kleiner Rahmen mit Pfeil am Bildrand.
 - „Info“ unten wirkt mit der Maus, solange die Taste gehalten wird, wie auf Tastatur und Controller.
 - Nebenbei: Mudders Winterschritt zeigt auf den ersten freien Platz, nicht aufs Haupthaus (das läge halb hinter ihrem Kasten). Eine gekaufte Sache steht im Fenster als „am Hof“.
+- Töne: Der Hof läuft nur im Sommer mit Hintergrund (es gibt nur die Sommerschleife), der Markt im Handelsfenster. Ohne eigenen Laut klingt ein Gebäude beim Öffnen wie eine Tür, der Stall muht, der Hühnerstall gackert, sein Kauf kräht (`hahn_2`). Ein Ton zum Ereignis geht vor dem Klick, der es ausgelöst hat. Ab Werk an, Lautstärke 8 von 10, zu verstellen unter Einstellungen.
