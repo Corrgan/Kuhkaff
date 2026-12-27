@@ -5,6 +5,7 @@ extends Node2D
 const Art := preload("res://ui/art.gd")
 const Pen := preload("res://ui/pen.gd")
 const Pixel := preload("res://ui/pixel.gd")
+const Sheet := preload("res://ui/sheet.gd")
 const Texts := preload("res://io/texts.gd")
 
 signal finished
@@ -82,7 +83,7 @@ func _say(s: Dictionary) -> void:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	# Ein Schriftpunkt misst so viele Bildschirmpixel wie auf den Blättern.
-	var point: float = 4.0 if get_window().size.y >= 1080 else 2.0
+	var point: float = Sheet.zoom_for(get_window().size)
 	l.scale = Vector2.ONE * (point / get_window().content_scale_factor) / scale
 	l.size = Vector2(int(s["width"]), 40) / l.scale
 	l.position = Art.vec(s["at"]) - Vector2(int(s["width"]) / 2, 40)

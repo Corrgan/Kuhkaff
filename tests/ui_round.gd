@@ -939,6 +939,17 @@ func _bailiff() -> void:
 	motor.hits.clear()
 	await hand.skip_film()
 	same(main.game.bailiff.buttons[0].get_theme_font("font"), Pixel.font(Pen.SMALL), "der Vogt spricht in der Schrift aus Punkten")
+	# Sprechzeile und Leiste wachsen gleich, auch wo nur die Höhe oder nur die Breite für mehr reicht.
+	var was: Vector2i = root.size
+	for size: Vector2i in [Vector2i(3840, 2160), Vector2i(3840, 2118), Vector2i(1600, 1200)]:
+		root.size = size
+		await hand.frames(20)
+		var said: Array = main.game.bailiff._scene.get_children().filter(func(n: Node) -> bool: return n is Label and not n.is_queued_for_deletion())
+		same([root.size, said.is_empty()], [size, false], "der Vogt sagt etwas")
+		if not said.is_empty():
+			same(said[0].get_global_transform().get_scale().x, main.game.bailiff._holder.get_global_transform().get_scale().x, "Sprechzeile so groß wie die Leiste bei %s" % size)
+	root.size = was
+	await hand.frames(5)
 	await hand.press("answer:honest")
 	await hand.skip_film()
 	await hand.press("bailiff_close")

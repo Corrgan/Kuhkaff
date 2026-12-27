@@ -18,6 +18,14 @@ const SCALES: Array[int] = [8, 4, 2]
 const NATIVE := Vector2i(480, 270)
 
 
+## Bildschirmpixel je Punkt in einem Fenster dieser Größe.
+static func zoom_for(window: Vector2i) -> int:
+	for s: int in SCALES:
+		if NATIVE.x * s <= window.x and NATIVE.y * s <= window.y:
+			return s
+	return SCALES[-1]
+
+
 ## wide ist die Größe in Punkten.
 func _init(title: String, wide: Vector2, two_columns: bool, refresh: Callable, dim: float = 0.45) -> void:
 	theme = Pixel.theme()
@@ -69,11 +77,7 @@ func _exit_tree() -> void:
 
 func _fit() -> void:
 	var window: Window = get_window()
-	var zoom: int = SCALES[-1]
-	for s: int in SCALES:
-		if NATIVE.x * s <= window.size.x and NATIVE.y * s <= window.size.y:
-			zoom = s
-			break
+	var zoom: int = zoom_for(window.size)
 	var unit: float = zoom / window.content_scale_factor
 	scale = Vector2(unit, unit)
 	position = Vector2.ZERO

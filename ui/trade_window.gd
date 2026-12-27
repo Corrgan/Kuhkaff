@@ -101,11 +101,7 @@ func _ready() -> void:
 ## Wie die Blätter: als Ganzes so vergrößert wie der Hof.
 func _fit() -> void:
 	var window: Window = get_window()
-	var zoom: int = Sheet.SCALES[-1]
-	for s: int in Sheet.SCALES:
-		if Sheet.NATIVE.x * s <= window.size.x and Sheet.NATIVE.y * s <= window.size.y:
-			zoom = s
-			break
+	var zoom: int = Sheet.zoom_for(window.size)
 	var unit: float = zoom / window.content_scale_factor
 	_holder.scale = Vector2(unit, unit)
 	_holder.size = size / unit

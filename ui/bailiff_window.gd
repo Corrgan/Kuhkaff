@@ -98,11 +98,7 @@ func _exit_tree() -> void:
 
 func _fit() -> void:
 	var window: Window = get_window()
-	var zoom: int = Sheet.SCALES[-1]
-	for s: int in Sheet.SCALES:
-		if Sheet.NATIVE.x * s <= window.size.x and Sheet.NATIVE.y * s <= window.size.y:
-			zoom = s
-			break
+	var zoom: int = Sheet.zoom_for(window.size)
 	_holder.scale = Vector2.ONE * (zoom / window.content_scale_factor)
 	_holder.size = Vector2(window.size) / zoom
 
