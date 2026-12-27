@@ -24,6 +24,15 @@ spielen, allein gegen Computerhöfe oder reihum an einem Gerät. Regeln, Zahlen 
 
 [Godot 4.8](https://godotengine.org/) mit GDScript, geplant für Linux und Windows.
 
+## Starten
+
+Gebraucht wird [Godot 4.8](https://godotengine.org/). Im Projektordner:
+
+```
+godot --headless --path . --import   # einmalig
+godot --path .
+```
+
 ## Mitmachen
 
 Ideen und Fehler gern als [Issue](https://github.com/Corrgan/Kuhkaff/issues). Vor größeren Änderungen bitte erst kurz
