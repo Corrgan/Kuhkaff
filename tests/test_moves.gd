@@ -28,7 +28,6 @@ func test_refuses_forbidden_work() -> void:
 	refuse(game, {"farm": 0, "type": "corvee", "mode": "work"}, "wrong_season")
 	refuse(game, {"farm": 0, "type": "hire_hand"}, "wrong_season")
 	refuse(game, {"farm": 0, "type": "hire_laborer"}, "wrong_season")
-	refuse(game, {"farm": 0, "type": "ask_land", "kind": "field"}, "wrong_season")
 	refuse(game, {"farm": 0, "type": "care", "cow": 999}, "no_such_cow")
 	refuse(game, {"farm": 0, "type": "care", "cow": game.state["farms"][1]["cows"][0]["id"]}, "no_such_cow")
 	accept(game, {"farm": 0, "type": "sow", "field": 2, "crop": "oats"})
@@ -109,6 +108,16 @@ func test_every_legal_move_works() -> void:
 		seen[m["type"]] = true
 		for move: Dictionary in _spelled_out(m):
 			ok(copy_of(other).apply(move)["ok"], "angeboten, aber abgelehnt: %s" % [move])
+	# Land unter Höfen: Jeder bietet eins an, gekauft wird im Winter.
+	var fair: Game = new_game()
+	to_season(fair, Closing.WINTER)
+	for f: Dictionary in fair.state["farms"]:
+		f["money"] = 5000
+		f["fields"][0]["sale"] = {"price": 400, "floor": 300}
+	for m: Dictionary in fair.legal_moves(fair.current_farm()):
+		seen[m["type"]] = true
+		for move: Dictionary in _spelled_out(m):
+			ok(copy_of(fair).apply(move)["ok"], "angeboten, aber abgelehnt: %s" % [move])
 	# Einen Erben wählt man nur nach einem Todesfall.
 	var mourning: Game = new_game()
 	mourning.state["farms"][0]["kids"].append({"id": 999999, "name": "Wiard", "female": false, "born": 0, "gift": "smith", "learned": "", "trade": "", "until": 0, "asked": -1})

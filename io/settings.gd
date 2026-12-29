@@ -20,6 +20,8 @@ static var list_auto: bool = true
 ## Mudder zeigt das erste Jahr, und was davon schon getan ist.
 static var mudder: bool = true
 static var mudder_done: Array = []
+## Welche Höfe schon vom Kontor wissen: „Kennzahl der Partie:Hof“.
+static var office_known: Array = []
 ## Warum die Datei nicht zu gebrauchen war, für das Protokoll. "" = alles gut.
 static var trouble: String = ""
 
@@ -33,6 +35,7 @@ static func read(args: PackedStringArray = OS.get_cmdline_args() + OS.get_cmdlin
 	list_auto = true
 	mudder = true
 	mudder_done = []
+	office_known = []
 	if not FileAccess.file_exists(path):
 		trouble = "Noch keine Einstellungen, es gilt die Voreinstellung"
 	else:
@@ -51,6 +54,8 @@ static func read(args: PackedStringArray = OS.get_cmdline_args() + OS.get_cmdlin
 			mudder = _flag(json.data, "mudder", mudder)
 			if typeof(json.data.get("mudder_done")) == TYPE_ARRAY:
 				mudder_done = json.data["mudder_done"]
+			if typeof(json.data.get("office_known")) == TYPE_ARRAY:
+				office_known = json.data["office_known"]
 	# Der Startparameter gilt nur für diesen Start und wird nicht gespeichert.
 	_start_debug = args.has("--debug")
 
@@ -63,4 +68,4 @@ static func _flag(from: Dictionary, key: String, usual: bool) -> bool:
 
 static func write() -> bool:
 	var file := FileAccess.open(path, FileAccess.WRITE)
-	return file != null and file.store_string(JSON.stringify({"debug": _saved_debug, "vibration": vibration, "sound": sound, "volume": volume, "list_auto": list_auto, "mudder": mudder, "mudder_done": mudder_done}))
+	return file != null and file.store_string(JSON.stringify({"debug": _saved_debug, "vibration": vibration, "sound": sound, "volume": volume, "list_auto": list_auto, "mudder": mudder, "mudder_done": mudder_done, "office_known": office_known}))

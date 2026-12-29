@@ -49,10 +49,16 @@ static func _fields(ui: Object, v: Dictionary) -> Dictionary:
 	var first: Dictionary = _work_all(ui, v)
 	var out: Dictionary = {"id": "fields", "name": Texts.say("UI_PLACE_FIELDS"), "line": line, "look": "fields", "pennants": {"ripe": ripe} if ripe > 0 else {}, "quick": 0 if first["reason"] == "" else -1, "options": [first,
 		Places.option("look", "ui_acker", Texts.say("UI_LOOK_EACH"), {"list": "fields"}, {"hint": Texts.say("UI_FIELDS_SEASON_%d" % season)}),
-		Places.option("each", "ui_mist", Texts.say("UI_MANURE_EACH"), {"list": "manure"}, {"hint": Texts.say("UI_LINE_MANURE", {"n": v["me"]["manure"]})})]}
+		Places.option("each", "ui_mist", Texts.say("UI_MANURE_EACH"), {"list": "manure"}, {"hint": Texts.say("UI_LINE_MANURE", {"n": v["me"]["manure"]})}), _sale_option("field_sale")]}
 	# Reicht die Saat nicht, steht statt „Mist fahren“ (das geht auch am Misthaufen) der Weg zum Korn hier.
 	if short:
-		out["options"][2] = _seed_way(ui, v, sow)
+		var way: Dictionary = seed_way(ui, v, sow)
+		# Lässt sich gar nichts säen und ist Korn zu haben, steht der Kauf ganz oben: X und Enter führen direkt hin.
+		if way["id"] == "seed_buy" and int(sow["fits"]) == 0:
+			out["options"] = [way, out["options"][1], first, out["options"][3]]
+			out["quick"] = 0
+		else:
+			out["options"][2] = way
 	var all: Dictionary = Places.master(ui, v, "all_hands", {}, Texts.say("UI_ALL_HANDS"))
 	if not all.is_empty():
 		out["options"].append(all)
@@ -61,20 +67,31 @@ static func _fields(ui: Object, v: Dictionary) -> Dictionary:
 
 static func seed_line(ui: Object, v: Dictionary, sow: Dictionary) -> String:
 	if Words.affordable(ui.data, v, sow["good"]) < int(sow["one"]):
-		return Texts.say("UI_SEED_BROKE")
-	return Texts.say("UI_LINE_SEED", {"fits": sow["fits"], "n": sow["empty"]})
+		return Texts.say("UI_SEED_BROKE" if seed_way(ui, v, sow)["reason"] == "" else "UI_SEED_NOTHING")
+	return Texts.say("UI_LINE_SEED" if int(sow["fits"]) > 0 else "UI_LINE_SEED_NONE", {"good": "GOOD_" + str(sow["good"]).to_upper(), "fits": sow["fits"], "n": sow["empty"]})
 
 
-## Korn zukaufen, und wenn dafür das Geld fehlt, erst Milch oder eine Kuh zu Geld machen.
-static func _seed_way(ui: Object, v: Dictionary, sow: Dictionary) -> Dictionary:
+## Korn zukaufen, und wenn dafür das Geld fehlt, erst etwas zu Geld machen: Milch, Überschuss, eine Kuh, zuletzt die
+## Reserve. „reason“ sagt, wenn es nichts davon gibt.
+static func seed_way(ui: Object, v: Dictionary, sow: Dictionary) -> Dictionary:
 	var good: String = sow["good"]
 	if Words.affordable(ui.data, v, good) >= int(sow["one"]):
 		return Places.option("seed_buy", "ui_sack", Texts.say("UI_BUY_SEED", {"good": Words.good(good)}), {"list": "goods_buy", "tile": good, "count": true, "amount": sow["lack"]},
-			{"hint": Texts.say("UI_LINE_SEED", {"fits": sow["fits"], "n": sow["empty"]})})
+			{"hint": seed_line(ui, v, sow)})
+	return sell_way(ui, v, good)
+
+
+## Was sich zu Geld machen lässt, wenn es für dieses Korn nicht reicht.
+static func sell_way(ui: Object, v: Dictionary, good: String) -> Dictionary:
 	if int(v["me"]["stock"]["milk"]) > 0:
 		return load("res://ui/pages/cows.gd").milk_option(int(v["me"]["stock"]["milk"]))
-	return Places.option("seed_cow", "ui_zins", Texts.say("UI_SELL_COW"), {"list": "sell"}, {"hint": Texts.say("UI_SEED_BROKE"),
-		"reason": "" if not (v["me"]["cows"] as Array).is_empty() else Texts.reason("no_money")})
+	var stock: Dictionary = v["me"]["stock"]
+	var others: Array = stock.keys().filter(func(id: String) -> bool: return id != good and int(stock[id]) > 0)
+	var spare: Array = others.filter(func(id: String) -> bool: return int(stock[id]) > Words.kept(ui.data, v, id))
+	var cow: bool = (v["me"]["cows"] as Array).any(func(c: Dictionary) -> bool: return ui.reason_for({"type": "sell_cows", "cows": [c["id"]]}) == "")
+	if spare.is_empty() and (cow or others.is_empty()):
+		return Places.option("seed_cow", "ui_zins", Texts.say("UI_SELL_COW"), {"list": "sell"}, {"hint": Texts.say("UI_SEED_BROKE"), "reason": "" if cow else Texts.say("UI_SEED_NOTHING")})
+	return Places.option("seed_sell", "ui_zins", Texts.say("UI_SELL"), {"list": "goods_sell", "tile": (others if spare.is_empty() else spare)[0]}, {"hint": Texts.say("UI_SEED_BROKE")})
 
 
 static func _meadows(ui: Object, v: Dictionary) -> Dictionary:
@@ -83,7 +100,11 @@ static func _meadows(ui: Object, v: Dictionary) -> Dictionary:
 	var mow: Dictionary = _mow_all(ui, v)
 	return {"id": "meadows", "name": Texts.say("UI_PLACE_MEADOWS"), "look": "meadows", "pennants": {"grass": tall} if tall > 0 else {}, "quick": 0 if mow["reason"] == "" else -1,
 		"line": Texts.say(("UI_LINE_TALL" if int(v["me"]["days"]) >= int(v["me"]["work"]["mow"]["next"]) else "UI_LINE_TALL_NO_DAYS") if tall > 0 else "UI_LINE_MEADOWS", {"n": tall if tall > 0 else meadows.size()}),
-		"options": [mow, Places.option("look", "ui_wiese", Texts.say("UI_LOOK_EACH"), {"list": "meadows"}, {"hint": Texts.say("UI_FIELDS_SEASON_%d" % int(v["season"]))})]}
+		"options": [mow, Places.option("look", "ui_wiese", Texts.say("UI_LOOK_EACH"), {"list": "meadows"}, {"hint": Texts.say("UI_FIELDS_SEASON_%d" % int(v["season"]))}), _sale_option("meadow_sale")]}
+
+
+static func _sale_option(list: String) -> Dictionary:
+	return Places.option("sale", "ui_zins", Texts.say("UI_LAND_SALE"), {"list": list}, {"hint": Texts.say("UI_LAND_WINTER")})
 
 
 ## Wiesen, die im Sommer noch stehen.
@@ -152,9 +173,20 @@ static func _work_all(ui: Object, v: Dictionary) -> Dictionary:
 		rests = moves.size() < all
 		if rests:
 			label = Texts.say("UI_ALL_SOW_PLAN" if waiting(v).is_empty() else "UI_ALL_SOW_NOW", {"crop": "CROP_" + crop.to_upper()})
+	# Reicht die Saat nur für einen Teil, sagt der Knopf, wie viele Felder wirklich gehen, auch nach den Tagen.
+	var due: int = moves.size()
+	var sow: Dictionary = Words.sowing(ui.data, v)
+	var some: int = mini(due, int(sow.get("fits", due)))
+	if some < due:
+		while some > 0 and _cost(v, kind, some) > int(v["me"]["days"]):
+			some -= 1
+	if some > 0 and some < due:
+		moves = moves.slice(0, some)
+		label = Texts.say("UI_SOW_SOME", {"n": some, "all": due})
 	var out: Dictionary = Places.bulk(ui, "work_all", "ui_sichel" if kind == "harvest" else "ui_acker", label, moves, _cost(v, kind, moves.size()), Texts.say("UI_BULK_HINT"))
 	if rests and moves.is_empty():
 		out["reason"] = Texts.say("UI_FALLOW_REST" if waiting(v).is_empty() else "UI_WAIT_SPRING")
+	out["some"] = some > 0 and some < due
 	return out
 
 
@@ -175,24 +207,31 @@ static func tiles(ui: Object, v: Dictionary, list: String) -> Dictionary:
 		return load("res://ui/pages/goods.gd").tiles(ui, v, list)
 	if list == "sell":
 		return load("res://ui/pages/cows.gd").tiles(ui, v, list)
+	if list in ["field_sale", "meadow_sale"]:
+		return _sale_tiles(ui, v, list.trim_suffix("_sale"))
 	return _meadow_tiles(ui, v) if list == "meadows" else _field_tiles(ui, v, list == "manure")
 
 
 static func _field_tiles(ui: Object, v: Dictionary, manure: bool) -> Dictionary:
+	var all: Dictionary = _manure_all(ui, v) if manure else _work_all(ui, v)
 	var out: Dictionary = {"title": Texts.say("UI_PLACE_FIELDS"), "shed": [], "noun": Texts.say("UI_FIELD"), "start": 0, "tiles": [],
-		"all": (_manure_all(ui, v) if manure else _work_all(ui, v)).merged({"label": Texts.say("UI_ALL")}, true)}
+		"all": all.merged({} if all.get("some", false) else {"label": Texts.say("UI_ALL")}, true)}
 	for i: int in (v["me"]["fields"] as Array).size():
 		var field: Dictionary = v["me"]["fields"][i]
 		var move: Dictionary = {"type": "manure", "field": i} if manure else _work(ui, v, i)
 		out["tiles"].append(Places.tile(str(i), Texts.say("UI_FIELD_NAME", {"n": i + 1}), "plain", {"art": Map.field_art(field, v["season"]), "reason": ui.reason_for(move),
 			"badge": not manure and int(v["season"]) == 1 and field["crop"] != "" and not field["harvested"],
-			"rows": [["", _tile_state(ui, v, i)], ["ui_haken" if field["manured"] else "", Texts.say("UI_SOIL", {"soil": field["soil"]})]],
+			"rows": [["", _tile_state(ui, v, i)], ["ui_haken" if field["manured"] else "", Texts.say("UI_SOIL", {"soil": field["soil"]})] if field["sale"].is_empty() else ["", Texts.say("UI_LAND_LISTED")]],
 			"details": [Texts.say("UI_FIELD_TITLE", {"n": i + 1, "state": _state(field)}) + ". " + Texts.say("UI_FIELD_SOIL", {"soil": field["soil"]}) + (", " + Texts.say("UI_FIELD_MANURED") if field["manured"] else "") + ".",
-				Texts.say("UI_LATER_HINT" if waiting(v).has(i) else "UI_FALLOW_HINT") if move["type"] == "sow" and field["crop"] == "" and crop_of_season(ui.data, v["season"]) != "" and not (v["me"]["sow_now"] as Array).has(i) else _field_hint(ui.data, v, field, move)],
+				Texts.say("UI_LATER_HINT" if waiting(v).has(i) else "UI_FALLOW_HINT") if move["type"] == "sow" and field["crop"] == "" and crop_of_season(ui.data, v["season"]) != "" and not (v["me"]["sow_now"] as Array).has(i) else _field_hint(ui.data, v, field, move)] + _sale_line(field),
 			"act": Places.option("do", "", Texts.say("UI_MANURE") if manure else _work_label(ui, v, false), {"moves": [move]}, {"days": v["me"]["work"][move["type"]]["next"]})}))
 	var sow: Dictionary = {} if manure else Words.sowing(ui.data, v)
 	if not sow.is_empty() and sow["empty"] > sow["fits"]:
 		out["note"] = seed_line(ui, v, sow)
+		# Geht gar nichts zu säen, steht unter den Kacheln statt „Alle“ der Kauf.
+		var way: Dictionary = seed_way(ui, v, sow)
+		if way["id"] == "seed_buy" and int(sow["fits"]) == 0:
+			out["all"] = way
 	return out
 
 
@@ -218,9 +257,53 @@ static func _meadow_tiles(ui: Object, v: Dictionary) -> Dictionary:
 		var mowed: bool = v["me"]["meadows"][i]["mowed"]
 		var move: Dictionary = {"type": "mow", "meadow": i}
 		out["tiles"].append(Places.tile(str(i), Texts.say("UI_MEADOW_TITLE", {"n": i + 1}), "plain", {"art": Map.meadow_art(v["me"]["meadows"][i], v["season"]), "reason": ui.reason_for(move),
-			"badge": int(v["season"]) == 1 and not mowed, "rows": [["", Texts.say("UI_MEADOW_DONE" if mowed else "UI_MEADOW_OPEN")]], "details": [Texts.say("UI_MOW_HINT", {"days": v["me"]["work"]["mow"]["days"], "n": hay})],
+			"badge": int(v["season"]) == 1 and not mowed, "rows": [["", Texts.say("UI_MEADOW_DONE" if mowed else "UI_MEADOW_OPEN")]] + ([] if v["me"]["meadows"][i]["sale"].is_empty() else [["", Texts.say("UI_LAND_LISTED")]]),
+			"details": [Texts.say("UI_MOW_HINT", {"days": v["me"]["work"]["mow"]["days"], "n": hay})] + _sale_line(v["me"]["meadows"][i]),
 			"act": Places.option("do", "", Texts.say("UI_MOW"), {"moves": [move]}, {"days": v["me"]["work"]["mow"]["next"]})}))
 	return out
+
+
+static func _sale_line(plot: Dictionary) -> Array:
+	return [] if plot["sale"].is_empty() else [Texts.say("UI_COW_LISTED", {"money": plot["sale"]["price"], "floor": Texts.money(plot["sale"]["floor"])})]
+
+
+## Eigenes Land den Nachbarn anbieten: erst der Preis, dann, wie weit man notfalls heruntergeht. Was schon angeboten ist, bekommt
+## hier einen neuen Preis oder wird mit X zurückgezogen.
+static func _sale_tiles(ui: Object, v: Dictionary, kind: String) -> Dictionary:
+	var out: Dictionary = {"title": Texts.say("UI_LAND_SALE"), "shed": [], "noun": Texts.say("UI_CHOOSE"), "start": 0, "tiles": [], "all": {}, "note": Texts.say("UI_LAND_WINTER")}
+	var lord: String = Words.lord_price(v, kind, "full_price")
+	var least: int = (int(v["land"][kind]["sale_min"]) + 11) / 12 * 12
+	var plots: Array = v["me"][kind + "s"]
+	for i: int in plots.size():
+		var plot: Dictionary = plots[i]
+		var id: int = plot["id"]
+		var listed: bool = not plot["sale"].is_empty()
+		var about: Array = [Texts.say("UI_LAND_ALL_GOES")]
+		var tile: Dictionary = Places.tile(str(id), Texts.say("UI_FIELD_NAME" if kind == "field" else "UI_MEADOW_TITLE", {"n": i + 1}), "plain", {"rows": [["", Texts.say("UI_MEADOW_OPEN")]], "reason": ui.reason_for({"type": "list_land", "plot": id, "price": least, "floor": least})})
+		if kind == "field":
+			tile["art"] = Map.field_art(plot, v["season"])
+			tile["rows"] = [["", _state(plot)], ["ui_haken" if plot["manured"] else "", Texts.say("UI_SOIL", {"soil": plot["soil"]})]]
+			about.push_front(Texts.say("UI_FIELD_TITLE", {"n": i + 1, "state": _state(plot)}) + ". " + Texts.say("UI_FIELD_SOIL", {"soil": plot["soil"]}) + ".")
+		else:
+			tile["art"] = Map.meadow_art(plot, v["season"])
+		tile["details"] = about + _sale_line(plot) + [lord]
+		if listed:
+			tile["rows"] = [["ui_k_muenze", Texts.money(plot["sale"]["price"], "SHORT")], ["", Texts.say("UI_LAND_LISTED")]]
+			tile["second"] = Places.option("unlist", "", Texts.say("UI_LAND_UNLIST"), {"moves": [{"type": "unlist_land", "plot": id}]})
+		tile["act"] = Places.option("list", "", Texts.say("UI_LAND_REPRICE" if listed else "UI_OFFER"), {})
+		tile["act"]["count"] = _asking(id, least, int(ui.data["rules"]["cow_trade"]["price_max"]) / 12 * 12, lord, int(plot["sale"].get("price", v["land"][kind]["full_price"])))
+		out["tiles"].append(tile)
+	return out
+
+
+## Vorgeschlagen (first) ist, was der Lehnsherr heute ohne Gunst verlangt, oder der bisherige Preis.
+static func _asking(id: int, least: int, most: int, lord: String, first: int) -> Dictionary:
+	var floor_: Callable = func(price: int) -> Dictionary:
+		return {"least": least, "most": price, "start": clampi(price * 9 / 10 / 12 * 12, least, price), "step": 12, "money": true, "unit": "", "label": Texts.say("UI_OFFER"), "said": true, "no_most": true,
+			"move": func(n: int) -> Dictionary: return {"type": "list_land", "plot": id, "price": price, "floor": n},
+			"preview": func(n: int) -> Array: return [Texts.money(n, "SHORT"), Texts.say("UI_LAND_FLOOR")]}
+	return {"least": least, "most": most, "start": clampi(first / 12 * 12, least, most), "step": 12, "money": true, "unit": "", "label": Texts.say("UI_OWN_NEXT"), "next": floor_, "said": true, "no_most": true,
+		"preview": func(n: int) -> Array: return [Texts.money(n, "SHORT"), lord]}
 
 
 ## Auf der Kachel: Beim leeren Feld in der Saatzeit, was die Drehung darauf vorsieht, dieselbe Unterscheidung wie im Schild.

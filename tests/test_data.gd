@@ -41,6 +41,9 @@ func test_broken_values_are_named() -> void:
 	raw["traders"][0]["ask"] = [150, 90]
 	_expect(raw, "DATA_ERR_PAIR", "traders[0].ask")
 	raw = _raw()
+	raw["rules"]["land"]["field"]["max"] = int(raw["rules"]["start"]["fields"]) - 1
+	_expect(raw, "DATA_ERR_PAIR", "rules.land.field.max")
+	raw = _raw()
 	raw["quirks"][0]["hint"] = "schwanz"
 	_expect(raw, "DATA_ERR_LINK", "quirks[0].hint")
 	raw = _raw()
@@ -125,7 +128,7 @@ func test_every_text_exists() -> void:
 	for file: String in sources:
 		for hit: RegExMatch in upper.search_all(sources[file]):
 			keys[hit.get_string(1)] = file
-		if file in ["core/game.gd", "core/trade.gd", "core/smith.gd", "core/carpenter.gd", "core/office.gd", "core/talents.gd", "core/family.gd", "core/sidelines.gd"]:
+		if file in ["core/game.gd", "core/trade.gd", "core/smith.gd", "core/carpenter.gd", "core/office.gd", "core/talents.gd", "core/family.gd", "core/sidelines.gd", "core/land.gd", "core/fodder.gd"]:
 			for hit: RegExMatch in reasons.search_all(sources[file]):
 				keys["REASON_" + hit.get_string(1).to_upper()] = file
 	var data: Dictionary = epoch()

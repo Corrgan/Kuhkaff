@@ -7,7 +7,9 @@ extends SceneTree
 ##   Die anderen spielen wie immer. Zwei Läufe mit gleichen Startwerten zeigen, was das Stück seinem Käufer bringt.
 ##   Mit --probed 4 gilt das für alle Höfe einer Partie. Das misst genauer, weil viermal so viele Höfe zählen.
 ##   --probe office: Dieser Hof geht nie ins Kontor. --probe repair: Er flickt nie. --probe self: Er spielt wie immer.
-## Mit --out entsteht auch <out>_town.csv: wer wann was gekauft, geflickt, angenommen und geliefert hat.
+##   --probe feed_hay: Er füttert nie Getreide. --probe feed_mix: halb und halb, sooft er es bezahlen kann.
+## Mit --out entstehen auch <out>_town.csv: wer wann was gekauft, geflickt, angenommen und geliefert hat, und
+## <out>_prices.csv: Preisstände zu Beginn jedes Zuges je Ware und Jahreszeit (Summe, Anzahl, davon am Boden).
 ## --set rules.lord.rent_per_plot=30,goods.rye.base=20 ändert Datenwerte nur für diesen Lauf
 
 const Args := preload("res://tools/args.gd")
@@ -16,13 +18,19 @@ const Texts := preload("res://io/texts.gd")
 const Game := preload("res://core/game.gd")
 const Session := preload("res://control/session.gd")
 const Closing := preload("res://core/closing.gd")
+const Market := preload("res://core/market.gd")
 const RuleAi := preload("res://control/rule_ai.gd")
 
-const COLUMNS: Array[String] = ["seed", "farms", "seat", "character", "rank", "score", "wealth", "money", "cows", "plots", "reputation", "bust", "first_bust_round", "alive", "bought", "spent", "sold", "earned", "looks", "near_bought", "near_spent", "near_sold", "near_earned", "probe", "tools", "levels", "ruined", "taken", "done", "done_near", "failed"]
+const COLUMNS: Array[String] = ["seed", "farms", "seat", "character", "rank", "score", "wealth", "money", "cows", "plots", "reputation", "bust", "first_bust_round", "alive", "bought", "spent", "sold", "earned", "looks", "near_bought", "near_spent", "near_sold", "near_earned", "probe", "tools", "levels", "ruined", "taken", "done", "done_near", "failed", "land_bought", "land_spent", "field_out", "meadow_out", "land_sold", "land_earned",
+	"winters", "fed_hay", "fed_grain", "mixed", "grain_only", "hungry", "food_bought", "fallow", "more_milk"]
 const TOWN_MOVES: Array[String] = ["buy_tool", "build", "repair", "take_contract", "deliver", "post_contract"]
 
 var rows: Array = []
 var prices: Dictionary = {}
+## Je Ware und Jahreszeit [Summe der Preisstände, Anzahl, davon am Boden], gesehen zu Beginn jedes Zuges.
+var means: Dictionary = {}
+## Je Charakter [Winterzüge, davon mit Hafer, der als alleiniges Futter billiger war als Heu].
+var cheap: Dictionary = {}
 var years: Dictionary = {}
 var rejected: Dictionary = {}
 ## [Startwert, Platz, Charakter, Runde, Zug, was, Geld]
@@ -52,11 +60,12 @@ func _run() -> int:
 	var lineup: Array = data["character_list"].duplicate()
 	if args["lineup"] == "strategies":
 		lineup = strategies.keys() + lineup
-	if not args["probe"] in ["", "none", "office", "repair", "self"] and not data["tools"].has(args["probe"]) and not data["buildings"].has(args["probe"]):
+	if not args["probe"] in ["", "none", "office", "repair", "self", "feed_hay", "feed_mix"] and not data["tools"].has(args["probe"]) and not data["buildings"].has(args["probe"]):
 		printerr("? --probe ", args["probe"])
 		return 2
 	for good: String in data["goods_list"]:
 		prices[good] = [1 << 30, 0]
+		means[good] = range(4).map(func(_s: int) -> Array: return [0, 0, 0])
 	for g: int in int(args["games"]):
 		_play(data, strategies, lineup, args, int(args["first"]) + g)
 	_report(args, lineup, data)
@@ -94,10 +103,23 @@ func _play(data: Dictionary, strategies: Dictionary, lineup: Array, args: Dictio
 		watched.append((game_seed / count + k) % count)
 		var ai: RuleAi = session.controllers[watched[-1]]
 		ai.character = _probe(data, ai.character, args["probe"])
-		ai.closed = {"office": ["office", "post"], "repair": ["repair"]}.get(args["probe"], [])
+		ai.closed = {"office": ["office", "post"], "repair": ["repair"], "feed_hay": ["feed"]}.get(args["probe"], [])
+		ai.mix_extra = 1000000 if args["probe"] == "feed_mix" else 0
 	var last_round: int = 0
 	var logged: int = 0
+	# Je Sorte die Runde, in der der Lehnsherr zum ersten Mal nichts mehr hatte, 0 = nie.
+	var out: Dictionary = {"field": 0, "meadow": 0}
+	var stable: Array = range(count).map(func(_i: int) -> Dictionary: return {"winters": 0, "fed_hay": 0, "fed_grain": 0, "mixed": 0, "grain_only": 0, "hungry": 0, "food_bought": 0, "fallow": 0, "more_milk": 0})
+	var turn: Array = [0, 0]
+	_note_prices(data, game)
 	while session.step():
+		if not game.is_over() and turn != [game.state["round"], game.state["turn"]]:
+			turn = [game.state["round"], game.state["turn"]]
+			_note_prices(data, game)
+			_note_cheap(data, game)
+		for kind: String in out:
+			if out[kind] == 0 and int(game.state["land"][kind]["free"]) == 0:
+				out[kind] = last_round + 1
 		_note_town(game, session.log, logged, last_round, game_seed)
 		logged = session.log.size()
 		for good: String in prices:
@@ -106,8 +128,10 @@ func _play(data: Dictionary, strategies: Dictionary, lineup: Array, args: Dictio
 			prices[good][1] = maxi(prices[good][1], level)
 		if int(game.state["round"]) != last_round:
 			last_round = game.state["round"]
+			_note_stable(game, stable, last_round - 1)
 			if last_round % 8 == 0:
 				_note_year(data, game, last_round / 4)
+	_note_stable(game, stable, last_round)
 	for r: Dictionary in session.rejections:
 		var key: String = "%s/%s" % [r["move"]["type"], r["reason"]]
 		rejected[key] = int(rejected.get(key, 0)) + 1
@@ -121,13 +145,63 @@ func _play(data: Dictionary, strategies: Dictionary, lineup: Array, args: Dictio
 			f["stats"]["near_bought"], f["stats"]["near_spent"], f["stats"]["near_sold"], f["stats"]["near_earned"],
 			1 if watched.has(i) else 0, (f["tools"] as Array).size(), f["buildings"].values().reduce(func(n: int, b: Dictionary) -> int: return n + int(b["level"]) - 1, 0),
 			f["buildings"].values().filter(func(b: Dictionary) -> bool: return int(b["condition"]) == 3).size(),
-			f["stats"]["contracts_taken"], f["stats"]["contracts_done"], f["stats"]["contracts_near"], f["stats"]["contracts_failed"]])
+			f["stats"]["contracts_taken"], f["stats"]["contracts_done"], f["stats"]["contracts_near"], f["stats"]["contracts_failed"],
+			f["stats"]["land_bought"], f["stats"]["land_spent"], out["field"], out["meadow"], f["stats"]["land_sold"], f["stats"]["land_earned"]] + stable[i].values())
+
+
+func _note_prices(data: Dictionary, game: Game) -> void:
+	for good: String in means:
+		var level: int = game.state["market"][good]["level"]
+		var m: Array = means[good][Closing.season(game.state)]
+		m[0] += level
+		m[1] += 1
+		m[2] += 1 if level <= int(data["goods"][good]["level_min"]) else 0
+
+
+## Ob eine Kuh diesen Winter mit gekauftem Hafer billiger satt wird als mit gekauftem Heu.
+func _note_cheap(data: Dictionary, game: Game) -> void:
+	if game.is_over() or Closing.season(game.state) != Closing.WINTER:
+		return
+	var who: String = game.state["farms"][game.current_farm()]["character"]
+	var n: Array = cheap.get_or_add(who, [0, 0])
+	var hay: int = data["rules"]["cow"]["hay_adult"]
+	n[0] += 1
+	n[1] += 1 if Market.worth(data, "oats", hay * 100 / int(data["rules"]["fodder"]["hay_per_grain"]), game.state["market"]["oats"]["level"]) < Market.worth(data, "hay", hay * 100, game.state["market"]["hay"]["level"]) else 0
+
+
+## Aus dem Bericht von Runde round_: Futter, Hunger und Notkäufe; nach dem Frühling die Äcker, die leer geblieben sind.
+func _note_stable(game: Game, stable: Array, round_: int) -> void:
+	var hay: Dictionary = {}
+	var grain: Dictionary = {}
+	for e: Dictionary in game.state["report"]:
+		var s: Dictionary = {} if int(e["to"]) < 0 else stable[e["to"]]
+		match e["key"]:
+			"CLOSE_FED":
+				s["fed_hay"] += int(e["args"]["n"])
+				hay[e["to"]] = true
+			"CLOSE_FED_GRAIN":
+				s["fed_grain"] += int(e["args"]["n"])
+				grain[e["to"]] = true
+			"CLOSE_WELL_FED":
+				s["mixed"] += 1
+				s["more_milk"] += int(e["args"]["milk"])
+			"CLOSE_HUNGRY":
+				s["hungry"] += 1
+			"CLOSE_FOOD_BOUGHT":
+				s["food_bought"] += int(e["args"]["n"])
+	for i: int in stable.size():
+		stable[i]["winters"] += 1 if hay.has(i) or grain.has(i) else 0
+		stable[i]["grain_only"] += 1 if grain.has(i) and not hay.has(i) else 0
+	if round_ % 4 != Closing.SPRING:
+		return
+	for i: int in stable.size():
+		stable[i]["fallow"] += game.state["farms"][i]["fields"].filter(func(f: Dictionary) -> bool: return f["crop"] == "").size()
 
 
 ## Derselbe Charakter, nur mit anderem Einkaufszettel.
 static func _probe(data: Dictionary, who: Dictionary, what: String) -> Dictionary:
 	var out: Dictionary = who.duplicate(true)
-	if what in ["self", "office", "repair"]:
+	if what in ["self", "office", "repair", "feed_hay", "feed_mix"]:
 		return out
 	for id: String in data["tools"].keys() + data["buildings"].keys():
 		out["wish"][id] = 1000000 if id == what else -1000000
@@ -167,9 +241,14 @@ func _report(args: Dictionary, lineup: Array, data: Dictionary) -> void:
 		text.append(Texts.say("BATCH_YEARS", {"who": who, "list": " ".join(parts)}))
 	for good: String in prices:
 		text.append(Texts.say("BATCH_PRICE", {"good": "GOOD_" + good.to_upper(), "low": prices[good][0] / 100, "high": prices[good][1] / 100, "min": int(data["goods"][good]["level_min"]) / 100, "max": int(data["goods"][good]["level_max"]) / 100}))
+	for good: String in means:
+		text.append(Texts.say("BATCH_MEAN", {"good": "GOOD_" + good.to_upper(), "list": " / ".join(means[good].map(func(m: Array) -> String: return "%.1f" % (1.0 * int(data["goods"][good]["base"]) * m[0] / maxi(1, m[1]) / 10000))),
+			"floor": " / ".join(means[good].map(func(m: Array) -> String: return "%.1f" % (100.0 * m[2] / maxi(1, m[1]))))}))
 	var busts: Array = rows.filter(func(r: Array) -> bool: return r[12] > 0).map(func(r: Array) -> int: return r[12])
 	text.append(Texts.say("BATCH_BUST", {"n": busts.size(), "all": rows.size(), "first": busts.min() if not busts.is_empty() else 0, "early": busts.filter(func(b: int) -> bool: return b <= 4).size()}))
 	text.append(Texts.say("BATCH_REJECTED", {"list": str(rejected)}))
+	_report_land(text, int(args["games"]))
+	_report_stable(text, lineup)
 	_report_town(text, lineup)
 	print("\n".join(text))
 	if args["out"] == "":
@@ -183,7 +262,51 @@ func _report(args: Dictionary, lineup: Array, data: Dictionary) -> void:
 	town_csv.store_line("seed;seat;character;round;type;what")
 	for r: Array in town:
 		town_csv.store_line(";".join(r.map(func(v: Variant) -> String: return str(v))))
+	var price_csv := FileAccess.open(args["out"] + "_prices.csv", FileAccess.WRITE)
+	price_csv.store_line("good;season;sum;n;floor")
+	for good: String in means:
+		for s: int in 4:
+			price_csv.store_line("%s;%d;%d;%d;%d" % ([good, s] + means[good][s]))
 	FileAccess.open(args["out"] + ".txt", FileAccess.WRITE).store_string("\n".join(text) + "\n")
+
+
+func _report_land(text: PackedStringArray, games: int) -> void:
+	var bought: int = 0
+	var spent: int = 0
+	# Was ein Hof verkauft, steht beim Käufer als Kauf: abziehen, was unter Höfen lief.
+	var sold: int = 0
+	var earned: int = 0
+	var most: int = 0
+	for r: Array in rows:
+		sold += int(r[COLUMNS.find("land_sold")])
+		earned += int(r[COLUMNS.find("land_earned")])
+		most = maxi(most, r[COLUMNS.find("plots")])
+		bought += int(r[COLUMNS.find("land_bought")]) - int(r[COLUMNS.find("land_sold")])
+		spent += int(r[COLUMNS.find("land_spent")]) - int(r[COLUMNS.find("land_earned")])
+	for kind: String in ["field", "meadow"]:
+		# Die Runde steht bei jedem Hof der Partie, gezählt wird sie einmal.
+		var when: Array = rows.filter(func(r: Array) -> bool: return r[2] == 0).map(func(r: Array) -> int: return r[COLUMNS.find(kind + "_out")]).filter(func(n: int) -> bool: return n > 0)
+		var sum: int = when.reduce(func(a: int, n: int) -> int: return a + n, 0)
+		text.append(Texts.say("BATCH_LAND", {"kind": "UI_LAND_" + kind.to_upper(), "n": when.size(), "games": games, "round": sum / maxi(1, when.size()),
+			"bought": "%.2f" % (1.0 * bought / rows.size()), "each": spent / maxi(1, bought) / 12}))
+	text.append(Texts.say("BATCH_LAND_TRADE", {"n": "%.2f" % (1.0 * sold / games), "each": earned / maxi(1, sold) / 12, "most": most}))
+
+
+## Je Charakter und Hof: Winter mit Vieh, Futter je Winter, hungrige Kühe, Not-Korn und leere Äcker je Jahr.
+func _report_stable(text: PackedStringArray, lineup: Array) -> void:
+	for who: String in lineup:
+		var list: Array = rows.filter(func(r: Array) -> bool: return r[3] == who)
+		if list.is_empty():
+			continue
+		var sum: Dictionary = {}
+		for key: String in ["winters", "fed_hay", "fed_grain", "mixed", "grain_only", "hungry", "food_bought", "fallow", "more_milk"]:
+			var at: int = COLUMNS.find(key)
+			sum[key] = list.reduce(func(n: int, r: Array) -> int: return n + int(r[at]), 0)
+		text.append(Texts.say("BATCH_STABLE", {"who": who, "winters": "%.1f" % (1.0 * sum["winters"] / list.size()),
+			"hungry": "%.2f" % (1.0 * sum["hungry"] / list.size()), "food": "%.1f" % (1.0 * sum["food_bought"] / list.size()), "fallow": "%.1f" % (1.0 * sum["fallow"] / list.size())}))
+		text.append(Texts.say("BATCH_FODDER", {"who": who, "hay": "%.1f" % (1.0 * sum["fed_hay"] / maxi(1, sum["winters"])),
+			"grain": "%.1f" % (1.0 * sum["fed_grain"] / maxi(1, sum["winters"])), "mixed": "%.1f" % (100.0 * sum["mixed"] / maxi(1, sum["winters"])), "milk": "%.1f" % (1.0 * sum["more_milk"] / maxi(1, sum["winters"])), "only": "%.1f" % (100.0 * sum["grain_only"] / maxi(1, sum["winters"])),
+			"cheap": "%.1f" % (100.0 * cheap.get(who, [0, 0])[1] / maxi(1, cheap.get(who, [0, 0])[0]))}))
 
 
 ## Je Charakter: Anteil der Höfe, die ein Stück kaufen, mit mittlerer Runde des ersten Kaufs, und die Aufträge.

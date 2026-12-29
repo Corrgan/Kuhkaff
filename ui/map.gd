@@ -11,6 +11,10 @@ const OUTLINE: Array[String] = ["#eac25a", "#fff7de"]
 ## Geklickt oder überfahren, mit der Rolle aus map.json. "" = nichts Auswählbares.
 signal picked(role: String)
 signal pointed(role: String)
+## Klick auf ein Schaf, das nichts Auswählbares ist. key = sein Platz auf der Karte.
+signal poked(key: String)
+## Die Karte ist neu hingestellt.
+signal shown
 
 var zoom: int = 4
 var center: Vector2
@@ -29,13 +33,25 @@ var _moving: Array = []
 ## Stoffe, deren Karo am Bildschirm feststeht.
 var _plaids: Array[ShaderMaterial] = []
 var _spots: Array = []
+## Die Schafe: {key, node, dark}
+var sheep: Array = []
+## Zählt hoch, sobald etwas hingestellt oder weggeräumt wird.
+var version: int = 0
+## Flächen und Körper je Rolle, bis sich das Bild ändert.
+var _shapes: Dictionary = {}
+var _bodies: Dictionary = {}
 ## Rollen, die gerade auswählbar sind.
 var roles: Array = []
 ## Stellen, die für eine andere gelten: {"side2": "side1"}. Klick und Überfahren wirken dort wie drüben.
 var alias: Dictionary = {}
+## Sagt, ob der Klick schon jemandem gilt, den die Karte nicht kennt (die Namensschilder der Bedienung).
+var claimed: Callable
 var _hover: String = ""
 var _marked: String = ""
 var _outline: Array[Node] = []
+## Umriss unter dem Zeiger, neben dem des Gewählten.
+var _hovered: String = ""
+var _hover_line: Array[Node] = []
 static var _lines: Dictionary = {}
 var _dragged: float = 0.0
 var _pad_pan: Vector2
@@ -120,11 +136,19 @@ func _set_weather(id: String) -> void:
 func _clear(nodes: Array[Node]) -> void:
 	_moving = _moving.filter(func(m: Array) -> bool: return not nodes.has(m[0]))
 	_spots = _spots.filter(func(s: Dictionary) -> bool: return not nodes.has(s["node"]))
+	sheep = sheep.filter(func(s: Dictionary) -> bool: return not nodes.has(s["node"]))
 	_plaids = _plaids.filter(func(m: ShaderMaterial) -> bool: return not nodes.any(func(n: Node) -> bool: return n is Sprite2D and n.material == m))
 	for n: Node in nodes:
 		n.queue_free()
 	nodes.clear()
 	_hover = ""
+	_changed()
+
+
+func _changed() -> void:
+	version += 1
+	_shapes.clear()
+	_bodies.clear()
 
 
 func _place(name: String, at: Vector2, role: String = "") -> Array[Node]:
@@ -151,8 +175,11 @@ func _place(name: String, at: Vector2, role: String = "") -> Array[Node]:
 		_plaids.append(s.material)
 	_animate(s, art)
 	made.append_array(_hang_parts(s, art))
+	if name.begins_with("schaf-"):
+		sheep.append({"key": "%d,%d" % [at.x, at.y], "node": s, "dark": made[1] if e.has("shadow") else null})
 	if role != "":
 		_spots.append({"node": s, "role": role})
+	_changed()
 	return made
 
 
@@ -185,6 +212,7 @@ func show_view(v: Dictionary) -> void:
 		_own.append_array(_place(Art.cow(here[i], plan["herd_poses"][i]), Art.vec(herd[i]), "market"))
 	if not plan.has("cows"):
 		mark(_marked)
+		shown.emit()
 		return
 	for i: int in mini(me["fields"].size(), plan["fields"].size()):
 		_ground(field_art(me["fields"][i], v["season"]), Art.vec(plan["fields"][i]), "fields")
@@ -203,6 +231,7 @@ func show_view(v: Dictionary) -> void:
 		if farm["alive"]:
 			_own.append_array(_place(Art.farmer(farm["shirt"], farm["shirt_check"]), Art.vec(plan["figures"][key]), "people" if key == "home" else key))
 	mark(_marked)
+	shown.emit()
 
 
 ## Die drei Plätze fürs Nebenbei: abgesteckt, solange sie frei sind.
@@ -230,6 +259,7 @@ func _ground(name: String, at: Vector2, role: String) -> void:
 	s.set_meta("art", art)
 	_fields.add_child(s)
 	_own.append(s)
+	_changed()
 	_spots.append({"node": s, "role": role})
 
 
@@ -246,6 +276,11 @@ static func field_art(field: Dictionary, season: int) -> String:
 	if season == 1:
 		return crop + "_reif"
 	return "feld_gesaet" if field["crop"] == "oats" or season == 2 else crop
+
+
+## Etwas, das flach am Boden liegt, wie ein Feld.
+func lay(node: Node2D) -> void:
+	_fields.add_child(node)
 
 
 # --- Auswahl ----------------------------------------------------------------------------------------
@@ -276,19 +311,113 @@ func place_of(role: String) -> Rect2:
 	return out
 
 
+## Je Bild die Flächen, die wirklich etwas zeigen, in Streifen von oben nach unten.
+static var _strips: Dictionary = {}
+## So hoch ist ein Streifen, in Bildpunkten.
+const STRIP: int = 6
+
+
+static func _shape(s: Sprite2D) -> Array:
+	var art: String = s.get_meta("art")
+	if not _strips.has(art):
+		var img: Image = s.texture.get_image()
+		var used: Rect2i = img.get_used_rect()
+		var rows: Array = []
+		for y: int in range(used.position.y, used.end.y, STRIP):
+			var band: Rect2i = img.get_region(Rect2i(used.position.x, y, used.size.x, mini(STRIP, used.end.y - y))).get_used_rect()
+			if band.has_area():
+				rows.append(Rect2(Vector2(used.position.x, y) + Vector2(band.position), band.size))
+		_strips[art] = rows
+	return (_strips[art] as Array).map(func(r: Rect2) -> Rect2: return Rect2(s.position + (s.offset + r.position) * s.scale, r.size * s.scale))
+
+
+## Was von den Gebäuden oder vom Land einer Rolle zu sehen ist, in Kartenpunkten: viele schmale Flächen.
+func shape_of(role: String) -> Array[Rect2]:
+	if _shapes.has(role):
+		return _shapes[role]
+	var out: Array[Rect2] = []
+	_shapes[role] = out
+	for s: Sprite2D in _marks(role):
+		out.append_array(_shape(s))
+		if s.get_parent() != _fields:
+			break
+	return out
+
+
+## Wie place_of, aber nur, was vom Bild zu sehen ist: Manche Häuser stehen auf einem viel größeren Blatt.
+## Bei Land je Stück eins, sonst genau eins.
+func bodies_of(role: String) -> Array[Rect2]:
+	if _bodies.has(role):
+		return _bodies[role]
+	var out: Array[Rect2] = []
+	_bodies[role] = out
+	for s: Sprite2D in _marks(role):
+		var rows: Array = _shape(s)
+		if rows.is_empty():
+			continue
+		out.append(rows.reduce(func(sum: Rect2, r: Rect2) -> Rect2: return sum.merge(r)))
+		if s.get_parent() != _fields:
+			break
+	return out
+
+
+func body_of(role: String) -> Rect2:
+	var all: Array[Rect2] = bodies_of(role)
+	return Rect2() if all.is_empty() else all.reduce(func(sum: Rect2, r: Rect2) -> Rect2: return sum.merge(r))
+
+
+## Alle, die fest im Bild stehen: die Leute der Höfe, der Müller, der Wirt und so weiter. Sie stehen fest, ein Schild soll ihnen nicht auf dem Kopf sitzen.
+func people() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var farmers: Array = _spots.filter(func(s: Dictionary) -> bool: return s["role"] == "people" or str(s["role"]).begins_with("farm:")) \
+		.map(func(s: Dictionary) -> Node: return s["node"])
+	for node: Node in _things.get_children():
+		var art: String = str(node.get_meta("art", ""))
+		# Menschen blicken nach "-unten", Tiere nach "-rechtsunten" oder "-linksunten".
+		if art.ends_with("-unten") or (farmers.has(node) and art.begins_with("hof_")):
+			out.append_array(_shape(node))
+	return out
+
+
+## Die Kulissen: was steht, ohne eine Rolle oder ein Mensch zu sein, etwa Marktstände, Bäume und Zäune.
+func scenery() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var taken: Array = _spots.map(func(s: Dictionary) -> Node: return s["node"])
+	for node: Node in _stock:
+		if node.get_parent() == _things and not taken.has(node) and not str(node.get_meta("art", "")).ends_with("-unten"):
+			out.append_array(_shape(node))
+	return out
+
+
 ## Zieht eine helle Linie um das Gewählte. Sie liegt hinter dem Bild, was davor steht, verdeckt sie also.
 func mark(role: String) -> void:
 	_marked = role
-	for n: Node in _outline:
+	_circle(role, _outline)
+	_hovered = ""
+	hover("")
+
+
+## Zweiter Umriss für das, worauf die Maus zeigt. "" = keiner.
+func hover(role: String) -> void:
+	if role == _marked:
+		role = ""
+	if role == _hovered:
+		return
+	_hovered = role
+	_circle(role, _hover_line)
+
+
+func _circle(role: String, into: Array[Node]) -> void:
+	for n: Node in into:
 		if is_instance_valid(n):
 			n.queue_free()
-	_outline.clear()
+	into.clear()
 	var nodes: Array = _marks(role)
 	if nodes.is_empty():
 		return
 	var line := Sprite2D.new()
 	line.centered = false
-	_outline.append(line)
+	into.append(line)
 	if nodes[0].get_parent() == _fields:
 		var all: Rect2 = place_of(role)
 		var mask := Image.create(int(all.size.x) + 4, int(all.size.y) + 4, false, Image.FORMAT_RGBA8)
@@ -391,14 +520,21 @@ func pan(by: Vector2) -> void:
 	_clamp()
 
 
+## Wo die Bildmitte wirklich hält, wenn sie zu diesem Punkt soll.
+func clamped(to: Vector2) -> Vector2:
+	var free: Vector2 = size * _factor() / zoom
+	var whole: Vector2 = Art.vec(plan["size"])
+	var out: Vector2 = to
+	for axis: int in 2:
+		var half: float = free[axis] / 2
+		out[axis] = whole[axis] / 2 if half * 2 >= whole[axis] else clampf(to[axis], half, whole[axis] - half)
+	return out
+
+
 ## Das Bild bleibt auf der Karte, solange die Karte groß genug ist.
 func _clamp() -> void:
 	zoom = maxi(zoom, min_zoom())
-	var free: Vector2 = size * _factor() / zoom
-	var whole: Vector2 = Art.vec(plan["size"])
-	for axis: int in 2:
-		var half: float = free[axis] / 2
-		center[axis] = whole[axis] / 2 if half * 2 >= whole[axis] else clampf(center[axis], half, whole[axis] - half)
+	center = clamped(center)
 
 
 func to_screen(at: Vector2) -> Vector2:
@@ -455,7 +591,12 @@ func _gui_input(event: InputEvent) -> void:
 				_dragged = 0.0
 			elif _dragged < 6.0:
 				_point_at(event.position)
+				# Was etwas auslöst, geht vor, auch ein Namensschild. Nur daneben ist das Schaf gemeint.
+				# Gefragt wird vor picked: Der Klick öffnet Fenster, danach liegen die Schilder anders.
+				var free: bool = _hover == "" and not (claimed.is_valid() and claimed.call())
 				picked.emit(_hover)
+				if free and sheep_at(event.position) != "":
+					poked.emit(sheep_at(event.position))
 	elif event is InputEventMouseMotion:
 		if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 			_dragged += event.relative.length()
@@ -493,6 +634,18 @@ func role_at(at: Vector2) -> String:
 			if best.is_empty() or best["node"].get_parent() == _fields or (node.get_parent() != _fields and node.position.y > best["node"].position.y):
 				best = s
 	return "" if best.is_empty() else alias.get(best["role"], best["role"])
+
+
+## Welches Schaf an dieser Stelle zu sehen ist. "" = keins.
+func sheep_at(at: Vector2) -> String:
+	var best: Dictionary = {}
+	for s: Dictionary in sheep:
+		var node: Sprite2D = s["node"]
+		# Getroffen ist, wer da steht, auch mitten im Hüpfer und zwischen den Beinen: ein fester Kasten um den Leib.
+		var box := Rect2(node.position - Art.vec(Art.entry(node.get_meta("art"))["anchor"]), node.texture.get_size()).grow(-3)
+		if node.visible and box.has_point(to_map(at)) and (best.is_empty() or node.position.y > best["node"].position.y):
+			best = s
+	return "" if best.is_empty() else best["key"]
 
 
 func _point_at(at: Vector2) -> void:

@@ -2,6 +2,8 @@ extends "res://tests/case.gd"
 ## Handelsfenster: kaufen, ein Gegengebot, ansehen, verkaufen, anbieten. Hof 0 ist am Zug.
 
 const RuleAi := preload("res://control/rule_ai.gd")
+const Match := preload("res://ui/match.gd")
+const Words := preload("res://ui/words.gd")
 
 
 func _game(quirks: Array = [], start: int = 8) -> Game:
@@ -210,6 +212,34 @@ func test_farm_sells_to_farm() -> void:
 	end_turns(game, 2)
 	ok(game.view(0)["report"].any(func(e: Dictionary) -> bool: return e["key"] == "CLOSE_COW_SOLD"), "Verkäufer erfährt es beim Abschluss")
 	ok(game.view(1)["report"].all(func(e: Dictionary) -> bool: return e["key"] != "CLOSE_COW_SOLD"), "andere nicht")
+
+
+## Das Geld für eine Kuh kommt beim Handschlag, also vor dem Abschluss. „Vorher“ enthält es schon, und die Abrechnung zählt
+## es nicht noch einmal. So wie in der Partie: verkauft im Herbst, danach holt der Vogt den Zins.
+func test_sold_cow_is_not_billed_twice() -> void:
+	var bills: Array = []
+	for sells: bool in [false, true]:
+		var game: Game = _game()
+		to_season(game, Closing.AUTUMN)
+		while game.current_farm() != 0:
+			end_turns(game, 1)
+		var match_: Match = Match.start(game.data, Session.for_game(game))
+		var round_: int = game.state["round"]
+		var cow: int = game.state["farms"][0]["cows"][0]["id"]
+		match_.submit({"farm": 0, "type": "list_cow", "cow": cow, "price": 600, "floor": 500, "told": []})
+		var before: int = game.state["farms"][0]["money"]
+		while int(game.state["round"]) == round_:
+			var who: int = game.current_farm()
+			if sells and who != 0 and before == int(game.state["farms"][0]["money"]):
+				ok(match_.submit({"farm": who, "type": "bid_cow", "cow": cow, "amount": 500})["ok"], "verkauft")
+			match_.submit({"farm": who, "type": "end_turn"})
+		var report: Dictionary = match_.reports[0]
+		same(int(report["before"]["money"]) - before, 500 if sells else 0, "das Geld steht schon in „Vorher“")
+		same(report["lines"].any(func(e: Dictionary) -> bool: return e["key"] == "CLOSE_COW_SOLD"), sells, "der Verkauf steht im Bericht")
+		bills.append(Words.money_bill(report, game.state["farms"][0]["name"]))
+	var posts: Callable = func(bill: Array) -> Array: return bill.filter(func(r: Array) -> bool: return not r[2])
+	ok(not bills[0].is_empty(), "der Zins steht in der Abrechnung: %s" % [bills[0]])
+	same(posts.call(bills[1]), posts.call(bills[0]), "dieselben Posten mit und ohne Verkauf")
 
 
 ## Wichtigste Prüfung: Der niedrigste Preis darf bei keinem anderen Hof auftauchen – nicht als Feld und nicht als Zahl.

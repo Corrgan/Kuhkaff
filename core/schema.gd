@@ -9,6 +9,7 @@ extends RefCounted
 const Chance := preload("res://core/chance.gd")
 const Smith := preload("res://core/smith.gd")
 const Talents := preload("res://core/talents.gd")
+const Land := preload("res://core/land.gd")
 
 ## Was ein Ausbau bewirken kann. Bei reputation zählen Punkte, sonst Prozent des Üblichen.
 const BUILDING_EFFECTS: Array[String] = ["milk", "ill", "harvest", "spoil", "reputation"]
@@ -24,12 +25,13 @@ const RULES: Dictionary = {
 	"labor": {"hand_wage": "int:0:10000", "wage_reputation_percent": "int:0:100", "hands_max": "int:0:20", "hand_reputation_min": "int:0:100",
 		"day_price": "seasons:0:10000", "day_step_percent": "int:0:100", "laborers_max": "int:0:50"},
 	"field": {"soil_min": "int:0:100", "soil_max": "int:1:200", "soil_offset": "int:0:200", "rest_gain": "int:0:100", "crop_loss": "int:0:100",
-		"manure_per_field": "int:1:100", "manure_gain": "int:0:100", "hay_per_meadow": "int:0:100"},
+		"manure_per_field": "int:1:100", "manure_gain": "int:0:100", "hay_per_meadow": "int:0:1000"},
+	"fodder": {"hay_per_grain": "int:1:100", "milk_percent": "int:0:100", "health": "int:0:100"},
 	"food": {"per_person": "int:0:100", "goods": "texts", "emergency_percent": "int:100:1000"},
 	"cow": {"adult_age": "int:1:40", "calf_weight": "int:1:200", "adult_weight": "int:50:900", "calf_quirk_percent": "int:0:100", "useful_years": "int:1:30",
 		"horizon_max": "int:1:30", "meat_per_10kg": "int:0:1000", "milk_value_permille": "int:0:100000", "calf_value_percent": "int:0:100",
 		"milk_peak_years": "int:1:30", "milk_drop_per_year": "int:0:100", "milk_season": "seasons:0:100", "old_years": "int:1:40", "old_health_drop": "int:0:100",
-		"hay_adult": "int:1:100", "hay_calf": "int:0:100", "calving_percent": "seasons:0:100", "calving_max_years": "int:1:40", "calving_min_health": "int:0:100",
+		"hay_adult": "int:1:1000", "hay_calf": "int:0:1000", "calving_percent": "seasons:0:100", "calving_max_years": "int:1:40", "calving_min_health": "int:0:100",
 		"bull_calf_price": "int:0:10000",
 		"health": {"cared": "int:0:100", "neglected": "int:0:100", "hungry": "int:0:100", "ill_percent": "int:0:100", "ill": "int:0:100", "weak_below": "int:0:100",
 			"weak_death_percent": "int:0:100", "ancient_years": "int:1:60", "ancient_death_percent": "int:0:100"}},
@@ -40,8 +42,9 @@ const RULES: Dictionary = {
 		"reputation_per_percent": "int:1:100", "memory_per_percent": "int:1:100", "insult_memory": "int:0:100", "deal_memory": "int:0:100",
 		"lie_found_percent": "int:0:100", "lie_memory": "int:0:100", "lie_reputation": "int:0:100"},
 	"lord": {"tithe_divisor": "int:2:100", "rent_per_plot": "int:0:10000", "corvee_days": "seasons:0:60", "corvee_day_price": "int:0:1000", "corvee_skip_percent": "int:100:1000",
-		"favor_skip": "int:0:100", "favor_corvee": "int:0:100", "favor_paid": "int:0:100", "favor_unpaid": "int:0:100", "favor_land": "int:0:100",
-		"farms_per_plot": "int:1:8", "land_price": "int:0:100000", "land_luck": "int:0:100"},
+		"favor_skip": "int:0:100", "favor_corvee": "int:0:100", "favor_paid": "int:0:100", "favor_unpaid": "int:0:100"},
+	"land": {"field": {"per_farm": "int:0:20", "price": "int:0:100000", "max": "int:1:30"}, "meadow": {"per_farm": "int:0:20", "price": "int:0:100000", "max": "int:1:30"},
+		"scarce_percent": "int:0:1000", "favor_from": "int:0:99", "favor_discount_percent": "int:0:90", "per_year": "int:0:20", "sale_min_percent": "int:0:100"},
 	"bailiff": {"min": "int:0:100", "max": "int:0:100", "distrust_fades": "int:0:100", "favor_caught": "int:0:100",
 		"influences": [{"source": "id", "when": "string", "per": "int:1:100", "value": "int:-100:100", "answers": "list"}]},
 	"buildings": {"wear_rounds": "pair:1:400", "storm_weather": "list", "storm_percent": "int:0:100"},
@@ -56,8 +59,9 @@ const RULES: Dictionary = {
 	"shirt": {"per_plot": "int:0:100", "per_cow": "int:0:100", "steps": "ints:0:10000"},
 }
 
+## goods.lot: so viele Stück gelten für base und impact. Höchstens 30, sonst sprengt Market.quote bei den größten erlaubten Werten 64 Bit.
 const LISTS: Dictionary = {
-	"goods": {"id": "id", "base": "int:1:100000", "impact": "int:0:5000", "recover": "int:1:100", "level_min": "int:100:10000", "level_max": "int:10000:100000",
+	"goods": {"id": "id", "base": "int:1:100000", "impact": "int:0:5000", "lot": "int:1:30", "recover": "int:1:100", "level_min": "int:100:10000", "level_max": "int:10000:100000",
 		"season": "seasons:10:1000", "harvest": "ints:10:1000", "spoil_percent": "int:0:100"},
 	"crops": {"id": "id", "good": "id", "sow_season": "int:0:3", "seed": "int:1:1000", "yield_tenths": "ints:0:1000"},
 	"breeds": {"id": "id", "weight_in_herd": "int:1:1000", "colors": "texts", "weight": "pair:50:900", "milk": "pair:0:9000", "health": "pair:1:100", "temper": "pair:0:100"},
@@ -230,6 +234,9 @@ static func _check_links(raw: Dictionary, errors: Array) -> void:
 		_err(errors, "DATA_ERR_PAIR", "rules.game")
 	if int(raw["rules"]["start"]["rye_fields"]) > int(raw["rules"]["start"]["fields"]):
 		_err(errors, "DATA_ERR_PAIR", "rules.start.rye_fields")
+	for kind: String in Land.KINDS:
+		if int(raw["rules"]["start"][Land.KINDS[kind]]) > int(raw["rules"]["land"][kind]["max"]):
+			_err(errors, "DATA_ERR_PAIR", "rules.land.%s.max" % kind)
 
 
 static func _check_bailiff(raw: Dictionary, errors: Array) -> void:

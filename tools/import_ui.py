@@ -60,6 +60,16 @@ MORE_TEXT = r"""
 − 8 #####
 """
 
+# Kleine Zeichen für die Namensschilder, die den Entwürfen fehlen. 11 x 10, Schreibweise wie in symbole.py.
+MORE_SYMBOLS = {
+    "k_heu": "...........|....000....|...0ede0...|..0edcde0..|.0edcdcde0.|.0dcdedcd0.|0edcdcdcde0|0cdcbcdcbc0|.000000000.|...........",
+    "k_mist": "...........|..W...W....|...W...W...|..W...W....|.....00....|...00220...|..0233220..|.023322320.|02223222220|.000000000.",
+    "k_sack": "...00.00...|....0h0....|....0b0....|...0hlh0...|..0hlllk0..|.0hllllkk0.|.0llllkkk0.|.0lllkkkj0.|..0kkkjj0..|...00000...",
+    "k_zettel": ".000000000.|.0WWWBWWW0.|.0WWBBBWW0.|.0W22222W0.|.0WWWWWWW0.|.0W222222W0|.0WWWWWWW0.|.0W2222WW0.|.0WWWWWgg0.|.000000000.",
+    "k_hammer": "..00000....|.0uvvvu0...|.0suuus0...|..00b00....|....0b0....|.....0b0...|......0b0..|.......0b0.|........00.|...........",
+    "k_amboss": "...........|000000000..|0vvvvvvvv0.|.0uuuuuuu0.|..00ssu00..|....0su0...|...0ssuu0..|..0ssssuu0.|..00000000.|...........",
+}
+
 table = {}
 
 
@@ -165,6 +175,8 @@ def symbols():
     for name in SYMBOL:
         if name not in ("karte", "zurueck", "schliessen", "auf", "zu"):
             save(name, SYMBOL[name])
+    for name, rows in MORE_SYMBOLS.items():
+        save(name, karte("\n".join(row[:11] for row in rows.split("|"))))
     save("jahresrad", karte(z.JAHRESRAD))
     s = sheet(9, 11)
     z.warnung(s, 0, 0)

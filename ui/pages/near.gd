@@ -7,6 +7,11 @@ const Art := preload("res://ui/art.gd")
 const Places := preload("res://ui/places.gd")
 
 
+## Bietet dieser Hof Land an?
+static func _sells(v: Dictionary, i: int) -> bool:
+	return v["land"]["offers"].any(func(o: Dictionary) -> bool: return int(o["owner"]) == i)
+
+
 static func places(_ui: Object, v: Dictionary) -> Array:
 	var out: Array = []
 	var slot: int = 0
@@ -16,7 +21,7 @@ static func places(_ui: Object, v: Dictionary) -> Array:
 		var farm: Dictionary = v["farms"][i]
 		var p: Dictionary = {"id": "farm:%d" % slot, "name": farm["name"], "line": Texts.say("UI_NEAR_GONE")}
 		if farm["alive"]:
-			p.merge({"line": Texts.say("UI_ATTITUDE_%d" % (int(farm["attitude"]) + 1)), "look": "herd:%d" % i, "options": [Places.option("look", "ui_nachbarn", Texts.say("UI_HERD"), {"list": "herd:%d" % i}, {"hint": Texts.say("UI_HERD_HINT")})]}, true)
+			p.merge({"line": Texts.say("UI_NEAR_SELLS") if _sells(v, i) else Texts.say("UI_ATTITUDE_%d" % (int(farm["attitude"]) + 1)), "look": "herd:%d" % i, "options": [Places.option("look", "ui_nachbarn", Texts.say("UI_HERD"), {"list": "herd:%d" % i}, {"hint": Texts.say("UI_HERD_HINT")})]}, true)
 		out.append(p)
 		slot += 1
 	return out
@@ -27,6 +32,8 @@ static func tiles(_ui: Object, v: Dictionary, list: String) -> Dictionary:
 	var about: Array = [Texts.say("UI_NEAR_LINE", {"plots": int(farm["fields"]) + int(farm["meadows"]), "cows": farm["cows"], "hands": farm["hands"], "reputation": farm["reputation"]}) + ".", Texts.say("UI_ATTITUDE_%d" % (int(farm["attitude"]) + 1))]
 	if int(farm["grudge"]) < 0:
 		about.append(Texts.say("UI_GRUDGE"))
+	if _sells(v, int(list.get_slice(":", 1))):
+		about.append(Texts.say("UI_NEAR_SELLS_LAND"))
 	about.append(Texts.say("UI_NEAR_TEXT") if not (farm["herd"] as Array).is_empty() else Texts.say("UI_HERD_NONE"))
 	var all: Array = [Places.tile("farm", Texts.say("UI_FARM"), "farm", {"farm": farm, "details": about, "flat": true})]
 	for i: int in (farm["herd"] as Array).size():

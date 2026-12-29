@@ -50,7 +50,7 @@ fi
 echo $? > "$logs/import.code"
 clean import
 say $? "Projekt lädt ohne Fehlermeldung"
-names=(import partie start bedienung runde-pad runde-keys erbe-maus maus plaetze-maus knoepfe zuschauen-maus fuehrung bericht)
+names=(import partie start bedienung runde-pad runde-keys erbe-maus maus plaetze-maus schilder-maus knoepfe zuschauen-maus fuehrung bericht)
 suites=()
 for f in tests/test_*.gd; do
 	f=${f#tests/test_}
@@ -67,9 +67,14 @@ jobs_of() {
 	echo "erbe-maus --script res://tests/ui_round.gd -- --device mouse --only _heir"
 	echo "maus --script res://tests/ui_round.gd -- --device mouse --only _pointer"
 	echo "plaetze-maus --script res://tests/ui_round.gd -- --device mouse --only _free_plots"
+	echo "schilder-maus --script res://tests/ui_round.gd -- --device mouse --only _tags"
 	echo "knoepfe --script res://tests/ui_round.gd -- --device mouse --only _every_button"
 	echo "zuschauen-maus --script res://tests/ui_round.gd -- --device mouse --only _fallen_watching"
 	echo "fuehrung --script res://tests/ui_round.gd -- --device mouse --only _mudder_leads"
+	echo "land-maus --script res://tests/ui_round.gd -- --device mouse --only _land_near"
+	echo "anbieten-maus --script res://tests/ui_round.gd -- --device mouse --only _land_offer"
+	echo "klang-maus --script res://tests/ui_round.gd -- --device mouse --only _variety"
+	echo "wild-maus --script res://tests/ui_round.gd -- --device mouse --only _lost"
 	echo "bericht --script res://tests/ui_report.gd"
 	echo "kacheln --script res://tests/ui_tiles.gd"
 }
@@ -99,12 +104,22 @@ grep -q "^BESTANDEN" "$logs/maus" && clean maus
 say $? "Zeiger: was die Maus trifft"
 grep -q "^BESTANDEN" "$logs/plaetze-maus" && clean plaetze-maus
 say $? "Jeder freie Platz reagiert auf die Maus: $(grep -oE '[0-9]+ Prüfungen$' "$logs/plaetze-maus")"
+grep -q "^BESTANDEN" "$logs/schilder-maus" && clean schilder-maus
+say $? "Jedes Gebäude trägt sein Schild, keins deckt ein anderes, ein Klick öffnet: $(grep -oE '[0-9]+ Prüfungen$' "$logs/schilder-maus")"
 grep -q "^BESTANDEN" "$logs/knoepfe" && clean knoepfe
 say $? "Jeder Knopf in jedem Fenster mit der Maus, keine Kennung doppelt: $(grep -oE '[0-9]+ Prüfungen$' "$logs/knoepfe")"
 grep -q "^BESTANDEN" "$logs/zuschauen-maus" && clean zuschauen-maus
 say $? "Nach dem Untergang mit der Maus ins Menü: $(grep -oE '[0-9]+ Prüfungen$' "$logs/zuschauen-maus")"
 grep -q "^BESTANDEN" "$logs/fuehrung" && clean fuehrung
 say $? "Mudders Kasten führt von jeder Karte hin"
+for d in land-maus anbieten-maus; do
+	grep -q "^BESTANDEN" "$logs/$d" && clean "$d"
+	say $? "Land mit der Maus ($d): $(grep -oE '[0-9]+ Prüfungen$' "$logs/$d")"
+done
+grep -q "^BESTANDEN" "$logs/klang-maus" && clean klang-maus
+say $? "Klicks mit der Maus klingen nie zweimal gleich: $(grep -oE '[0-9]+ Prüfungen$' "$logs/klang-maus")"
+grep -q "^BESTANDEN" "$logs/wild-maus" && clean wild-maus
+say $? "Wildes Klicken mit der Maus verliert keine Auswahl: $(grep -oE '[0-9]+ Prüfungen$' "$logs/wild-maus")"
 grep -q "^BESTANDEN" "$logs/kacheln" && clean kacheln
 say $? "Jede Kachel mit den längsten Werten: nichts ragt hinaus oder deckt sich: $(grep -oE '[0-9]+ Kacheln' "$logs/kacheln")"
 

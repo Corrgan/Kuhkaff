@@ -11,6 +11,7 @@ const Trade := preload("res://core/trade.gd")
 const Closing := preload("res://core/closing.gd")
 const Session := preload("res://control/session.gd")
 const Schema := preload("res://core/schema.gd")
+const Land := preload("res://core/land.gd")
 
 var checks: int = 0
 var problems: Array = []

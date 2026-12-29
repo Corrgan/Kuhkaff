@@ -85,12 +85,13 @@ static func _own_tiles(ui: Object, v: Dictionary) -> Dictionary:
 		tile["act"] = Places.option("post", "", Texts.say("UI_OWN_POST"), {})
 		var price: Callable = func(n: int) -> Dictionary:
 			# Vorgeschlagen ist ein Fünftel über heute, auf ganze Groschen.
-			return {"least": 12, "most": maxi(12, money), "start": clampi((n * each * 6 / 5 + 11) / 12 * 12, 12, maxi(12, money)), "step": 12, "money": true, "unit": "", "label": Texts.say("UI_OWN_POST"),
+			return {"least": 12, "most": maxi(12, money), "start": clampi((n * each * 6 / (5 * int(v["market"][id]["lot"])) + 11) / 12 * 12, 12, maxi(12, money)), "step": 12, "money": true, "unit": "", "label": Texts.say("UI_OWN_POST"),
 				# Wofür der Preis gilt, steht in der Mengenwahl. „Alles“ gibt es nicht: Es wäre das ganze Geld.
 				"said": true, "no_most": true,
 				"move": func(p: int) -> Dictionary: return {"type": "post_contract", "good": id, "qty": n, "price": p, "due_in": due},
 				"preview": func(p: int) -> Array: return [Texts.money(p, "SHORT"), Texts.say("UI_OWN_FOR", {"n": n, "unit": Words.unit(id), "what": Words.good(id), "when": when})]}
-		tile["act"]["count"] = {"least": 1, "most": int(ui.data["rules"]["trade"]["max_qty"]), "start": 10, "unit": Words.unit(id), "label": Texts.say("UI_OWN_NEXT"), "next": price, "said": true, "no_most": true,
+		var lot: int = v["market"][id]["lot"]
+		tile["act"]["count"] = {"least": lot, "most": int(ui.data["rules"]["trade"]["max_qty"]) / lot * lot, "start": 10 if lot == 1 else lot, "step": lot, "unit": Words.unit(id), "label": Texts.say("UI_OWN_NEXT"), "next": price, "said": true, "no_most": true,
 			"preview": func(n: int) -> Array: return ["%d %s" % [n, Words.unit(id)], today]}
 		tiles.append(tile)
 	return {"title": Texts.say("UI_OWN"), "shed": [], "noun": Texts.say("UI_CHOOSE"), "all": {}, "start": 0, "tiles": tiles, "size": TILE, "gap": 5, "wide": 212.0, "banner": "ui_titel_kontor"}

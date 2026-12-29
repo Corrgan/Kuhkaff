@@ -26,7 +26,7 @@ func test_tithe_and_harvest() -> void:
 	game.state["harvest_grade"] = 1
 	farm["stock"]["rye"] = 100
 	for i: int in 6:
-		farm["fields"][i] = Closing.new_field(60)
+		farm["fields"][i] = Land.new_field(60)
 	farm["fields"][0]["crop"] = "rye"
 	farm["fields"][0]["harvested"] = true
 	farm["fields"][1]["crop"] = "rye"
@@ -44,11 +44,11 @@ func test_tithe_and_harvest() -> void:
 ## Drei Sommer auf Feld 0. crops sagt je Jahr, ob es bestellt ist. Liefert je Jahr [geerntet, Boden danach].
 func _three_years(game: Game, crops: Array) -> Array:
 	var farm: Dictionary = game.state["farms"][0]
-	farm["fields"][0] = Closing.new_field(60)
+	farm["fields"][0] = Land.new_field(60)
 	var out: Array = []
 	for year: int in crops.size():
 		for i: int in range(1, (farm["fields"] as Array).size()):
-			farm["fields"][i] = Closing.new_field(60)
+			farm["fields"][i] = Land.new_field(60)
 		farm["fields"][0]["crop"] = "rye" if crops[year] else ""
 		farm["fields"][0]["harvested"] = crops[year]
 		farm["money"] = 5000
@@ -131,11 +131,11 @@ func test_winter_hay_and_hunger() -> void:
 	for cow: Dictionary in farm["cows"]:
 		cow["cared"] = true
 		cow["health"] = 60
-	farm["stock"]["hay"] = 6
+	farm["stock"]["hay"] = 72
 	farm["stock"]["rye"] = 50
 	_close(game)
 	same(farm["stock"]["hay"], 0, "Heu verfüttert")
-	# Die erste Kuh bekommt ihre 4 Fuder, für die zweite bleiben nur 2.
+	# Die erste Kuh bekommt ihre 48 Bund, für die zweite bleiben nur 24.
 	same(farm["cows"][0]["health"], 60 + int(game.data["rules"]["cow"]["health"]["cared"]), "satt")
 	same(farm["cows"][1]["health"], 60 + int(game.data["rules"]["cow"]["health"]["cared"]) - int(game.data["rules"]["cow"]["health"]["hungry"]), "hungrig")
 
@@ -187,19 +187,6 @@ func test_stock_goes_before_ruin() -> void:
 	same(farm["stock"]["rye"], 0, "Notverkauf")
 
 
-func test_land_goes_by_favor() -> void:
-	var game: Game = _quiet_game()
-	to_season(game, Closing.WINTER)
-	for i: int in 4:
-		game.state["farms"][i]["stock"] = {"rye": 50, "oats": 0, "hay": 20, "milk": 0}
-		game.state["farms"][i]["money"] = 5000
-		game.state["farms"][i]["land_bid"] = "field"
-		game.state["farms"][i]["favor"] = 90 if i == 2 else 20
-	_close(game)
-	same((game.state["farms"][2]["fields"] as Array).size(), 7, "Land für den Liebling")
-	same((game.state["farms"][1]["fields"] as Array).size(), 6, "kein Land für die anderen")
-
-
 func test_prices_recover_and_stay_in_bounds() -> void:
 	var game: Game = _quiet_game()
 	var m: Dictionary = game.state["market"]["rye"]
@@ -215,8 +202,8 @@ func test_prices_recover_and_stay_in_bounds() -> void:
 
 ## Die Bedienung erklärt den Abschluss aus den Meldungen. Also muss jede Änderung bei Geld und Vorräten darin stehen.
 func test_report_explains_every_change() -> void:
-	var minus: Array = ["CLOSE_CORVEE_SKIPPED", "CLOSE_FOOD_BOUGHT", "CLOSE_WAGES", "CLOSE_RENT", "CLOSE_RENT_UNPAID", "CLOSE_RENT_LESS", "CLOSE_RENT_CAUGHT", "CLOSE_LAND"]
-	var plus: Array = ["CLOSE_BULL_CALF", "CLOSE_EMERGENCY_SALE", "CLOSE_FORCED_SALE", "CLOSE_NOTICE_BACK", "CLOSE_SIDELINE"]
+	var minus: Array = ["CLOSE_CORVEE_SKIPPED", "CLOSE_FOOD_BOUGHT", "CLOSE_WAGES", "CLOSE_RENT", "CLOSE_RENT_UNPAID", "CLOSE_RENT_LESS", "CLOSE_RENT_CAUGHT"]
+	var plus: Array = ["CLOSE_BULL_CALF", "CLOSE_EMERGENCY_SALE", "CLOSE_FORCED_SALE", "CLOSE_LAND_FORCED", "CLOSE_NOTICE_BACK", "CLOSE_SIDELINE"]
 	var closings: int = 0
 	for start: int in [61, 62]:
 		var session: Session = Session.for_game(new_game(start, 4, "rule"))
@@ -237,10 +224,11 @@ func test_report_explains_every_change() -> void:
 				var stock: Dictionary = before[i]["stock"].duplicate()
 				for e: Dictionary in game.state["report"]:
 					var args: Dictionary = e["args"]
-					if int(e["to"]) != i and not (e["key"] == "CLOSE_LAND" and args["farm"] == farm["name"]):
+					if int(e["to"]) != i:
 						continue
 					if minus.has(e["key"]):
-						money -= int(args["money"])
+						# „early“ hat der Vogt schon mit der Antwort mitgenommen, das fehlt vor dem Abschluss bereits.
+						money -= int(args["money"]) - int(args.get("early", 0))
 					elif plus.has(e["key"]):
 						money += int(args["money"])
 					var good: String = str(args.get("good", "")).trim_prefix("GOOD_").to_lower()
@@ -256,6 +244,8 @@ func test_report_explains_every_change() -> void:
 							stock[good] += int(args["n"]) - int(args["tithe"])
 						"CLOSE_HAY":
 							stock["hay"] += int(args["n"])
+						"CLOSE_FED_GRAIN":
+							stock[good] -= int(args["n"])
 						"CLOSE_FED":
 							stock["hay"] -= int(args["n"])
 						"CLOSE_MILK":

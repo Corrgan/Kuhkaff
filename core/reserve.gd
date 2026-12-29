@@ -1,11 +1,12 @@
 extends RefCounted
-## Was vom Lager nicht übrig ist: Essen und Saat. Der Kontorist und die Anzeige rechnen beide hiermit. Nur lesend,
+## Was vom Lager nicht übrig ist: Essen, Saat und Winterfutter. Der Kontorist und die Anzeige rechnen beide hiermit. Nur lesend,
 ## am Zustand ändert das nichts.
 
 const Family := preload("res://core/family.gd")
 const Sidelines := preload("res://core/sidelines.gd")
 const Talents := preload("res://core/talents.gd")
 const Carpenter := preload("res://core/carpenter.gd")
+const Fodder := preload("res://core/fodder.gd")
 ## Welche Abschlüsse je Jahreszeit noch aus dem alten Lager essen, bis die nächste Ernte da ist.
 ## Jahreszeiten wie in closing.gd. Nicht von dort geladen: closing.gd braucht den Kern, der hierher führt.
 const SUMMER: int = 1
@@ -63,9 +64,91 @@ static func sowing_need(data: Dictionary, state: Dictionary, farm: Dictionary, c
 	return out
 
 
-## {Ware: {"food": n, "seed": n}} für Roggen und Hafer. Gegessen wird zuerst Roggen; was er nicht deckt, hält Hafer zurück.
+## Was die gewählte Fütterung von dieser Ware braucht, der Schwund bis zum Winter eingerechnet.
+static func fodder(data: Dictionary, state: Dictionary, farm: Dictionary, good: String) -> int:
+	var parts: Dictionary = Fodder.wanted(data, farm["fodder"], Fodder.farm_need(data, state, farm))
+	return Fodder.store(parts["hay"] if good == "hay" else parts["want"][good], Carpenter.spoil_permille(data, farm, good), int(state["round"]) % 4)
+
+
+## {Ware: {"food": n, "seed": n, "fodder": n}} für Roggen und Hafer. Gegessen wird zuerst Roggen; was er nicht deckt, hält Hafer zurück.
 static func view(data: Dictionary, state: Dictionary, farm: Dictionary) -> Dictionary:
 	var all: int = food(data, state, farm, UNTIL_HARVEST[int(state["round"]) % 4])
 	var rye: int = sowing_need(data, state, farm, "rye")
-	var from_rye: int = mini(all, maxi(0, int(farm["stock"]["rye"]) - rye))
-	return {"rye": {"food": all, "seed": rye}, "oats": {"food": all - from_rye, "seed": sowing_need(data, state, farm, "oats")}}
+	var rye_fodder: int = fodder(data, state, farm, "rye")
+	var from_rye: int = mini(all, maxi(0, int(farm["stock"]["rye"]) - rye - rye_fodder))
+	return {"rye": {"food": all, "seed": rye, "fodder": rye_fodder},
+		"oats": {"food": all - from_rye, "seed": sowing_need(data, state, farm, "oats"), "fodder": fodder(data, state, farm, "oats")}}
+
+
+## Was neben dem Vieh von Roggen und Hafer liegen bleiben muss, wenn so verfüttert wird, wie offer (Fodder.offer) sagt:
+## {Sorte: {"seed", "food", "free"}}. Gegessen wird zuerst Roggen, bis zum Füttern auch dann, wenn das Vieh ihn bekommen soll.
+## Was er nach Saat und Vieh nicht hergibt, muss der Hafer decken, zusammen also nie doppelt. Reicht beides nicht, steht der
+## Rest beim Hafer, und wenn nur Roggen verfüttert wird, dort. free = Vorrat ohne die Reserve. reserve ist die Sicht von oben.
+static func beside(stock: Dictionary, reserve: Dictionary, offer: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	var need: Dictionary = offer["need"]
+	var left: int = _all_food(reserve, offer)
+	for good: String in ["rye", "oats"]:
+		var there: int = maxi(0, int(stock[good]) - int(reserve[good]["seed"]))
+		var eaten: int = clampi(maxi(there - int(need[good]), int(offer["eaten"]) if good == "rye" else 0), 0, mini(there, left))
+		out[good] = {"seed": int(reserve[good]["seed"]), "food": eaten}
+		left -= eaten
+	out["rye" if int(need["rye"]) > 0 and int(need["oats"]) == 0 else "oats"]["food"] += left
+	for good: String in out:
+		out[good]["free"] = maxi(0, int(stock[good]) - int(out[good]["seed"]) - int(out[good]["food"]))
+	return out
+
+
+static func _all_food(reserve: Dictionary, offer: Dictionary) -> int:
+	return maxi(int(reserve["rye"]["food"]), int(offer["eaten"]))
+
+
+## Was dazukommen muss, damit Vieh, Saat und Küche bis zur nächsten Ernte genug haben: {Ware: Menge}. {} = es reicht, keine
+## Sorte ist knapper als beside sagt. Wird kein Korn verfüttert, geht es nur ums Heu. me ist die Sicht des Hofs auf sich.
+static func missing(me: Dictionary, season: int, offer: Dictionary) -> Dictionary:
+	var stock: Dictionary = me["stock"]
+	var reserve: Dictionary = me["reserve"]
+	var need: Dictionary = offer["need"]
+	var out: Dictionary = {"hay": int(offer["lack"]["hay"])}
+	var parts: Dictionary = beside(stock, reserve, offer)
+	if ["rye", "oats"].any(func(good: String) -> bool: return int(need[good]) > int(parts[good]["free"])):
+		var rye: int = int(reserve["rye"]["seed"]) + int(need["rye"])
+		out["rye"] = maxi(0, rye + int(offer["eaten"]) - int(stock["rye"]))
+		var left: int = maxi(0, _all_food(reserve, offer) - (int(stock["rye"]) + int(out["rye"]) - rye))
+		out["oats"] = maxi(0, int(reserve["oats"]["seed"]) + int(need["oats"]) + left - int(stock["oats"]))
+		# Einzeln gerechnet verdirbt je Posten ein wenig zu wenig. Darum einmal durchspielen und aufrunden, bis es reicht.
+		for i: int in 200:
+			var short: String = _runs_out(me, season, offer["want"], int(stock["rye"]) + int(out["rye"]), int(stock["oats"]) + int(out["oats"]))
+			if short == "":
+				break
+			out[short] += 1
+	for good: String in out.keys():
+		if int(out[good]) == 0:
+			out.erase(good)
+	return out
+
+
+## Welche Sorte mit diesem Lager vor der Ernte nicht reicht, "" = keine: Roggen kommt im Herbst in die Erde, an jedem Abschluss
+## verdirbt etwas, dann essen die Leute, im Winter danach das Vieh, im Frühling wird Hafer gesät.
+static func _runs_out(me: Dictionary, season: int, want: Dictionary, rye: int, oats: int) -> String:
+	var spoil: Dictionary = me["spoil_permille"]
+	var sown: int = me["reserve"]["oats"]["seed"]
+	rye -= int(me["reserve"]["rye"]["seed"])
+	for s: int in range(season, 5):
+		if s == 4:
+			oats -= sown
+		rye -= rye * int(spoil["rye"]) / 1000
+		oats -= oats * int(spoil["oats"]) / 1000
+		sown -= sown * int(spoil["oats"]) / 1000
+		var food: int = me["food_by_season"][s % 4]
+		var eaten: int = clampi(rye, 0, food)
+		rye -= eaten
+		oats -= food - eaten
+		if s == AUTUMN + 1:
+			rye -= int(want["rye"])
+			oats -= int(want["oats"])
+		if rye < 0:
+			return "rye"
+		if oats < 0:
+			return "oats"
+	return ""

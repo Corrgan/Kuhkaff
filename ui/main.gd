@@ -8,6 +8,7 @@ const Texts := preload("res://io/texts.gd")
 const Core := preload("res://core/game.gd")
 const Session := preload("res://control/session.gd")
 const Match := preload("res://ui/match.gd")
+const FieldsPage := preload("res://ui/pages/fields.gd")
 const Play := preload("res://ui/game.gd")
 const Map := preload("res://ui/map.gd")
 const Sheet := preload("res://ui/sheet.gd")
@@ -27,10 +28,10 @@ const DebugOverlay := preload("res://ui/debug_overlay.gd")
 const EPOCH: String = "res://data/lehnszeit"
 const NAME_MAX: int = 22
 const SEED_MAX: int = 999999
-const TERMS: Array[String] = ["START", "KEYS", "TURN", "DAYS", "SEASONS", "TITHE", "CORVEE", "RENT", "BAILIFF", "FAVOR", "REPUTATION", "SCHEFFEL", "FUDER", "KANNE", "MONEY", "PRICES", "SOIL", "MANURE", "HAY",
+const TERMS: Array[String] = ["START", "KEYS", "TURN", "DAYS", "SEASONS", "TITHE", "CORVEE", "RENT", "BAILIFF", "FAVOR", "LAND", "REPUTATION", "SCHEFFEL", "FUDER", "KANNE", "MONEY", "PRICES", "SOIL", "MANURE", "HAY", "FODDER",
 	"LABOR", "MARKET", "LOOK", "BID", "SELL", "QUIRK", "LIE", "SETTLE", "SHIRT", "BUST", "SCORE"]
 ## Welche Hilfe an welchem Platz aufgeht. Alle anderen Plätze sind Nachbarhöfe.
-const PLACE_TERM: Dictionary = {"fields": "SOIL", "meadows": "HAY", "manure": "MANURE", "cows": "HAY", "hay": "HAY", "goods": "PRICES", "people": "CORVEE", "market": "MARKET", "bailiff": "BAILIFF"}
+const PLACE_TERM: Dictionary = {"fields": "SOIL", "meadows": "HAY", "manure": "MANURE", "cows": "HAY", "hay": "FODDER", "goods": "PRICES", "people": "CORVEE", "market": "MARKET", "bailiff": "BAILIFF"}
 
 var data: Dictionary
 var game: Play
@@ -276,6 +277,10 @@ func _input(event: InputEvent) -> void:
 	var key: bool = event is InputEventKey and event.pressed and not event.echo
 	_note_device(event)
 	Rumble.note(event)
+	# Kurz nach dem Vogt: Ein doppelter Druck soll weder die Warnung wegklicken noch den Abschluss.
+	if game != null and Time.get_ticks_msec() < game.quiet_until and event.is_pressed() and (event is InputEventMouseButton or event is InputEventKey or event is InputEventJoypadButton):
+		get_viewport().set_input_as_handled()
+		return
 	# Blätter, Vogt und Handel. Der Hof sagt selbst, was er tut.
 	if sheet != null or (game != null and game.visible and game.away()):
 		for pair: Array in [["ui_up", "menue_waehlen"], ["ui_down", "menue_waehlen"], ["ui_left", "menue_waehlen"], ["ui_right", "menue_waehlen"], ["ui_accept", "menue_bestaetigen"], ["ui_cancel", "menue_zurueck"]]:
@@ -310,11 +315,21 @@ func _input(event: InputEvent) -> void:
 func _fill_short() -> void:
 	var v: Dictionary = game.play.view(game.viewer)
 	var lost: Array = game.lost_work()
+	var sow: Dictionary = Words.sowing(data, v)
+	var seed: bool = lost.any(func(w: Dictionary) -> bool: return w["id"] == "seed")
+	var buy: bool = seed and game.can_buy_seed()
+	# Reicht das Geld nicht, führt das Blatt denselben Weg wie der Acker. {} = keiner.
+	var way: Dictionary = FieldsPage.seed_way(game, v, sow) if seed and not buy else {}
+	if way.get("reason", "") != "":
+		way = {}
 	for w: Dictionary in lost:
-		if w["id"] in ["sow", "seed"]:
-			sheet.page.text(Texts.say("UI_LOST_SOW", {"n": Words.sowing(data, v)["empty"]}))
+		if w["id"] == "sow":
+			sheet.page.text(Texts.say("UI_LOST_SOW", {"n": sow["fits"]}))
+		elif w["id"] == "seed":
+			sheet.page.text(Texts.say("UI_LOST_SEED" if buy else "UI_LOST_SEED_NOTHING" if way.is_empty() else "UI_LOST_SEED_BROKE", {"n": sow["lack"], "good": "GOOD_" + str(sow["good"]).to_upper()}))
 		else:
-			sheet.page.text(w["text"] + "." if w["id"] == "hay" else Texts.say("UI_LOST_" + str(w["id"]).to_upper()))
+			var broke: String = " " + Texts.say("UI_LOST_NOTHING" if game.grain_way(w).is_empty() else "UI_LOST_BROKE") if game.grain_broke(w) else ""
+			sheet.page.text(w["text"] + "." + broke if w["id"] in ["food", "hay", "fodder"] else Texts.say("UI_LOST_" + str(w["id"]).to_upper()))
 	if Words.short(data, v) > 0:
 		var parts: Array = Words.due(data, v).map(func(p: Array) -> String: return Texts.say(p[0], {"money_text": Texts.money(p[1], "SHORT")}))
 		sheet.page.text(Texts.say("UI_SHORT_DUE", {"money_text": Texts.money(Words.due_sum(data, v), "SHORT")}) + " (" + ", ".join(parts) + ")")
@@ -324,11 +339,24 @@ func _fill_short() -> void:
 	var row: Container = sheet.page.flow()
 	if Words.short(data, v) > 0:
 		_button("sell_more", Texts.say("UI_SHORT_SELL"), _sell_more, "", "", "Main", row)
-	if not lost.is_empty():
-		var place: String = "people" if game.days_short() > 0 else lost[0]["place"]
+	if buy:
+		_button("buy_seed", Texts.say("UI_BUY_SEED", {"good": Words.good(sow["good"])}), func() -> void:
+			close()
+			game.buy_seed(), "", "", "Main", row)
+	# Fehlt auch Geld für Fälliges, führt „Noch was verkaufen“ schon zum Speicher.
+	if not way.is_empty() and not (way["id"] != "seed_cow" and Words.short(data, v) > 0):
+		_button("seed_way", way["label"], func() -> void:
+			close()
+			game.yard.use("fields", way["id"]), "", "", "Main", row)
+	# Die Saat hat oben ihren eigenen Knopf oder gar keinen Weg. Daneben nur, wenn noch anderes liegt und der Platz reicht.
+	# Fürs Korn zu verkaufen steht dann auch schon da, und ohne etwas zu verkaufen gibt es fürs Essen keinen Weg.
+	var selling: bool = not way.is_empty() or Words.short(data, v) > 0
+	var rest: Array = lost.filter(func(w: Dictionary) -> bool: return w["id"] != "seed" and not (game.grain_broke(w) and (selling or w["id"] == "food" and game.grain_way(w).is_empty())))
+	if not rest.is_empty() and not ((buy or not way.is_empty()) and Words.short(data, v) > 0):
+		var first: Dictionary = {"id": "days", "place": "people"} if game.days_short() > 0 else rest[0]
 		_button("go_work", Texts.say("UI_LOST_GO"), func() -> void:
 			close()
-			game.go_to_work(place), "", "", "Main", row)
+			game.go_to_work(first), "", "", "Main", row)
 	_button("end_anyway", Texts.say("UI_SHORT_END"), func() -> void:
 		close()
 		game.act({"type": "end_turn"}), "", "", "Button", row)
@@ -386,7 +414,7 @@ func show_start() -> void:
 
 func _fill_start() -> void:
 	var page: Sheet.Page = sheet.page
-	page.text(Texts.say("UI_VERSION", {"v": ProjectSettings.get_setting("application/config/version")}), Pen.STRAW)
+	page.text(Texts.say("UI_TEST_BUILD"), Pen.STRAW)
 	var top: Container = page.flow()
 	_icon("go", "ui_glocke", Texts.say("UI_START_GO"), start_new, Texts.say("UI_START_GO_HINT"), _setup_reason(), "Main", top)
 	_button("load", Texts.say("UI_LOAD"), show_slots.bind(false, "start"), "", "", "Button", top)
@@ -687,7 +715,7 @@ func _fill_report() -> void:
 
 ## Was am eigenen Hof schwer wiegt, in dieser Reihenfolge ganz nach vorn: Es darf nicht auf Seite 2 verschwinden.
 const WEIGHTY: Array[String] = ["HEAD_DIED", "HEAD_DUE_COW", "HEIR_CHOSEN", "NEWS_HEIR", "NEWS_NEPHEW", "NEWS_NIECE", "CLOSE_FARM_LOST", "CLOSE_SEIZED",
-	"CLOSE_FORCED_SALE", "CLOSE_EMERGENCY_SALE", "CLOSE_HUNGRY", "CLOSE_DEAD", "HEAD_BED", "HEAD_COUGH", "CLOSE_CALF", "CLOSE_BULL_CALF", "NEWS_CHILD", "CHILD_GROWN", "CHILD_LEARNED"]
+	"CLOSE_FORCED_SALE", "CLOSE_LAND_FORCED", "CLOSE_EMERGENCY_SALE", "CLOSE_LAND_SOLD", "CLOSE_HUNGRY", "CLOSE_DEAD", "HEAD_BED", "HEAD_COUGH", "CLOSE_CALF", "CLOSE_BULL_CALF", "NEWS_CHILD", "CHILD_GROWN", "CHILD_LEARNED"]
 
 
 ## Liefert die Meldungen mit den gewichtigen vorn, den Rest wie gehabt. Nachrichten über andere Höfe bleiben hinten.

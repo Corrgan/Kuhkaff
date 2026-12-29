@@ -90,17 +90,21 @@ Jeder Zug trägt `farm` und `type`. Fehlende oder zusätzliche Felder führen zu
 | `manure` | `field` | immer, wenn genug Mist da ist |
 | `care` | `cow` | jede erwachsene Kuh, jede Runde |
 | `corvee` | `mode`: „work“ oder „pay“ | Sommer, Herbst |
-| `buy_good`, `sell_good` | `good`, `qty` | immer; höchstens `trade.max_qty` (500) je Zug |
+| `buy_good`, `sell_good` | `good`, `qty` | immer; höchstens `trade.max_qty` (500) je Zug. Heu zählt in Bund, zwölf sind ein Fuder |
 | `hire_laborer` | – | Sommer, Herbst |
 | `hire_hand` | – | Herbst, für das ganze Folgejahr |
-| `ask_land` | `kind`: „field“ oder „meadow“ | Winter |
+| `buy_land` | `kind`: „field“ oder „meadow“ | Winter, vom Lehnsherrn, ein Stück je Hof; gehört ihm sofort |
+| `list_land` | `plot`, `price`, `floor` | immer; ein eigenes Stück anderen Höfen anbieten, beide Preise mindestens `sale_min`. Noch einmal ändert das Angebot |
+| `unlist_land` | `plot` | Angebot zurückziehen |
+| `take_land` | `plot` | Winter, vom Nachbarn zum genannten Preis; zählt mit `buy_land` zusammen |
+| `bid_land` | `plot`, `amount` | Winter, das eine Gegengebot je Stück und Runde |
 | `buy_cows` | `cows` (Liste) | kauft eine oder mehrere angebotene Kühe zum genannten Preis, alle oder keine |
 | `bid_cow` | `cow`, `amount` | das eine Gegengebot je Kuh und Runde; die Antwort kommt sofort als Ereignis |
 | `look` | `cow` | genauer ansehen, 1 Arbeitstag |
 | `sell_cows` | `cows` (Liste) | sofort an den Viehmarkt; jede drückt den Preis für die nächste |
 | `list_cow` | `cow`, `price`, `floor`, `told` | anderen Höfen anbieten; `told` sind die genannten Macken, der Rest gilt als verschwiegen. Noch einmal ändert das Angebot |
 | `unlist_cow` | `cow` | Angebot zurückziehen |
-| `bailiff` | `answer`: „honest“, „bad_year“, „hide_cow“, „ham“ | Herbst, einmal; gewürfelt wird sofort, gezahlt beim Abschluss. Wer nichts sagt, zahlt ehrlich |
+| `bailiff` | `answer`: „honest“, „bad_year“, „hide_cow“, „ham“ | Herbst, einmal; gewürfelt und gezahlt wird sofort, soweit das Geld reicht, der Rest beim Abschluss. Wer nichts sagt, zahlt dann ehrlich |
 | `buy_tool` | `tool` | immer, beim Schmied; jedes Stück einmal, kostet keine Arbeitstage |
 | `build` | `building` | immer, in der Zimmerei; Geld und Arbeitstage sofort, fertig nach dem Abschluss dieser Runde. Ein Bau zur Zeit |
 | `repair` | `buildings` (Liste) | flickt ein oder mehrere Gebäude, alle oder keins |
@@ -116,12 +120,16 @@ Jeder Zug trägt `farm` und `type`. Fehlende oder zusätzliche Felder führen zu
 | `choose_heir` | `child` | nach einem Todesfall; bis dahin geht nichts anderes |
 | `plan_field` | `field`, `crop` („oats“, „rye“, „rest“, "") | was die Kinder auf dem Feld säen sollen |
 | `set_wish` | `good`, `price` | ab diesem Preis verkauft ein Kontorlehrling; 0 = nie |
+| `feed` | `rye`, `oats` | Herbst und Winter; Winterfutter für den ganzen Stall. Anteile am Bedarf in Prozent, in Zehnerschritten, zusammen höchstens 100, der Rest ist Heu. Nach dem Winterabschluss gilt wieder nur Heu |
 | `buy_sideline` | `sideline` | freier Platz, jede Sache einmal |
 | `clear_sideline` | `sideline` | Platz freimachen, ohne Geld zurück |
 | `end_turn` | – | nächster Hof; nach dem letzten kommt der Abschluss |
 
 Auf ein Gegengebot folgt `BID_YES` (gekauft), `BID_NO` (genannter Preis gilt weiter) oder `BID_INSULT` (diese Kuh ist für diesen Hof
 in dieser Runde weg). Verkauft ein Hof an einen anderen, erfährt er es im Bericht des nächsten Abschlusses (`CLOSE_COW_SOLD`).
+Bei Land heißt es `LAND_TRADED`, `LAND_BID_NO`, `LAND_BID_INSULT` und `CLOSE_LAND_SOLD`. Was auf dem Stück ist, geht mit, auch die Wintersaat.
+Abgelehnt wird mit `no_such_plot`, `last_field` (der letzte Acker bleibt), `price_too_low`, `floor_above_price`, `not_listed`, beim Kauf mit
+`land_closed`, `land_limit`, `farm_full`, `seller_done` und `already_bid`.
 
 ## Die Sicht
 
@@ -130,22 +138,43 @@ in dieser Runde weg). Verkauft ein Hof an einen anderen, erfährt er es im Beric
 | `round`, `rounds`, `season` (0 Frühling bis 3 Winter), `year`, `phase`, `current`, `order` | Stand der Partie |
 | `weather`, `rumour`, `report` | Neuigkeiten; `report` sind die Meldungen des letzten Abschlusses, nur eigene und öffentliche |
 | `harvest_grade` | 0 schlecht, 1 mittel, 2 gut; im Frühling -1 |
-| `market` | je Gut `price` in Pfennig, `level` (10000 = üblich), Auf- und Abschlag für diesen Hof |
+| `market` | je Gut `price` in Pfennig für `lot` Stück (Heu: 12 Bund, sonst 1), `level` (10000 = üblich), Auf- und Abschlag für diesen Hof |
 | `me` | eigener Hof: Geld, Tage, Lager, Felder, Wiesen, Kühe, Gunst, Ansehen, Zins, Lohn |
+| `me.fields[]`, `me.meadows[]` | jedes Stück mit eigener Nummer `id`, die auch beim Verkauf bleibt, und `sale` ({} oder `price`, `floor`) |
 | `me.cows[]` | bekannte Kühe mit allen Werten, `day_price` (zahlt der Markt heute) und `sale` ({} oder `price`, `floor`, `told`); frisch gekaufte (`revealed` = false) nur mit `info`, dem Wissen vom Kauf |
 | `bailiff` | nur im Herbst, sonst {}. Vor der Antwort `choices[]`: `id`, `safe`, `percent` (genau damit wird gewürfelt), `parts` (woraus sich die Chance ergibt), `good`/`bad` = was zu zahlen ist, wenn es klappt oder nicht. Danach `answer`, `caught` und `bill` |
+| `me.cows[].well_fed` | so viel Prozent mehr Milch gibt sie bis zum nächsten Winterabschluss, weil im letzten Winter gemischt gefüttert wurde, 0 = nichts; nur bei bekannten Kühen |
+| `me.fodder` | Winterfutter, siehe unten |
 | `me.tools`, `me.work` | eigene Ausrüstung; je Arbeit (`sow`, `harvest`, `mow`, `manure`) `days` je Arbeitsgang, `batch` = Felder oder Wiesen je Arbeitsgang, `next` = was das nächste Stück kostet (0, wenn der letzte Arbeitsgang noch reicht) |
 | `smith`, `carpenter`, `office` | alles für die Anzeige an diesen Orten, siehe unten |
+| `land` | je `field` und `meadow`: `free` und `total` (Vorrat des Lehnsherrn), `price` (eigener Preis), `full_price` (ohne Gunst), `sale_min` (das Wenigste unter Höfen), `reason`. Dazu `offers[]`, was andere Höfe anbieten: `plot`, `owner`, `kind`, `price`, `soil`, `crop`, `manured`, `bid_done`, `reason` (für `take_land`). Der niedrigste Preis steht nie dabei |
 | `farms[].buildings` | je Gebäude `level`, `condition` (0 gut bis 3 baufällig), `site` (Gerüst steht); das sehen alle |
 | `farms[]` | Öffentliches über alle Höfe, auch `shirt` und `shirt_check` (1 = riesige Karos bis 8 = winzige) |
 | `traders[]` | Name, Typ, `attitude` (-1 nachtragend, 0, 1 freundlich) |
 | `offers[]` | alles, was zu haben ist. Vom Markt: `trader` ≥ 0, von einem Hof: `owner` ≥ 0. `adult` = kein Kalb, `ask` = genannter Preis, `spans` = Alter, Milch, Gesundheit und nach dem Hinsehen Gemüt als `from`/`to`, mit `said` = nur laut Verkäufer, `told` = zugegebene, `found` = selbst entdeckte Macken, dazu `looked`, `bid_done`, `blocked` |
 | `ranking` | nach dem Ende: Liste aus `[Punkte, Hof]`, Lebende vor Gefallenen. Sind alle gefallen, gibt es keinen Sieger (Meldung `GAME_OVER_NOBODY`) |
 
-`bill` ist die Rechnung des Vogts in Pfennig: `rent` (gezahlter Zins), `fine` (Strafe), `cost` (Schinken), `total` als Summe und `cut` als
-Nachlass. Chancen, Misstrauen und die Antwort eines Hofs sehen andere nicht, nur wer erwischt wurde, steht im Dorftratsch.
+`bill` ist die Rechnung des Vogts in Pfennig: `rent` (Zins nach Nachlass), `fine` (Strafe), `cost` (Schinken), `total` als Summe und `cut` als
+Nachlass. Sie steht mit der Antwort fest. `paid` ist davon schon abgebucht, `open` wird noch beim Abschluss fällig. Die Meldung zur Antwort
+heißt bei offenem Rest `BAILIFF_…_PART` (mit `money`, `paid`, `open`); in `CLOSE_RENT…` ist `money` die ganze Rechnung und `early`, falls
+vorhanden, der schon vorher gezahlte Teil. Chancen, Misstrauen und die Antwort eines Hofs sehen andere nicht, nur wer erwischt wurde, steht im Dorftratsch.
 
 Der niedrigste Preis (`floor`) steht nur in der Sicht des Hofs, der ihn festgelegt hat. `tests/test_trade.gd` und `tests/test_view.gd` wachen darüber.
+
+## Winterfutter
+
+`me.fodder` rechnet mit der geltenden Verteilung: `share` = Prozent je Ware (`hay`, `rye`, `oats`), `need` = was je Ware jetzt im Lager liegen
+müsste, der Schwund bis zum Winter eingerechnet, `lack` = was davon fehlt, beim Getreide erst nach dem Essen der Leute. `want` = so viel Korn soll beim
+Füttern in den Trog, `eaten` = Roggen, den die Leute vorher noch essen, wenn das Vieh welchen bekommt. `milk` und `health` sind der
+Bonus in Prozent und Punkten, wenn alles da ist, `milk_now` und `health_now` der mit dem Lager von heute. `reason` ist leer oder der Grund, warum sich gerade
+nichts wählen lässt, `bundles` der ganze Bedarf in Bund Heu. Jede andere Verteilung rechnet `Fodder.offer` aus derselben Sicht. Vor dem Herbst fehlt
+nichts, die Ernte kommt ja noch. Gerechnet wird nur mit bekannten Macken. Was die Wahl an Getreide braucht, steht auch in `me.reserve[ware].fodder`. Was für Saat und Küche bleiben muss und was dafür
+fehlt, rechnen `Reserve.beside` und `Reserve.missing`. Die
+Zahlen liegen in `rules.json` unter `fodder`, die Rechnung in `core/fodder.gd`.
+
+Der Bonus richtet sich nach m, dem kleineren der beiden Teile Heu und Getreide (0 bis 50): Milch `milk_percent` × m / 50, Gesundheit `health` × m / 50.
+Es zählt, was wirklich im Trog war. `legal_moves` nennt je Anteil Roggen einen Zug mit `oats_min` und `oats_max`.
+Im Bericht: `CLOSE_FED` (Heu), `CLOSE_FED_GRAIN`, `CLOSE_WELL_FED` (`milk` und `health` in Prozent) und `CLOSE_FED_SHORT` (weniger Bonus als gewählt).
 
 ## Schmied, Zimmerei, Kontor
 
@@ -202,11 +231,16 @@ Dazu wie überall `no_money`, `no_days` und `move_shape`.
 
 Im Spielstand stehen je Hof `tools`, `work_left` (angefangene Arbeitsgänge), `buildings` (`level`, `condition`, `wear`), `site` und in `stats` die
 Zähler `contracts_taken`, `contracts_done`, `contracts_near` (davon für andere Höfe) und `contracts_failed`; alle Zettel liegen in `contracts`.
-`wear`, die Runden bis zur nächsten Stufe abwärts, bleibt geheim. Spielstände der vorigen Fassung lehnt der Kern mit `save_format` ab.
+`wear`, die Runden bis zur nächsten Stufe abwärts, bleibt geheim. Spielstände einer anderen Fassung lehnt der Kern mit `save_format` ab,
+nur die aus Testversion Nr. 3 und Nr. 4 (Fassung 10) und Nr. 5 (Fassung 11) lädt er. In Fassung 10 fehlen `bill_rent` und `bill_paid`, dort ist beim Vogt
+noch nichts gezahlt. Allen fehlt der Landvorrat `land` (je Sorte `free`, `total`, `mark` = frei zu Rundenbeginn): Er wird aus dem gebildet, was die
+Höfe über den Anfang hinaus haben, und jedes Stück bekommt eine Nummer aus `next_plot`. Eine offene Bitte um Land verfällt. Heu lag in Fudern: Lager, Heuzettel und
+offene Meldungen werden mit 12 malgenommen, der alte Bericht entfällt. Die Futterwahl steht auf Heu. Angehoben wird nur
+auf genau die ausgelieferten Spieldaten (`HASH_NOW` in `core/game.gd`, wer `data/` ändert, muss ihn nachziehen). Von vorn nachspielen lässt sich so ein Stand nicht mehr.
 
 Die Angebote stehen in `tools.json`, `buildings.json`, `conditions.json` und `contracts.json`, Fristen, Aufschlag und Verfall in `rules.json` unter
 `contracts` und `buildings`. In `characters.json` steuern `wish` (Vorlieben in Pfennig), `repair_from`, `contracts`, `contract_bet`, `contract_goods` und
-`posts`, wie Computerspieler damit umgehen. `rule_ai.gd` hat dazu `closed`: Arbeitsschritte, die ausfallen, `TOWN` steht für alle drei Orte.
+`posts`, wie Computerspieler damit umgehen. `rule_ai.gd` hat dazu `closed`: Arbeitsschritte, die ausfallen, `TOWN` steht für alle drei Orte, mit `feed` füttert er nur Heu.
 
 ## Stufen und Talente
 
@@ -306,7 +340,8 @@ gewählten Plans). Ein Sprachmodell ersetzt später nur `waehle` und fällt bei 
 ## Daten und Mods
 
 Ein Mod ist ein Ordner mit JSON-Dateien, die so heißen wie die in `data/lehnszeit/`. Listeneinträge mit bekannter `id` ändern einzelne
-Felder, neue kommen dazu. In `rules.json` und `names.json` genügt das geänderte Feld. Eigene Sätze gehören in `locale_de.json`.
+Felder, neue kommen dazu. Jede Ware braucht `lot` (1 bis 30): `base` und `impact` gelten für so viele Stück. Beim Heu sind das 12 Bund, `base` ist dort also
+weiter der Preis je Fuder, `hay_adult`, `hay_calf` und `hay_per_meadow` zählen in Bund. In `rules.json` und `names.json` genügt das geänderte Feld. Eigene Sätze gehören in `locale_de.json`.
 Beim Laden wird alles gegen `core/schema.gd` geprüft. Skripte, `.tres` und `.pck` lädt das Spiel aus Mods nicht.
 
 ## Bilder austauschen

@@ -180,7 +180,7 @@ func test_ai_brings_parts_only_if_sure() -> void:
 		farm["money"] = row[0]
 		farm["stock"]["rye"] = 5
 		for i: int in 6:
-			farm["fields"][i] = Closing.new_field(60)
+			farm["fields"][i] = Land.new_field(60)
 			farm["fields"][i]["crop"] = "rye"
 			farm["fields"][i]["harvested"] = i < int(row[1])
 		var ai := preload("res://control/rule_ai.gd").new(game.data, game.data["characters"]["zocker"])

@@ -14,6 +14,7 @@ const Rng := preload("res://core/rng.gd")
 const Chance := preload("res://core/chance.gd")
 const Cows := preload("res://core/cows.gd")
 const Market := preload("res://core/market.gd")
+const Land := preload("res://core/land.gd")
 
 const TRADES: Array[String] = ["smith", "carpenter", "office", "official"]
 const HOME: String = "home"
@@ -193,9 +194,21 @@ static func propose(data: Dictionary, state: Dictionary, farm_id: int, id: int, 
 	return out
 
 
+## Was dieser Partner jetzt mitbringt. Der Acker kommt aus dem Vorrat des Lehnsherrn; ist keiner frei oder der Hof voll,
+## gibt es seinen Grundpreis in Geld.
+static func _dowry(data: Dictionary, state: Dictionary, farm: Dictionary, kind: String) -> Dictionary:
+	var out: Dictionary = {}
+	for key: String in ["money", "cows", "calves", "fields", "days"]:
+		out[key] = data["suitors"][kind][key]
+	var fields: int = mini(out["fields"], Land.room(data, state, farm, "field"))
+	out["money"] += (int(out["fields"]) - fields) * int(Land.rules(data, "field")["price"])
+	out["fields"] = fields
+	return out
+
+
 ## Hochzeit: Der Partner übernimmt Mudders Arbeit, die Mitgift kommt auf den Hof.
 static func _marry(data: Dictionary, state: Dictionary, farm: Dictionary, suitor: Dictionary) -> void:
-	var dowry: Dictionary = data["suitors"][suitor["kind"]]
+	var dowry: Dictionary = _dowry(data, state, farm, suitor["kind"])
 	farm["partner"] = {"name": suitor["name"], "female": suitor["female"], "kind": suitor["kind"], "look": suitor["look"]}
 	farm["elder"] = ""
 	farm["retired"] = true
@@ -209,7 +222,7 @@ static func _marry(data: Dictionary, state: Dictionary, farm: Dictionary, suitor
 		cow["cost"] = Cows.value(data, cow, Market.FULL)
 		farm["cows"].append(cow)
 	for i: int in int(dowry["fields"]):
-		farm["fields"].append({"crop": "", "soil": data["rules"]["start"]["soil"], "streak": 0, "manured": false, "harvested": false, "plan": ""})
+		Land.give(data, state, farm, "field")
 	# Fleißige bringen ihre Tage gleich mit.
 	farm["days"] += int(dowry["days"])
 
@@ -425,10 +438,7 @@ static func view(data: Dictionary, state: Dictionary, farm: Dictionary) -> Dicti
 			var c: Dictionary = courting_chance(data, farm, s, present, dance, brag)
 			choices.append({"present": present, "dance": dance, "brag": brag, "percent": c["percent"], "parts": c["parts"], "reason": check_propose(data, farm, s["id"], present, dance)})
 		var kind: Dictionary = data["suitors"][s["kind"]]
-		var dowry: Dictionary = {}
-		for key: String in ["money", "cows", "calves", "fields", "days"]:
-			dowry[key] = kind[key]
-		suitors.append({"id": s["id"], "name": s["name"], "female": s["female"], "kind": s["kind"], "tier": kind["tier"], "look": s["look"], "dowry": dowry, "choices": choices})
+		suitors.append({"id": s["id"], "name": s["name"], "female": s["female"], "kind": s["kind"], "tier": kind["tier"], "look": s["look"], "dowry": _dowry(data, state, farm, s["kind"]), "choices": choices})
 	return {
 		"head": {"name": head["name"], "female": head["female"], "years": years(state, head["born"]), "health": head["health"]},
 		"partner": farm["partner"].duplicate(), "elder": farm["elder"], "retired": farm["retired"], "lead": farm["lead"],

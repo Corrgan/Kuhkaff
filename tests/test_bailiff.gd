@@ -112,7 +112,7 @@ func _pay_day(answer: String, caught: bool) -> Array:
 		c["quirks"] = []
 	if answer != "":
 		accept(game, _say(game, answer))
-	same(farm["money"], 5000, "Gezahlt wird erst beim Abschluss")
+	same(farm["money"], 5000 - int(farm["bill_paid"]), "Gleich gezahlt ist, was die Antwort kostet")
 	Closing.close_round(game.data, game.state)
 	return [5000 - int(farm["money"]), int(farm["favor"]) - 50, game.state["report"], i, game.data]
 
@@ -272,7 +272,7 @@ func test_schema() -> void:
 	same(Schema.check(raw).size(), 1, "unbekannte Herkunft")
 
 
-## Was im Fenster aufsteigt, ist zusammen genau das, was beim Abschluss aus der Kasse geht.
+## Was im Fenster aufsteigt, ist zusammen genau das, was mit der Antwort aus der Kasse geht.
 func test_shown_amounts_match_the_till() -> void:
 	var seen: Dictionary = {}
 	for plots: int in [0, 1, 7, 13, 400]:
@@ -285,6 +285,7 @@ func test_shown_amounts_match_the_till() -> void:
 				_resize(farm, plots)
 				game.data["rules"]["bailiff"]["min"] = 0 if caught else 100
 				game.data["rules"]["bailiff"]["max"] = 0 if caught else 100
+				farm["money"] = 100000
 				accept(game, _say(game, id))
 				var texts: Array = []
 				var kinds: Array = []
@@ -294,15 +295,15 @@ func test_shown_amounts_match_the_till() -> void:
 					amount.free()
 					kinds.append(p["what"])
 				farm["hands"] = 0
-				var before: int = farm["money"]
+				var paid: int = 100000 - int(farm["money"])
 				Closing._pay(game.data, game.state, i, farm, Closing.AUTUMN)
-				var paid: int = before - int(farm["money"])
+				same(100000 - int(farm["money"]), paid, "%s: beim Abschluss nichts mehr" % label)
 				same(texts.reduce(func(sum: int, t: String) -> int: return sum - _read(t), 0), paid, "%s: %s" % [label, texts])
 				same(kinds.has("fine"), caught and id != "honest" and plots > 0, "Strafe steht für sich, %s: %s" % [label, kinds])
 				same(texts == ["-0"], paid == 0, "„-0“ nur, wenn nichts fällig ist, %s: %s" % [label, texts])
 				seen[paid] = true
 	ok(seen.size() > 20, "Die Beträge hängen von Hof und Antwort ab: %d verschiedene" % seen.size())
-	same(BailiffWindow.payments({"total": 0, "rent": 0, "cut": 0, "fine": 0, "cost": 0}), [{"what": "rent", "money": 0}], "nichts abgezogen")
+	same(BailiffWindow.payments({"total": 0, "rent": 0, "cut": 0, "fine": 0, "cost": 0, "paid": 0, "open": 0}), [{"what": "rent", "money": 0}], "nichts abgezogen")
 	same([Amount.text_of(0), Amount.text_of(-600), Amount.text_of(600), Amount.text_of(-12)], ["-0", "-50", "+50", "-1"], "Schreibweise")
 
 

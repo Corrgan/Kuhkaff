@@ -20,8 +20,8 @@ Zum Start hast du 60 Groschen, 6 Felder, 2 Wiesen, 2 Kühe und Korn bis zur erst
    und Runde. Übrige verfallen. Handeln kostet keine.
 3. **Feierabend** beendet deinen Zug. Die Taste wird gehalten, damit es nicht aus Versehen passiert. Fehlt Geld
    oder bleibt Arbeit liegen, fragt das Spiel vorher nach.
-4. Sind alle Höfe durch, kommt der **Abschluss**: Ernte, Milch und Heu kommen in den Speicher, alle essen, Lohn
-   und Zins werden fällig. Dann beginnt die nächste Jahreszeit.
+4. Sind alle Höfe durch, kommt der **Abschluss**: Ernte, Milch und Heu kommen in den Speicher, alle essen, der Lohn
+   und ein noch offener Zins werden fällig. Dann beginnt die nächste Jahreszeit.
 
 ![Der Hof im Sommer](bilder/hof.png)
 
@@ -57,7 +57,7 @@ Töne leiser, lauter oder aus. Die **Hilfe** erklärt jedes Wort, das hier nur k
 | Frühling | Hafer säen. Die meisten Kälber kommen. |
 | Sommer | Ernten, Wiesen mähen, 2 Tage Frondienst. Tagelöhner gibt es. |
 | Herbst | Roggen säen, 3 Tage Frondienst, großer Viehmarkt. Zu Martini kommt der Vogt und will den Grundzins: 7½ Groschen je Feld und Wiese. Knechte und Mägde einstellen. |
-| Winter | Das Vieh frisst Heu: 4 Fuder je Kuh, 2 je Kalb. Der Lehnsherr vergibt Land an den mit der meisten Gunst, etwas Glück gehört dazu. Gute Zeit für Schmied und Zimmerei. |
+| Winter | Das Vieh frisst: je Kuh 48 Bund Heu (4 Fuder), je Kalb 24, oder Getreide. Der Lehnsherr verkauft Land, solange er welches hat. Gute Zeit für Schmied und Zimmerei. |
 
 Von jeder Kornernte geht vorher ein Zehntel als Zehnter weg.
 
@@ -67,9 +67,16 @@ Von jeder Kornernte geht vorher ein Zehntel als Zehnter weg.
 
 - **Kuhstall:** versorgen, Milch und Vieh verkaufen. Jede erwachsene Kuh will jede Runde einen
   Arbeitstag.
-- **Acker** und **Wiesen:** säen, ernten, mähen. Ein Feld braucht 10 Scheffel Saat.
+- **Acker** und **Wiesen:** säen, ernten, mähen. Ein Feld braucht 10 Scheffel Saat. Hier bietest du auch Land an: erst
+  den Preis, dann, wie weit du notfalls heruntergehst. Den zweiten sieht keiner.
 - **Misthaufen:** 6 Fuhren verbessern ein Feld.
-- **Heuschober** und **Speicher:** Vorräte ansehen, kaufen und verkaufen.
+- **Heuschober** und **Speicher:** Vorräte ansehen, kaufen und verkaufen. Heu zählt in Bund, 12 Bund sind ein Fuder.
+- **Winterfutter** steht im Heuschober. Im Herbst und im Winter verteilst du für den ganzen Stall mit − und +, wie viel Prozent
+  aus Heu, Hafer und Roggen kommen, in Schritten von 10 %. Eine Kuh braucht 48 Bund Heu oder 16 Scheffel Getreide oder eben
+  gemischt, ein Kalb die Hälfte. Heu ist meist billiger, aber Mischen bringt etwas: Je 10 % vom kleineren Teil gibt es bis zum nächsten Winter
+  2 % mehr Milch und einmal 1 % Gesundheit, bei halb und halb also 10 % und 5 %. In jeder Zeile steht auch, was für Saat und Küche liegen bleiben muss, und
+  unter den Reglern, was mit deinem Vorrat herauskommt. Fehlt Getreide, springt Heu ein. Erst mit „So füttern“ gilt es. Von allein geht kein Korn in den Trog: Wer
+  nichts verteilt, füttert Heu, und im nächsten Jahr gilt wieder Heu.
 - **Haupthaus:** Leute, Tagelöhner, Knechte, Kinder und deine Talente.
 - **Nebenbei:** drei Plätze für Sachen, die ohne Arbeit laufen, etwa Hühnerstall (8 Gr, 1 Gr je Jahreszeit,
   wenn der Fuchs nicht war) oder Gänse (12 Gr, 6 Gr zu Martini).
@@ -81,7 +88,9 @@ Von jeder Kornernte geht vorher ein Zehntel als Zehnter weg.
 - **Viehmarkt:** Kühe kaufen, bieten, genauer ansehen. Je Kuh und Runde ein Gegengebot.
 - **Kontor:** Aufträge mit Frist, besser bezahlt als der Speicher, höchstens zwei zugleich. Spielen mehrere
   Menschen, kann man auch selbst einen Zettel aushängen.
-- **Gutshof:** Frondienst, Freikaufen, Land.
+- **Gutshof:** Frondienst, Freikaufen, Land. Acker und Wiese gibt es nur im Winter, ein Stück je Hof. Je weniger übrig ist, desto
+  teurer; mit guter Gunst wird es billiger. Unter „Nachbarn“ steht, was andere Höfe anbieten. Du kannst
+  kaufen oder weniger bieten. Was auf dem Feld steht, geht mit. Vom Herrn und von den Nachbarn zusammen gibt es ein Stück je Winter.
 - **Dorfschmiede:** Gerät, das Arbeitstage spart (Mistforke 6 Gr, Sense 10, Pflug 18, Wagen 36).
 - **Zimmerei:** ausbauen und ausbessern.
 - **Krug:** Partnersuche und Umlernen.
@@ -94,6 +103,9 @@ Er will zu Martini von jedem Hof eine Antwort. Ehrlich zahlen ist sicher. Eine A
 glaubt. Die Prozente sagen, wie oft das gut geht, X oder I schlüsselt sie auf. Wer auffliegt, zahlt nach und Strafe
 dazu.
 
+Mit der Antwort steht die Rechnung fest, und das Geld geht sofort weg: Zins, Strafe und Schinken. Reicht es nicht,
+nimmt er, was da ist, und holt den Rest beim Abschluss. Wer nicht antwortet, zahlt ehrlich beim Abschluss.
+
 ![Der Vogt wartet auf eine Antwort](bilder/vogt.png)
 
 ## Zehn Tipps
@@ -101,10 +113,10 @@ dazu.
 1. Versorge zuerst die Kühe. Ohne gibt es nur ein Drittel der Milch, und sie werden krank.
 2. Verkauf die Milch in der Runde nach dem Melken, sonst wird sie sauer.
 3. Leg für Martini Geld zurück. Zu Beginn sind das 60 Groschen.
-4. Verkauf nicht das Saatgut.
+4. Verkauf nicht das Saatgut, und verfütter es nicht.
 5. Lass jedes Feld alle drei Jahre ein Jahr ruhen. Zwei Ernten, eine Brache: Dann bleibt der Boden gut.
 6. Fahr den Mist aufs Feld.
-7. Mäh im Sommer. Im Herbst ist es zu spät fürs Winterheu.
+7. Mäh im Sommer. Im Herbst ist es zu spät fürs Winterheu, dann hilft nur Kaufen oder Getreide.
 8. Vergiss den Frondienst nicht. Sonst zahlst du das Anderthalbfache und verlierst Gunst.
 9. Sieh dir eine teure Kuh vor dem Kauf genauer an. Ein Stern heißt: Das sagt nur der Verkäufer.
 10. Im Winter bleiben Tage übrig. Bessere aus, was abgenutzt ist.

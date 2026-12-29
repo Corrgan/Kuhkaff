@@ -10,7 +10,7 @@ const WORK_ICONS: Dictionary = {"manure": "ui_k_brache", "mow": "ui_k_wiese", "s
 
 static func places(_ui: Object, v: Dictionary) -> Array:
 	var have: int = (v["smith"]["tools"] as Array).filter(func(t: Dictionary) -> bool: return t["owned"]).size()
-	return [{"id": "smith", "name": Texts.say("UI_PLACE_SMITH"), "line": Texts.say("UI_LINE_SMITH", {"n": have, "all": v["smith"]["tools"].size()}), "quick": 0, "look": "", "options": [
+	return [{"id": "smith", "name": Texts.say("UI_PLACE_SMITH"), "voice": ["amboss_klick"], "line": Texts.say("UI_LINE_SMITH", {"n": have, "all": v["smith"]["tools"].size()}), "quick": 0, "look": "", "options": [
 		Places.option("tools", "ui_sichel", Texts.say("UI_TOOLS"), {"list": "tools"}, {"hint": Texts.say("UI_TOOLS_HINT")})]}]
 
 

@@ -3,16 +3,14 @@ extends "res://tests/case.gd"
 ## Felder und zu wenig Geld für die Saat eines Felds.
 
 const Words := preload("res://ui/words.gd")
-const Replay := preload("res://control/replay.gd")
 const Carpenter := preload("res://core/carpenter.gd")
 const Reserve := preload("res://core/reserve.gd")
 const CASE: String = "res://tests/faelle/fruehling_ohne_saat.json"
 
 
 func _spring() -> Game:
-	var parsed: Dictionary = Canon.parse(FileAccess.get_file_as_string(CASE))
-	var got: Dictionary = Replay.run(epoch(), parsed["value"])
-	ok(got["ok"], "Zugfolge geht durch: %s" % got["reason"])
+	var got: Dictionary = Game.from_json(epoch(), FileAccess.get_file_as_string(CASE))
+	ok(got["ok"], "der Stand lädt: %s" % got["reason"])
 	return got["game"]
 
 

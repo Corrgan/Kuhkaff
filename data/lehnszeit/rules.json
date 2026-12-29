@@ -14,14 +14,15 @@
   },
   "field": {
     "soil_min": 10, "soil_max": 75, "soil_offset": 40, "rest_gain": 12, "crop_loss": 6,
-    "manure_per_field": 6, "manure_gain": 3, "hay_per_meadow": 8
+    "manure_per_field": 6, "manure_gain": 3, "hay_per_meadow": 96
   },
+  "fodder": {"hay_per_grain": 3, "milk_percent": 10, "health": 5},
   "food": {"per_person": 3, "goods": ["rye", "oats"], "emergency_percent": 150},
   "cow": {
     "adult_age": 8, "calf_weight": 35, "adult_weight": 170, "calf_quirk_percent": 15,
     "useful_years": 13, "horizon_max": 7, "meat_per_10kg": 14, "milk_value_permille": 300, "calf_value_percent": 25,
     "milk_peak_years": 8, "milk_drop_per_year": 12, "milk_season": [30, 35, 22, 13],
-    "old_years": 9, "old_health_drop": 7, "hay_adult": 4, "hay_calf": 2,
+    "old_years": 9, "old_health_drop": 7, "hay_adult": 48, "hay_calf": 24,
     "calving_percent": [36, 5, 2, 2], "calving_max_years": 12, "calving_min_health": 35, "bull_calf_price": 60,
     "health": {
       "cared": 3, "neglected": 14, "hungry": 35, "ill_percent": 6, "ill": 20,
@@ -38,8 +39,11 @@
   },
   "lord": {
     "tithe_divisor": 10, "rent_per_plot": 90, "corvee_days": [0, 2, 3, 0], "corvee_day_price": 14, "corvee_skip_percent": 150,
-    "favor_skip": 10, "favor_corvee": 1, "favor_paid": 3, "favor_unpaid": 12, "favor_land": 15,
-    "farms_per_plot": 4, "land_price": 360, "land_luck": 15
+    "favor_skip": 10, "favor_corvee": 1, "favor_paid": 3, "favor_unpaid": 12
+  },
+  "land": {
+    "field": {"per_farm": 2, "price": 360, "max": 14}, "meadow": {"per_farm": 1, "price": 360, "max": 6},
+    "scarce_percent": 100, "favor_from": 50, "favor_discount_percent": 25, "per_year": 1, "sale_min_percent": 50
   },
   "bailiff": {"min": 5, "max": 95, "distrust_fades": 10, "favor_caught": 15, "influences": [
     {"source": "reputation", "when": "", "per": 5, "value": 1, "answers": []},

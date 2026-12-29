@@ -14,6 +14,8 @@ const Talents := preload("res://core/talents.gd")
 const Reserve := preload("res://core/reserve.gd")
 const Family := preload("res://core/family.gd")
 const Sidelines := preload("res://core/sidelines.gd")
+const Land := preload("res://core/land.gd")
+const Fodder := preload("res://core/fodder.gd")
 
 
 static func build(data: Dictionary, state: Dictionary, farm_id: int) -> Dictionary:
@@ -44,6 +46,7 @@ static func build(data: Dictionary, state: Dictionary, farm_id: int) -> Dictiona
 		"smith": Smith.view(data, farm),
 		"carpenter": Carpenter.view(data, farm),
 		"office": Office.view(data, state, farm_id),
+		"land": Land.view(data, state, farm_id),
 		"ranking": state["ranking"].duplicate(true),
 	}
 
@@ -60,14 +63,14 @@ static func _market(data: Dictionary, state: Dictionary, farm: Dictionary) -> Di
 	var out: Dictionary = {}
 	for good: String in data["goods"]:
 		var level: int = state["market"][good]["level"]
-		out[good] = {"level": level, "price": int(data["goods"][good]["base"]) * level / Market.FULL,
+		out[good] = {"level": level, "price": int(data["goods"][good]["base"]) * level / Market.FULL, "lot": data["goods"][good]["lot"],
 			"sell_percent": Market.percent(data, false) + Family.sell_bonus(data, farm), "buy_percent": Market.percent(data, true)}
 	return out
 
 
 static func _me(data: Dictionary, state: Dictionary, farm: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
-	for key: String in ["name", "alive", "money", "people", "hands", "hands_next", "days", "manure", "reputation", "favor", "bust", "corvee", "land_bid", "laborers"]:
+	for key: String in ["name", "alive", "money", "people", "hands", "hands_next", "days", "manure", "reputation", "favor", "bust", "corvee", "laborers"]:
 		out[key] = farm[key]
 	out["stock"] = farm["stock"].duplicate()
 	out["fields"] = farm["fields"].duplicate(true)
@@ -100,6 +103,7 @@ static func _me(data: Dictionary, state: Dictionary, farm: Dictionary) -> Dictio
 	out["spoil_permille"] = {}
 	for good: String in farm["stock"]:
 		out["spoil_permille"][good] = Carpenter.spoil_permille(data, farm, good)
+	out["fodder"] = Fodder.view(data, state, farm, out)
 	out["sidelines"] = Sidelines.view(data, state, farm)
 	out["wish"] = farm["wish"].duplicate()
 	out["cows"] = []
@@ -118,6 +122,7 @@ static func own_cow(data: Dictionary, state: Dictionary, cow: Dictionary) -> Dic
 			out[aspect] = cow[aspect]
 		out["weight"] = cow["weight"]
 		out["quirks"] = cow["quirks"].duplicate()
+		out["well_fed"] = cow["well_fed"]
 		out["value"] = Cows.value(data, cow, state["market"]["cattle"]["level"])
 		out["day_price"] = Trade.day_price(data, cow, state["market"]["cattle"]["level"])
 		var sale: Dictionary = cow["sale"]

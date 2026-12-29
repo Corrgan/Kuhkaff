@@ -41,7 +41,7 @@ func _lives(data: Dictionary, policy: String, reputation: int, lives: int) -> Ar
 	var caught: int = 0
 	for life: int in lives:
 		var state: Dictionary = {"rng": Rng.seeded(life + 1), "harvest_grade": 1, "farms": []}
-		var farm: Dictionary = {"traits": [{"id": "probe", "level": 1}], "reputation": reputation, "distrust": 0, "tricks": {}, "cows": [1, 2, 3], "fields": range(7), "meadows": range(3), "bailiff": "", "caught": false, "stats": {"tricks": 0, "caught": 0}}
+		var farm: Dictionary = {"traits": [{"id": "probe", "level": 1}], "reputation": reputation, "distrust": 0, "tricks": {}, "cows": [1, 2, 3], "fields": range(7), "meadows": range(3), "bailiff": "", "caught": false, "money": 1 << 30, "bill_rent": -1, "bill_paid": 0, "stats": {"tricks": 0, "caught": 0}}
 		for id: String in data["answers"]:
 			farm["tricks"][id] = 0
 		state["farms"].append(farm)

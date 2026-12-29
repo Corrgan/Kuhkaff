@@ -88,7 +88,8 @@ func _step() -> bool:
 	var round_before: int = public["round"]
 	for h: int in humans:
 		var before: Dictionary = view(h)
-		_own_before[h] = {"things": _belongings(before), "listed": before["me"]["cows"].filter(func(c: Dictionary) -> bool: return c["revealed"] and not c["sale"].is_empty())}
+		_own_before[h] = {"things": _belongings(before), "listed": before["me"]["cows"].filter(func(c: Dictionary) -> bool: return c["revealed"] and not c["sale"].is_empty()),
+			"land": _for_sale(before)}
 	var logged: int = session.log.size()
 	var marked: int = session.marks.size()
 	var refused: int = session.rejections.size()
@@ -99,7 +100,7 @@ func _step() -> bool:
 		for h: int in humans:
 			if int(move["farm"]) == h:
 				_tell(h, session.last_result["events"])
-			elif move["type"] in ["buy_cows", "bid_cow"]:
+			elif move["type"] in ["buy_cows", "bid_cow", "take_land", "bid_land"]:
 				var gone: Array = _sold(h, move, public["farms"][move["farm"]]["name"])
 				_tell(h, gone)
 				if not gone.is_empty():
@@ -143,7 +144,15 @@ func _sold(human: int, move: Dictionary, buyer: String) -> Array:
 	for cow: Dictionary in _own_before[human]["listed"]:
 		if not left.has(cow["id"]):
 			out.append({"key": "CLOSE_COW_SOLD", "args": {"cow": cow["name"], "other": buyer, "money": move.get("amount", cow["sale"]["price"])}})
+	var still: Array = _for_sale(view(human)).map(func(p: Dictionary) -> int: return p["id"])
+	for plot: Dictionary in _own_before[human]["land"]:
+		if not still.has(plot["id"]):
+			out.append({"key": "CLOSE_LAND_SOLD", "args": {"kind": "LAND_FIELD" if plot.has("crop") else "LAND_MEADOW", "other": buyer, "money": move.get("amount", plot["sale"]["price"])}})
 	return out
+
+
+static func _for_sale(v: Dictionary) -> Array:
+	return (v["me"]["fields"] + v["me"]["meadows"]).filter(func(p: Dictionary) -> bool: return not p["sale"].is_empty())
 
 
 func _tell(human: int, events: Array) -> void:
@@ -176,7 +185,8 @@ static func from_data(epoch: Dictionary, saved: Dictionary) -> Dictionary:
 	var game: RefCounted = start(epoch, got["session"])
 	if game.humans.is_empty():
 		return {"ok": false, "reason": "save_broken", "match": null}
-	var kept: Variant = saved.get("reports")
+	# In einem angehobenen alten Stand steht das Heu dort noch in Fudern.
+	var kept: Variant = saved.get("reports") if saved["session"]["state"]["format"] == Session.Game.FORMAT else null
 	for h: int in game.humans:
 		var report: Variant = (kept as Dictionary).get(str(h)) if typeof(kept) == TYPE_DICTIONARY else null
 		if typeof(report) == TYPE_DICTIONARY and typeof(report.get("round")) == TYPE_INT:

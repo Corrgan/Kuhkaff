@@ -12,6 +12,8 @@ const Office := preload("res://core/office.gd")
 const Talents := preload("res://core/talents.gd")
 const Family := preload("res://core/family.gd")
 const Sidelines := preload("res://core/sidelines.gd")
+const Land := preload("res://core/land.gd")
+const Fodder := preload("res://core/fodder.gd")
 
 const SPRING: int = 0
 const SUMMER: int = 1
@@ -60,7 +62,7 @@ static func wealth(data: Dictionary, state: Dictionary, farm: Dictionary) -> int
 		if is_same(state["farms"][i], farm):
 			sum += Office.deposit(state, i)
 	for good: String in farm["stock"]:
-		sum += int(farm["stock"][good]) * int(data["goods"][good]["base"]) * int(data["rules"]["score"]["stock_percent"]) / 100
+		sum += Market.worth(data, good, farm["stock"][good], Market.FULL, data["rules"]["score"]["stock_percent"])
 	for cow: Dictionary in farm["cows"]:
 		sum += Cows.value(data, cow, Market.FULL)
 	sum += ((farm["fields"] as Array).size() + (farm["meadows"] as Array).size()) * int(data["rules"]["score"]["plot_value"])
@@ -131,9 +133,10 @@ static func start_round(data: Dictionary, state: Dictionary) -> void:
 		farm["days"] = days_of(data, state, farm)
 		farm["laborers"] = 0
 		farm["work_left"] = Smith.no_work_left()
-		farm["land_bid"] = ""
 		farm["bids"] = []
 		farm["blocked"] = []
+		farm["land_bids"] = []
+		farm["land_blocked"] = []
 		if s == AUTUMN:
 			Bailiff.new_year(data, farm)
 		farm["corvee"] = "open" if int(data["rules"]["lord"]["corvee_days"][s]) > 0 else "none"
@@ -143,6 +146,7 @@ static func start_round(data: Dictionary, state: Dictionary) -> void:
 			if not (cow["sale"] as Dictionary).is_empty():
 				cow["sale"]["seen"] = (cow["sale"]["seen"] as Array).map(func(seen: Dictionary) -> Dictionary:
 					return {"quirks": seen["quirks"]} if seen.has("quirks") else {})
+	Land.new_round(state, s)
 	_set_order(state)
 	_set_traders(data, state)
 	Office.hang_out(data, state, s)
@@ -218,8 +222,6 @@ static func close_round(data: Dictionary, state: Dictionary) -> void:
 				tell(state, i, e["key"], e["args"])
 			if Family.health(data, state, i):
 				_death(data, state, i, farm)
-	if s == WINTER:
-		_give_land(data, state)
 	# Erst die Preise mit dem alten Gerücht, dann das neue: Wer es liest, hat noch eine Runde zum Handeln.
 	for farm: Dictionary in state["farms"]:
 		Talents.keep_reputation(data, farm)
@@ -298,16 +300,20 @@ static func _herd(data: Dictionary, state: Dictionary, i: int, farm: Dictionary,
 	var milk_kg: int = 0
 	var keep: Array = []
 	var born: Array = []
-	var fed: int = 0
-	# „Heusparer“ rechnet auf den ganzen Stall (je Kuh gerundet ginge er verloren) und wirkt vor dem Füttern:
-	# Was er spart, steht beim Verteilen zusätzlich da. So reicht genau der Bedarf, den die Sicht nennt.
-	var saved: int = 0
+	# Bund Heu und Getreide in Bund gerechnet, die beim Verteilen noch da sind.
+	var supply: int = 0
+	var feed: Dictionary = {}
 	if s == WINTER:
 		var total: int = 0
 		for cow: Dictionary in farm["cows"]:
 			total += Cows.hay_need(data, cow, hay_percent)
-		saved = (total * -Talents.effect(data, farm, "hay_percent") + 50) / 100
-	var supply: int = int(farm["stock"]["hay"]) + saved
+		# „Heusparer“ rechnet auf den ganzen Stall (je Kuh gerundet ginge er verloren) und wirkt vor dem Füttern:
+		# Was er spart, steht beim Verteilen zusätzlich da. So reicht genau der Bedarf, den die Sicht nennt.
+		var saved: int = (total * -Talents.effect(data, farm, "hay_percent") + 50) / 100
+		var grain: Dictionary = Fodder.after_meal(data, farm["stock"], _food(data, state, farm))
+		feed = Fodder.plan(data, farm["fodder"], total - saved, farm["stock"]["hay"], grain)
+		supply = int(feed["hay"]) + (int(feed["grain"]["rye"]) + int(feed["grain"]["oats"])) * int(data["rules"]["fodder"]["hay_per_grain"]) + saved
+	var heal: int = Talents.effect(data, farm, "care_heal") + Fodder.health(data, feed.get("mix", 0))
 	var ill_percent: int = int(c["health"]["ill_percent"]) * Carpenter.percent(data, farm, "ill") / 100
 	for cow: Dictionary in farm["cows"]:
 		var adult: bool = Cows.is_adult(data, cow)
@@ -315,12 +321,13 @@ static func _herd(data: Dictionary, state: Dictionary, i: int, farm: Dictionary,
 		if s == WINTER:
 			var need: int = Cows.hay_need(data, cow, hay_percent)
 			hungry = supply < need
-			fed += mini(need, supply)
 			supply -= mini(need, supply)
+			cow["well_fed"] = Fodder.milk(data, feed["mix"])
 		var neglected: bool = adult and not cow["cared"]
 		if adult:
 			var kg: int = int(cow["milk"]) * Cows.age_milk_percent(data, cow["age"]) / 100 * int(c["milk_season"][s]) / 100
 			kg = kg * (50 + int(cow["health"]) / 2) / 100 * Cows.quirk_percent(data, cow, "milk_percent") / 100
+			kg = kg * (100 + int(cow["well_fed"])) / 100
 			milk_kg += kg / 3 if neglected or hungry else kg
 			if not cow["calved"] and int(cow["age"]) / 4 <= int(c["calving_max_years"]) and int(cow["health"]) >= int(c["calving_min_health"]) and Rng.chance(r, int(c["calving_percent"][s]) + (Talents.effect(data, farm, "calf_percent") if s == SPRING else 0)):
 				cow["calved"] = true
@@ -333,7 +340,7 @@ static func _herd(data: Dictionary, state: Dictionary, i: int, farm: Dictionary,
 					tell(state, i, "CLOSE_BULL_CALF", {"cow": cow["name"], "money": c["bull_calf_price"]})
 		else:
 			cow["weight"] += (int(c["adult_weight"]) - int(c["calf_weight"])) / int(c["adult_age"])
-		_health(data, state, cow, hungry, neglected, ill_percent, Talents.effect(data, farm, "care_heal"))
+		_health(data, state, cow, hungry, neglected, ill_percent, heal)
 		if hungry:
 			tell(state, i, "CLOSE_HUNGRY", {"cow": cow["name"]})
 		if not cow["revealed"]:
@@ -354,15 +361,30 @@ static func _herd(data: Dictionary, state: Dictionary, i: int, farm: Dictionary,
 		if s == WINTER:
 			cow["calved"] = false
 		keep.append(cow)
-	var used: int = maxi(0, fed - saved)
-	farm["stock"]["hay"] -= used
-	if fed > 0:
-		tell(state, i, "CLOSE_FED", {"n": used})
+	if s == WINTER:
+		_fed(data, state, i, farm, feed)
 	farm["cows"] = keep + born
 	milk_kg = milk_kg * Carpenter.milk_percent(data, farm) / 100 * (100 + Talents.effect(data, farm, "milk_percent")) / 100
 	farm["stock"]["milk"] += milk_kg / 10
 	if milk_kg >= 10:
 		tell(state, i, "CLOSE_MILK", {"n": milk_kg / 10})
+
+
+## Was im Trog war, geht aus dem Lager. Getreide gibt es nur für diesen einen Winter, danach steht die Wahl wieder auf Heu.
+static func _fed(data: Dictionary, state: Dictionary, i: int, farm: Dictionary, feed: Dictionary) -> void:
+	if int(feed["hay"]) > 0:
+		farm["stock"]["hay"] -= int(feed["hay"])
+		tell(state, i, "CLOSE_FED", {"n": feed["hay"]})
+	for good: String in Fodder.GRAINS:
+		if int(feed["grain"][good]) > 0:
+			farm["stock"][good] -= int(feed["grain"][good])
+			tell(state, i, "CLOSE_FED_GRAIN", {"good": "GOOD_" + good.to_upper(), "unit": "UNIT_" + good.to_upper(), "n": feed["grain"][good]})
+	if int(feed["mix"]) > 0:
+		tell(state, i, "CLOSE_WELL_FED", {"milk": Fodder.milk(data, feed["mix"]), "health": Fodder.health(data, feed["mix"])})
+	var hay: int = Fodder.hay_share(farm["fodder"])
+	if int(feed["mix"]) < mini(hay, 100 - hay):
+		tell(state, i, "CLOSE_FED_SHORT")
+	farm["fodder"] = Fodder.only_hay()
 
 
 static func _health(data: Dictionary, state: Dictionary, cow: Dictionary, hungry: bool, neglected: bool, ill_percent: int, heal: int) -> void:
@@ -389,8 +411,13 @@ static func _dies(data: Dictionary, state: Dictionary, cow: Dictionary) -> bool:
 	return risk > 0 and Rng.chance(state["rng"], risk)
 
 
+## Korn, das der Haushalt bei diesem Abschluss isst.
+static func _food(data: Dictionary, state: Dictionary, farm: Dictionary) -> int:
+	return maxi(0, Family.food_need(data, state, farm) - Sidelines.grain(data, farm, season(state)))
+
+
 static func _eat(data: Dictionary, state: Dictionary, i: int, farm: Dictionary) -> void:
-	var need: int = maxi(0, Family.food_need(data, state, farm) - Sidelines.grain(data, farm, season(state)))
+	var need: int = _food(data, state, farm)
 	for good: String in data["rules"]["food"]["goods"]:
 		var n: int = mini(need, farm["stock"][good])
 		farm["stock"][good] -= n
@@ -414,22 +441,28 @@ static func _pay(data: Dictionary, state: Dictionary, i: int, farm: Dictionary, 
 		return
 	var answer: String = farm["bailiff"] if farm["bailiff"] != "" else Bailiff.HONEST
 	var bill: Dictionary = Bailiff.bill(data, farm, answer, farm["caught"])
+	# „due“ ist die ganze Rechnung, sie steht in den Meldungen. Vom Geld geht nur noch, was bei der Antwort offen blieb.
 	var due: int = bill["total"]
-	farm["money"] -= due
+	farm["money"] -= due - int(farm["bill_paid"])
+	var said: Dictionary = {"money": due}
+	if int(farm["bill_paid"]) > 0:
+		said["early"] = farm["bill_paid"]
+	# Hat der Vogt schon alles, ist der Zins bezahlt, auch wenn danach das Geld für Essen oder Lohn fehlt.
+	var paid: bool = int(farm["bill_paid"]) >= due or int(farm["money"]) >= 0
 	var lord: Dictionary = data["rules"]["lord"]
 	if farm["caught"]:
 		farm["favor"] = maxi(0, int(farm["favor"]) - int(data["rules"]["bailiff"]["favor_caught"]))
-		tell(state, i, "CLOSE_RENT_CAUGHT", {"money": due})
+		tell(state, i, "CLOSE_RENT_CAUGHT", said.duplicate())
 		tell(state, -1, "NEWS_BAILIFF_CAUGHT", {"farm": farm["name"]})
-	if int(farm["money"]) >= 0 and int(bill["cut"]) > 0:
-		tell(state, i, "CLOSE_RENT_LESS", {"money": due})
-	elif int(farm["money"]) >= 0 and not farm["caught"]:
+	if paid and int(bill["cut"]) > 0:
+		tell(state, i, "CLOSE_RENT_LESS", said.duplicate())
+	elif paid and not farm["caught"]:
 		farm["favor"] = mini(100, int(farm["favor"]) + int(lord["favor_paid"]))
-		tell(state, i, "CLOSE_RENT", {"money": due})
-	elif int(farm["money"]) < 0:
+		tell(state, i, "CLOSE_RENT", said.duplicate())
+	elif not paid:
 		farm["favor"] = maxi(0, int(farm["favor"]) - int(lord["favor_unpaid"]))
 		if not farm["caught"]:
-			tell(state, i, "CLOSE_RENT_UNPAID", {"money": due})
+			tell(state, i, "CLOSE_RENT_UNPAID", said.duplicate())
 	farm["hands"] = farm["hands_next"]
 	farm["hands_next"] = 0
 
@@ -503,6 +536,8 @@ static func _lose(data: Dictionary, state: Dictionary, i: int, farm: Dictionary)
 	farm["alive"] = false
 	farm["money"] = 0
 	farm["cows"] = []
+	var land: Dictionary = Land.give_back(state, farm)
+	tell(state, -1, "NEWS_LAND_BACK", {"farm": farm["name"], "fields": land["fields"], "meadows": land["meadows"]})
 	# Für die Rangfolge zählt, wann ein Hof gefallen ist.
 	if (farm["bust_rounds"] as Array).is_empty() or int(farm["bust_rounds"][-1]) != int(state["round"]):
 		farm["bust_rounds"].append(state["round"])
@@ -525,8 +560,8 @@ static func _death(data: Dictionary, state: Dictionary, i: int, farm: Dictionary
 		farm["heir_due"] = true
 
 
-## Wer vor dem Zins alles in Vieh gesteckt hat, soll damit nicht besser fahren: Was über den Bestand vom Spielstart
-## hinausgeht, wird notverkauft, bevor jemand hilft. Die billigsten zuerst, die wertvollsten zuletzt.
+## Wer vor dem Zins alles in Vieh oder Land gesteckt hat, soll damit nicht besser fahren: Was über den Bestand vom
+## Spielstart hinausgeht, wird notverkauft, bevor jemand hilft. Erst die Kühe, die billigsten zuerst, dann das Land.
 static func _force_sale(data: Dictionary, state: Dictionary, i: int, farm: Dictionary) -> void:
 	var level: int = state["market"]["cattle"]["level"]
 	var sold: int = 0
@@ -543,35 +578,9 @@ static func _force_sale(data: Dictionary, state: Dictionary, i: int, farm: Dicti
 		sold += 1
 	if sold > 0:
 		tell(state, i, "CLOSE_FORCED_SALE", {"n": sold, "money": got})
-
-
-## Neues Land geht nach Gunst. Der Zufallsanteil verhindert, dass ein Punkt Gunst alles entscheidet.
-static func _give_land(data: Dictionary, state: Dictionary) -> void:
-	var r: Array = state["rng"]
-	var lord: Dictionary = data["rules"]["lord"]
-	var plots: int = maxi(1, (state["farms"] as Array).size() / int(lord["farms_per_plot"]))
-	var bids: Array = []
-	for i: int in (state["farms"] as Array).size():
-		var farm: Dictionary = state["farms"][i]
-		if farm["alive"] and farm["land_bid"] != "":
-			bids.append([int(farm["favor"]) * 100 + Rng.between(r, 0, int(lord["land_luck"]) * 100), i])
-	bids.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] if a[0] != b[0] else a[1] < b[1])
-	for bid: Array in bids:
-		var farm: Dictionary = state["farms"][bid[1]]
-		if plots == 0 or int(farm["money"]) < int(lord["land_price"]):
-			continue
-		plots -= 1
-		farm["money"] -= int(lord["land_price"])
-		farm["favor"] = maxi(0, int(farm["favor"]) - int(lord["favor_land"]))
-		if farm["land_bid"] == "field":
-			farm["fields"].append(new_field(data["rules"]["start"]["soil"]))
-		else:
-			farm["meadows"].append({"mowed": false})
-		tell(state, -1, "CLOSE_LAND", {"farm": farm["name"], "kind": "LAND_" + str(farm["land_bid"]).to_upper(), "money": lord["land_price"]})
-
-
-static func new_field(soil: int) -> Dictionary:
-	return {"crop": "", "soil": soil, "streak": 0, "manured": false, "harvested": false, "plan": ""}
+	var land: Dictionary = Land.force_sale(data, state, farm)
+	if int(land["n"]) > 0:
+		tell(state, i, "CLOSE_LAND_FORCED", land)
 
 
 ## Ein Gut bekommt für die nächste Jahreszeit einen Ruck. Das Gerücht dazu stimmt meistens.

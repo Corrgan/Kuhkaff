@@ -18,8 +18,17 @@ const Talents := preload("res://core/talents.gd")
 const Reserve := preload("res://core/reserve.gd")
 const Family := preload("res://core/family.gd")
 const Sidelines := preload("res://core/sidelines.gd")
+const Land := preload("res://core/land.gd")
+const Fodder := preload("res://core/fodder.gd")
 
-const FORMAT: int = 10
+const FORMAT: int = 12
+## Testversion Nr. 3 und Nr. 4 (10) und Nr. 5 (11) lassen sich weiterspielen, siehe _upgrade. Alle wurden mit denselben
+## Daten ausgeliefert, das hier ist deren Prüfwert.
+const FORMATS_BEFORE_LAND: Array[int] = [10, 11]
+const HASH_BEFORE_LAND: String = "ac45c618f654a90da6a8c71f3c5f4fae7ba605581fb1e6177d1d2357d92c7f11"
+## Nur auf genau diese Daten wird angehoben. Wer die Spieldaten ändert, trägt hier den neuen Prüfwert ein und sieht nach, ob
+## die alten Stände damit noch stimmen; mit fremden oder veränderten Daten bleiben sie draußen.
+const HASH_NOW: String = "5bc05e6f71e80427c7c51d2c429ed68fc6ab881853a0a54d34fdefaee863efe3"
 const GOALS: Array[String] = ["estate", "richest", "breeder", "race"]
 ## Größere Zahlen überstehen den Weg durch JSON nicht sicher, und die Bedienung bietet nicht mehr an.
 const SEED_MAX: int = 999999
@@ -36,7 +45,11 @@ const MOVES: Dictionary = {
 	"sell_good": {"good": TYPE_STRING, "qty": TYPE_INT},
 	"hire_hand": {},
 	"hire_laborer": {},
-	"ask_land": {"kind": TYPE_STRING},
+	"buy_land": {"kind": TYPE_STRING},
+	"list_land": {"plot": TYPE_INT, "price": TYPE_INT, "floor": TYPE_INT},
+	"unlist_land": {"plot": TYPE_INT},
+	"take_land": {"plot": TYPE_INT},
+	"bid_land": {"plot": TYPE_INT, "amount": TYPE_INT},
 	"buy_cows": {"cows": TYPE_ARRAY},
 	"bid_cow": {"cow": TYPE_INT, "amount": TYPE_INT},
 	"look": {"cow": TYPE_INT},
@@ -59,12 +72,14 @@ const MOVES: Dictionary = {
 	"choose_heir": {"child": TYPE_INT},
 	"plan_field": {"field": TYPE_INT, "crop": TYPE_STRING},
 	"set_wish": {"good": TYPE_STRING, "price": TYPE_INT},
+	"feed": {"rye": TYPE_INT, "oats": TYPE_INT},
 	"buy_sideline": {"sideline": TYPE_STRING},
 	"clear_sideline": {"sideline": TYPE_STRING},
 	"end_turn": {},
 }
 const WISH_MAX: int = 100000
 const COW_TRADE: Array[String] = ["buy_cows", "bid_cow", "look", "sell_cows", "list_cow", "unlist_cow"]
+const LAND_TRADE: Array[String] = ["list_land", "unlist_land", "take_land", "bid_land"]
 const CONTRACTS: Array[String] = ["take_contract", "deliver", "post_contract", "withdraw_contract"]
 
 var data: Dictionary
@@ -119,7 +134,7 @@ func _setup(config: Dictionary) -> void:
 		"format": FORMAT, "epoch": rules["id"], "data_hash": Canon.hash_of(data), "rng": Rng.seeded(config["seed"]), "public_code": 0,
 		"phase": "play", "round": 0, "rounds": config.get("rounds", rules["game"]["rounds"]), "goal": {"type": goal["type"], "target": goal.get("target", 0)},
 		"order": [], "turn": 0, "farms": [], "market": {}, "offers": [], "traders": [], "sales": [], "contracts": [], "weather": "", "growth": 0, "harvest_grade": 1,
-		"laborers_hired": 0, "next_id": 1, "report": [], "rumour": {}, "ranking": [], "debug": config.get("debug", false),
+		"laborers_hired": 0, "next_id": 1, "next_plot": 1, "land": Land.start(data, (config["farms"] as Array).size()), "report": [], "rumour": {}, "ranking": [], "debug": config.get("debug", false),
 	}
 	var r: Array = state["rng"]
 	state["public_code"] = Rng.roll(r, 1000000)
@@ -142,12 +157,12 @@ func _new_farm(f: Dictionary, count: int) -> Dictionary:
 		"name": f["name"], "control": f["control"], "character": f.get("character", ""), "shirt": f.get("shirt", 0), "alive": true, "money": start["money"],
 		"people": start["people"], "hands": 0, "hands_next": 0, "days": 0, "stock": start["stock"].duplicate(), "manure": start["manure"],
 		"fields": [], "meadows": [], "cows": [], "reputation": start["reputation"], "favor": start["favor"], "bust": 0, "bust_rounds": [],
-		"corvee": "none", "land_bid": "", "laborers": 0, "bids": [], "blocked": [], "lies": [], "memory": [],
-		"traits": [], "bailiff": "", "caught": false, "distrust": 0, "tricks": {},
+		"corvee": "none", "land_year": 0, "laborers": 0, "bids": [], "blocked": [], "land_bids": [], "land_blocked": [], "lies": [], "memory": [],
+		"traits": [], "bailiff": "", "caught": false, "bill_rent": -1, "bill_paid": 0, "distrust": 0, "tricks": {},
 		"xp": 0, "xp_rest": 0, "owed": {}, "bonus_points": 0, "relearned": 0, "used": [], "armed": false, "free_harvest": false,
-		"sidelines": {}, "side_places": range(data["rules"]["sidelines"]["slots"]).map(func(_i: int) -> String: return ""), "tools": [], "work_left": Smith.no_work_left(), "buildings": Carpenter.new_buildings(data, state), "site": "",
+		"fodder": Fodder.only_hay(), "sidelines": {}, "side_places": range(data["rules"]["sidelines"]["slots"]).map(func(_i: int) -> String: return ""), "tools": [], "work_left": Smith.no_work_left(), "buildings": Carpenter.new_buildings(data, state), "site": "",
 		"stats": {"bought": 0, "spent": 0, "sold": 0, "earned": 0, "looks": 0, "near_bought": 0, "near_spent": 0, "near_sold": 0, "near_earned": 0, "tricks": 0, "caught": 0,
-			"contracts_taken": 0, "contracts_done": 0, "contracts_near": 0, "contracts_failed": 0},
+			"contracts_taken": 0, "contracts_done": 0, "contracts_near": 0, "contracts_failed": 0, "land_bought": 0, "land_spent": 0, "land_sold": 0, "land_earned": 0},
 	}
 	farm.merge(Family.start(data, state))
 	farm["wish"] = {}
@@ -160,12 +175,11 @@ func _new_farm(f: Dictionary, count: int) -> Dictionary:
 	farm["memory"].resize(count)
 	farm["memory"].fill(0)
 	for i: int in int(start["fields"]):
-		var field: Dictionary = Closing.new_field(start["soil"])
+		var field: Dictionary = Land.add(data, state, farm, "field")
 		if i < int(start["rye_fields"]):
 			field["crop"] = "rye"
-		farm["fields"].append(field)
 	for i: int in int(start["meadows"]):
-		farm["meadows"].append({"mowed": false})
+		Land.add(data, state, farm, "meadow")
 	for i: int in int(start["cows"]):
 		# Gleiche Ausgangslage für alle: gleiche Eckwerte, nur Name und Aussehen unterscheiden sich.
 		var cow: Dictionary = Cows.own(Cows.generate(data, state, start["cow"]["age"], start["cow"]["age"], 0, farm["cows"]), true)
@@ -191,6 +205,7 @@ static func from_json(epoch: Dictionary, text: String) -> Dictionary:
 	if not parsed["ok"] or typeof(parsed["value"]) != TYPE_DICTIONARY:
 		return {"ok": false, "reason": "save_broken", "game": null}
 	var loaded: Dictionary = parsed["value"]
+	_upgrade(epoch, loaded)
 	if not is_same(typeof(loaded.get("format")), TYPE_INT) or loaded["format"] != FORMAT:
 		return {"ok": false, "reason": "save_format", "game": null}
 	if typeof(loaded.get("data_hash")) != TYPE_STRING:
@@ -210,6 +225,74 @@ static func from_json(epoch: Dictionary, text: String) -> Dictionary:
 		return {"ok": false, "reason": "save_broken", "game": null}
 	game.state = loaded
 	return {"ok": true, "reason": "", "game": game}
+
+
+## Hebt einen Stand aus Nr. 3 bis Nr. 5 auf diese Fassung. Bis Nr. 4 ist beim Vogt noch nichts gezahlt: Dort geht alles beim
+## Abschluss ab. Alle kennen noch keinen Landvorrat. Eine offene Bitte um Land hat noch nichts gekostet und verfällt.
+## Heu lag dort in Fudern, jetzt in Bund, und gefüttert wurde nur damit.
+static func _upgrade(epoch: Dictionary, loaded: Dictionary) -> void:
+	if typeof(loaded.get("format")) != TYPE_INT or not loaded["format"] in FORMATS_BEFORE_LAND or not is_same(loaded.get("data_hash"), HASH_BEFORE_LAND):
+		return
+	if Canon.hash_of(epoch) != HASH_NOW:
+		return
+	var farms: Variant = loaded.get("farms")
+	if typeof(farms) != TYPE_ARRAY or typeof(loaded.get("sales")) != TYPE_ARRAY or not (farms as Array).all(_had_land) or not _had_hay(loaded):
+		return
+	loaded["land"] = Land.adopted(epoch, farms)
+	loaded["next_plot"] = 1
+	for i: int in (farms as Array).size():
+		var farm: Dictionary = farms[i]
+		if not farm["alive"]:
+			farm["fields"] = []
+			farm["meadows"] = []
+		if farm["land_bid"] != "":
+			# In sales, nicht in report: Den Bericht der vorigen Runde hat der Hof schon gelesen.
+			loaded["sales"].append({"to": i, "key": "NEWS_LAND_BID_VOID", "args": {}})
+		farm.erase("land_bid")
+		farm.merge({"bill_rent": -1, "bill_paid": 0, "land_year": 0, "land_bids": [], "land_blocked": []})
+		farm["stats"].merge({"land_bought": 0, "land_spent": 0, "land_sold": 0, "land_earned": 0})
+		for plot: Dictionary in farm["fields"] + farm["meadows"]:
+			plot["sale"] = {}
+			Land.number(loaded, plot)
+	_hay_in_bundles(epoch, loaded)
+	loaded["data_hash"] = HASH_NOW
+	loaded["format"] = FORMAT
+
+
+## Hat dieser Hof aus einem alten Stand alles, was _upgrade anfasst? Den Rest prüft StateCheck.
+static func _had_land(farm: Variant) -> bool:
+	return typeof(farm) == TYPE_DICTIONARY and typeof(farm.get("alive")) == TYPE_BOOL and typeof(farm.get("fields")) == TYPE_ARRAY \
+		and typeof(farm.get("meadows")) == TYPE_ARRAY and (farm["fields"] + farm["meadows"]).all(func(p: Variant) -> bool: return typeof(p) == TYPE_DICTIONARY) and typeof(farm.get("stats")) == TYPE_DICTIONARY and typeof(farm.get("land_bid")) == TYPE_STRING
+
+
+## Ein Fuder sind zwölf Bund. Preise je Fuder bleiben: Preisstand, Wunschpreis im Kontor und der Lohn eines Auftrags.
+static func _hay_in_bundles(epoch: Dictionary, loaded: Dictionary) -> void:
+	var lot: int = epoch["goods"]["hay"]["lot"]
+	for farm: Dictionary in loaded["farms"]:
+		farm["stock"]["hay"] *= lot
+		farm["fodder"] = Fodder.only_hay()
+		for cow: Dictionary in farm["cows"]:
+			cow["well_fed"] = 0
+	for c: Dictionary in loaded["contracts"]:
+		if is_same(c.get("good"), "hay"):
+			c["qty"] *= lot
+			c["delivered"] *= lot
+	for e: Dictionary in loaded["sales"]:
+		var args: Dictionary = e["args"]
+		for key: String in ["n", "rest", "qty", "d_hay"]:
+			if typeof(args.get(key)) == TYPE_INT and (key == "d_hay" or is_same(args.get("good"), "GOOD_HAY")):
+				args[key] *= lot
+	# Der Bericht der vorigen Runde ist gelesen und nennt noch Fuder.
+	loaded["report"] = []
+
+
+## Hat der Stand alles, was _hay_in_bundles anfasst?
+static func _had_hay(loaded: Dictionary) -> bool:
+	return typeof(loaded.get("contracts")) == TYPE_ARRAY and typeof(loaded.get("report")) == TYPE_ARRAY \
+		and loaded["farms"].all(func(f: Dictionary) -> bool: return typeof(f.get("stock")) == TYPE_DICTIONARY and typeof(f["stock"].get("hay")) == TYPE_INT \
+			and typeof(f.get("cows")) == TYPE_ARRAY and f["cows"].all(func(c: Variant) -> bool: return typeof(c) == TYPE_DICTIONARY)) \
+		and loaded["contracts"].all(func(c: Variant) -> bool: return typeof(c) == TYPE_DICTIONARY and typeof(c.get("qty")) == TYPE_INT and typeof(c.get("delivered")) == TYPE_INT) \
+		and loaded["sales"].all(func(e: Variant) -> bool: return typeof(e) == TYPE_DICTIONARY and typeof(e.get("args")) == TYPE_DICTIONARY)
 
 
 # --- Abfragen -------------------------------------------------------------------------------------
@@ -232,7 +315,7 @@ func is_over() -> bool:
 
 
 ## Alle erlaubten Züge des Hofs. Mengen und Preise stehen als Grenzen dabei:
-## {type: "sell_good", good, qty_min, qty_max}, ebenso amount bei bid_cow, price und floor bei list_cow qty bei deliver sowie qty, price und due_in bei post_contract.
+## {type: "sell_good", good, qty_min, qty_max}, ebenso amount bei bid_cow und bid_land, price und floor bei list_cow und list_land, qty bei deliver sowie qty, price und due_in bei post_contract.
 ## Kühe und Gebäude stehen einzeln da; buy_cows, sell_cows und repair nehmen auch mehrere auf einmal.
 func legal_moves(farm_id: int) -> Array:
 	var out: Array = []
@@ -265,8 +348,10 @@ func _farm_candidates(farm: Dictionary, farm_id: int, out: Array) -> Array:
 	for good: String in farm["wish"]:
 		if check({"farm": farm_id, "type": "set_wish", "good": good, "price": 0}) == "":
 			out.append({"farm": farm_id, "type": "set_wish", "good": good, "price_min": 0, "price_max": WISH_MAX})
+	if Fodder.check_season(_season()) == "":
+		out.append_array(Fodder.moves(farm).map(func(m: Dictionary) -> Dictionary: return {"farm": farm_id}.merged(m)))
 	var tries: Array = [{"type": "relearn"}, {"type": "end_turn"}, {"type": "hire_hand"}, {"type": "hire_laborer"},
-		{"type": "corvee", "mode": "work"}, {"type": "corvee", "mode": "pay"}, {"type": "ask_land", "kind": "field"}, {"type": "ask_land", "kind": "meadow"}]
+		{"type": "corvee", "mode": "work"}, {"type": "corvee", "mode": "pay"}, {"type": "buy_land", "kind": "field"}, {"type": "buy_land", "kind": "meadow"}]
 	for id: String in data["answers"]:
 		tries.append({"type": "bailiff", "answer": id})
 	for id: String in data["talents"]:
@@ -303,6 +388,7 @@ func _farm_candidates(farm: Dictionary, farm_id: int, out: Array) -> Array:
 		var bid: Dictionary = {"farm": farm_id, "type": "bid_cow", "cow": id}
 		if check(bid.merged({"amount": 1})) == "":
 			out.append(bid.merged({"amount_min": 1, "amount_max": mini(int(l["ask"]) - 1, farm["money"])}))
+	_land_candidates(farm, farm_id, tries, out)
 	_town_candidates(farm, farm_id, tries, out)
 	for good: String in data["goods_list"]:
 		if not farm["stock"].has(good):
@@ -313,6 +399,22 @@ func _farm_candidates(farm: Dictionary, farm_id: int, out: Array) -> Array:
 		if most > 0:
 			out.append({"farm": farm_id, "type": "buy_good", "good": good, "qty_min": 1, "qty_max": most})
 	return tries
+
+
+func _land_candidates(farm: Dictionary, farm_id: int, tries: Array, out: Array) -> void:
+	for kind: String in Land.KINDS:
+		var least: int = Land.sale_min(data, kind)
+		var most: int = data["rules"]["cow_trade"]["price_max"]
+		for plot: Dictionary in farm[Land.KINDS[kind]]:
+			tries.append({"type": "unlist_land", "plot": plot["id"]})
+			var offer: Dictionary = {"farm": farm_id, "type": "list_land", "plot": plot["id"]}
+			if check(offer.merged({"price": least, "floor": least})) == "":
+				out.append(offer.merged({"price_min": least, "price_max": most, "floor_min": least, "floor_max": most}))
+	for o: Dictionary in Land.offers(state, farm_id):
+		tries.append({"type": "take_land", "plot": o["plot"]["id"]})
+		var bid: Dictionary = {"farm": farm_id, "type": "bid_land", "plot": o["plot"]["id"]}
+		if check(bid.merged({"amount": 1})) == "":
+			out.append(bid.merged({"amount_min": 1, "amount_max": mini(int(o["plot"]["sale"]["price"]) - 1, farm["money"])}))
 
 
 func _town_candidates(farm: Dictionary, farm_id: int, tries: Array, out: Array) -> void:
@@ -392,6 +494,8 @@ func check(move: Variant) -> String:
 		return "heir_first"
 	if COW_TRADE.has(type):
 		return Trade.check(data, state, move)
+	if LAND_TRADE.has(type):
+		return Land.check_trade(data, state, move)
 	if CONTRACTS.has(type):
 		return Office.check(data, state, move)
 	match type:
@@ -407,8 +511,8 @@ func check(move: Variant) -> String:
 			return _check_trade(move, farm)
 		"hire_hand", "hire_laborer":
 			return _check_hire(type, farm)
-		"ask_land":
-			return _check_land(move, farm)
+		"buy_land":
+			return Land.check(data, state, farm, move["kind"])
 		"bailiff":
 			return Bailiff.check(data, state, move, _season())
 		"buy_tool":
@@ -433,6 +537,8 @@ func check(move: Variant) -> String:
 			if not farm["wish"].has(move["good"]):
 				return "no_such_good"
 			return "" if int(move["price"]) >= 0 and int(move["price"]) <= WISH_MAX else "bad_quantity"
+		"feed":
+			return Fodder.check(farm, {"rye": move["rye"], "oats": move["oats"]}, _season())
 		"relearn":
 			return Talents.check_relearn(data, farm)
 		"use_master":
@@ -550,16 +656,6 @@ func _check_hire(type: String, farm: Dictionary) -> String:
 	return "" if int(farm["hands_next"]) < int(labor["hands_max"]) else "nobody_left"
 
 
-func _check_land(move: Dictionary, farm: Dictionary) -> String:
-	if _season() != Closing.WINTER:
-		return "wrong_season"
-	if move["kind"] != "field" and move["kind"] != "meadow":
-		return "move_shape"
-	if farm["land_bid"] != "":
-		return "already_done"
-	return "" if int(farm["money"]) >= int(data["rules"]["lord"]["land_price"]) else "no_money"
-
-
 # --- Ausführen (nur nach check) -------------------------------------------------------------------
 
 func _execute(move: Dictionary) -> Array:
@@ -567,6 +663,8 @@ func _execute(move: Dictionary) -> Array:
 	var work: Dictionary = data["rules"]["work"]
 	if COW_TRADE.has(move["type"]):
 		return Trade.execute(data, state, move)
+	if LAND_TRADE.has(move["type"]):
+		return Land.trade(data, state, move)
 	if CONTRACTS.has(move["type"]):
 		return Office.execute(data, state, move)
 	match move["type"]:
@@ -607,8 +705,8 @@ func _execute(move: Dictionary) -> Array:
 			farm["days"] += int(work["laborer_days"])
 			farm["laborers"] += 1
 			state["laborers_hired"] += 1
-		"ask_land":
-			farm["land_bid"] = move["kind"]
+		"buy_land":
+			return Land.buy(data, state, farm, move["kind"])
 		"bailiff":
 			return Bailiff.execute(data, state, move)
 		"buy_tool":
@@ -643,6 +741,8 @@ func _execute(move: Dictionary) -> Array:
 			return Sidelines.clear(farm, move["sideline"])
 		"set_wish":
 			farm["wish"][move["good"]] = move["price"]
+		"feed":
+			return Fodder.choose(farm, {"rye": move["rye"], "oats": move["oats"]})
 		"build":
 			return Carpenter.build(data, farm, move["building"])
 		"repair":
@@ -716,9 +816,10 @@ func _help(farm_id: int) -> void:
 	var mended: int = 0
 	if jobs.has("carpenter"):
 		for id: String in data["buildings"]:
-			# Der Grundzins bleibt liegen.
+			# Der Grundzins bleibt liegen, soweit der Vogt ihn noch nicht hat.
+			var held: int = Bailiff.rent(data, farm) - (int(farm["bill_paid"]) if _season() == Closing.AUTUMN else 0)
 			var price: int = data["condition_list"][farm["buildings"][id]["condition"]]["price"]
-			if int(farm["money"]) - price >= Bailiff.rent(data, farm):
+			if int(farm["money"]) - price >= held:
 				mended += _try({"farm": farm_id, "type": "repair", "buildings": [id]}, done)
 	_chore(farm_id, "CHORE_REPAIRED", mended, was)
 	if jobs.has("office"):
@@ -757,11 +858,11 @@ func _try(move: Dictionary, events: Array) -> int:
 func _spare_stock(farm: Dictionary, good: String) -> int:
 	var keep: int = 0
 	if good == "rye":
-		keep = Reserve.food(data, state, farm, range(4)) + Reserve.sowing_need(data, state, farm, "rye")
+		keep = Reserve.food(data, state, farm, range(4)) + Reserve.sowing_need(data, state, farm, "rye") + Reserve.fodder(data, state, farm, "rye")
 	elif good == "oats":
-		keep = Reserve.sowing_need(data, state, farm, "oats")
+		keep = Reserve.sowing_need(data, state, farm, "oats") + Reserve.fodder(data, state, farm, "oats")
 	elif good == "hay":
-		keep = Carpenter.before_spoil((farm["cows"] as Array).size() * int(data["rules"]["cow"]["hay_adult"]), Carpenter.spoil_permille(data, farm, good))
+		keep = Reserve.fodder(data, state, farm, "hay")
 	return maxi(0, int(farm["stock"][good]) - keep)
 
 
