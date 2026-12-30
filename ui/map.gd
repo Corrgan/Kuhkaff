@@ -5,6 +5,11 @@ extends Control
 const Art := preload("res://ui/art.gd")
 
 const PAN_SPEED: float = 700.0
+## Wo das Schildchen „4“ am vierten Nebenbei-Platz steckt, von dessen Fußpunkt aus.
+const FOURTH_SIGN := Vector2(-5, -8)
+## Das Pferd aus dem Nebenbei: mit den Hufen mitten auf dem Platz. Ohne Kauf steht keins auf der Karte.
+const HORSE: String = "pferd-steht-linksunten"
+const HORSE_AT := Vector2(0, -14)
 ## Umriss am gewählten Gebäude: erst die äußere, dann die innere Linie.
 const OUTLINE: Array[String] = ["#eac25a", "#fff7de"]
 
@@ -30,6 +35,8 @@ var _season: int = -1
 var _sky: Sprite2D
 var _weather: String = ""
 var _moving: Array = []
+## Herzen über dem Haupthaus, siehe _show_hearts.
+var _hearts: Array = []
 ## Stoffe, deren Karo am Bildschirm feststeht.
 var _plaids: Array[ShaderMaterial] = []
 var _spots: Array = []
@@ -135,6 +142,7 @@ func _set_weather(id: String) -> void:
 
 func _clear(nodes: Array[Node]) -> void:
 	_moving = _moving.filter(func(m: Array) -> bool: return not nodes.has(m[0]))
+	_hearts = _hearts.filter(func(s: Sprite2D) -> bool: return not nodes.has(s))
 	_spots = _spots.filter(func(s: Dictionary) -> bool: return not nodes.has(s["node"]))
 	sheep = sheep.filter(func(s: Dictionary) -> bool: return not nodes.has(s["node"]))
 	_plaids = _plaids.filter(func(m: ShaderMaterial) -> bool: return not nodes.any(func(n: Node) -> bool: return n is Sprite2D and n.material == m))
@@ -229,23 +237,53 @@ func show_view(v: Dictionary) -> void:
 			key = "farm:%d" % slot
 			slot += 1
 		if farm["alive"]:
-			_own.append_array(_place(Art.farmer(farm["shirt"], farm["shirt_check"]), Art.vec(plan["figures"][key]), "people" if key == "home" else key))
+			_own.append_array(_place(Art.farmer(farm["figure"], farm["shirt"], farm["shirt_check"], farm["look"]), Art.vec(plan["figures"][key]), "people" if key == "home" else key))
+	_show_hearts(v)
 	mark(_marked)
 	shown.emit()
 
 
-## Die drei Plätze fürs Nebenbei: abgesteckt, solange sie frei sind.
+## Die Plätze fürs Nebenbei, so viele, wie der Hof hat: abgesteckt, solange sie frei sind.
 func _show_sidelines(v: Dictionary) -> void:
 	var places: Array = plan.get("sidelines", [])
-	for i: int in places.size():
+	for i: int in mini(places.size(), int(v["me"]["sidelines"]["slots"])):
 		var art: String = "ui_side_frei"
+		var at: Vector2 = Art.vec(places[i])
 		for offer: Dictionary in v["me"]["sidelines"]["offers"]:
-			if int(offer["place"]) == i + 1:
+			if int(offer["place"]) != i + 1:
+				continue
+			if offer["id"] == "horse":
+				art = HORSE
+				at += HORSE_AT
+			else:
 				art = "ui_side_" + picture_of(str(offer["id"]))
 				# Früchte hängen erst an den ausgewachsenen Bäumen, und das im Herbst.
 				if offer["id"] == "orchard" and int(offer["ripe_in"]) == 0 and int(v["season"]) == 2:
 					art += "_reif"
-		_own.append_array(_place(art, Art.vec(places[i]), "side%d" % i))
+		var made: Array[Node] = _place(art, at, "side%d" % i)
+		# Den vierten Platz gibt es nur durch den Hof-Baum, das zeigt sein Schildchen.
+		if i == 3 and Art.table().has("ui_platz_vier"):
+			made[0].add_child(_sprite("ui_platz_vier", FOURTH_SIGN))
+		_own.append_array(made)
+
+
+static func has_horse(v: Dictionary) -> bool:
+	return v["me"]["sidelines"]["offers"].any(func(o: Dictionary) -> bool: return o["id"] == "horse" and o["owned"])
+
+
+## Wer zu Hause ist und sich über das Pferd freut: je Kopf ein Herz über dem Haupthaus, denn Partner und Kinder stehen nicht auf der Karte.
+func _show_hearts(v: Dictionary) -> void:
+	if not has_horse(v):
+		return
+	var family: Dictionary = v["me"]["family"]
+	var n: int = (family["children"] as Array).filter(func(k: Dictionary) -> bool: return k["trade"] == "").size() + (0 if family["partner"].is_empty() else 1)
+	var house: Rect2 = body_of("people")
+	for i: int in n:
+		var s: Sprite2D = _sprite("ui_m_herz", Vector2(house.get_center().x - 5 * n + 1 + 10 * i, house.position.y - 9).floor())
+		s.set_meta("at", s.position)
+		_world.add_child(s)
+		_own.append(s)
+		_hearts.append(s)
 
 
 ## Wie eine Sache des Nebenbei bei den Bildern heißt.
@@ -572,6 +610,9 @@ func _process(delta: float) -> void:
 	var now: int = Time.get_ticks_msec()
 	for m: Array in _moving:
 		m[0].texture = Art.frame(m[1], Art.frame_at(m[1], "idle", now + int(m[2])))
+	# Die Herzen wippen, jedes etwas später als das links davon.
+	for i: int in _hearts.size():
+		_hearts[i].position.y = _hearts[i].get_meta("at").y - [0, 1, 2, 1][(now / 250 + i) % 4]
 
 
 func plaid_shift(at: Vector2) -> Vector2i:

@@ -1003,8 +1003,15 @@ func list_rows() -> Array:
 	var ids: Array = now.map(func(w: Dictionary) -> String: return w["id"])
 	var open: Array = []
 	var done: Array = []
+	var sow: Dictionary = Words.sowing(game.data, game.view_now())
+	var unsown: bool = not sow.is_empty() and int(sow["empty"]) > 0
 	for w: Dictionary in _season:
-		if not ids.has(w["id"]):
+		# Ohne Saatkorn fällt das Säen aus der Liste, gesät ist damit nichts.
+		if w["id"] == "sow" and unsown:
+			continue
+		# Essen kann aus der Liste verschwinden, ohne dass es reicht: Das Winterfutter nennt das Korn mit, oder ein
+		# Saatrest deckt es nur, solange das Feld leer bleibt.
+		if not ids.has(w["id"]) and (w["id"] != "food" or Words.meal(game.data, game.view_now(), true, true).is_empty()):
 			done.append(w.merged({"done": true}, true))
 	for w: Dictionary in now:
 		open.append(w)
@@ -1195,9 +1202,11 @@ func _watch_mouse(now: int) -> void:
 		if over == "" and not _has_point(p * unit()):
 			over = map.role_at(p * unit())
 	map.hover(over if not place(over).is_empty() else "")
-	var hand: CursorShape = Control.CURSOR_POINTING_HAND if _zone(p) != "" or over != "" else Control.CURSOR_ARROW
-	if mouse_default_cursor_shape != hand:
-		mouse_default_cursor_shape = hand
+	var id: String = _zone(p) if _listens() else ""
+	var hand: CursorShape = Control.CURSOR_POINTING_HAND if id != "" and not off_zones.has(id) or over != "" else Control.CURSOR_ARROW
+	# Über Häusern und Schildern liegt die Maus auf der Karte, nicht auf der Bedienung.
+	for c: Control in [self, map]:
+		c.mouse_default_cursor_shape = hand
 
 
 # --- Blick ------------------------------------------------------------------------------------------

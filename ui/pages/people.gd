@@ -6,6 +6,8 @@ const Places := preload("res://ui/places.gd")
 const Words := preload("res://ui/words.gd")
 const Tavern := preload("res://ui/pages/tavern.gd")
 const Sidelines := preload("res://ui/pages/sidelines.gd")
+const Map := preload("res://ui/map.gd")
+const Art := preload("res://ui/art.gd")
 
 const KID := Vector2(58, 88)
 const TRADE_ORDER: Array[String] = ["smith", "carpenter", "office", "official"]
@@ -59,6 +61,9 @@ static func _hire(ui: Object, v: Dictionary) -> Array:
 ## Die Großen hängen als Bilder an der Wand, nur Anzeige. Auswählen kann man die Kinder.
 static func _family(v: Dictionary) -> Dictionary:
 	var kids: Array = v["me"]["family"]["children"].map(_kid.bind(v))
+	# Wer zu Hause ist, freut sich über das Pferd.
+	for i: int in kids.size():
+		kids[i]["heart"] = Map.has_horse(v) and v["me"]["family"]["children"][i]["trade"] == ""
 	if kids.is_empty():
 		kids = [Places.tile("none", Texts.say("UI_NO_KIDS"), "plain", {"symbol": "ui_hof", "rows": [], "details": [Texts.say("UI_NO_KIDS_HINT")]})]
 	return {"title": Texts.say("UI_FAMILY"), "shed": [], "noun": Texts.say("UI_CHOOSE"), "all": {}, "start": 0, "banner": "ui_titel_familie",
@@ -68,11 +73,16 @@ static func _family(v: Dictionary) -> Dictionary:
 static func _adults(v: Dictionary) -> Array:
 	var family: Dictionary = v["me"]["family"]
 	var head: Dictionary = family["head"]
-	var out: Array = [{"face": "ui_wand_tochter" if head["female"] else "ui_wand_du" if family["lead"] == "" else "ui_wand_sohn", "name": head["name"],
+	var own: Dictionary = v["farms"][v["farm"]]
+	# Wer sich seine Figur ausgesucht hat, hängt auch hier. Erben und Köpfe aus alten Ständen haben ein gezeichnetes Gesicht.
+	var face: String = "ui_wand_tochter" if head["female"] else "ui_wand_du" if family["lead"] == "" else "ui_wand_sohn"
+	if head["chosen"]:
+		face = Art.wall(own["figure"], own["shirt"], own["shirt_check"], own["look"])
+	var out: Array = [{"face": face, "name": head["name"],
 		"lines": [Texts.say("UI_ADULT_HEAD_1"), Texts.say("UI_ADULT_HEAD_2")]}]
 	var works: Array = [Texts.say("UI_ADULT_WORKS_1"), Texts.say("UI_ADULT_WORKS_2")]
 	if not (family["partner"] as Dictionary).is_empty():
-		out.append({"face": "ui_wand_" + Tavern.face(family["partner"]), "name": family["partner"]["name"], "lines": works})
+		out.append({"face": "ui_wand_" + Tavern.face(family["partner"]), "name": family["partner"]["name"], "lines": works, "heart": Map.has_horse(v)})
 	if family["elder"] != "":
 		out.append({"face": "ui_wand_mudder", "name": family["elder"], "lines": works})
 	else:

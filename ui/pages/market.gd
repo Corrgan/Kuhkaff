@@ -48,7 +48,7 @@ static func _offer(o: Dictionary, ui: Object, v: Dictionary) -> Dictionary:
 	var buy: Dictionary = {"type": "buy_cows", "cows": [id]}
 	var look: Dictionary = {"type": "look", "cow": id}
 	var why: String = ui.reason_for(buy)
-	var bid_why: String = Texts.reason("bid_done") if o["bid_done"] else Texts.reason("cow_blocked") if o["blocked"] else Texts.reason("no_money") if money < 12 else ""
+	var bid_why: String = Texts.reason("seller_done") if o["blocked"] else Texts.reason("already_bid") if o["bid_done"] else Texts.reason("no_money") if money < 12 else ""
 	var bid: Dictionary = Places.option("bid", "ui_gebot", Texts.say("UI_BID"), {"bid": true}, {"reason": bid_why})
 	var ask: int = o["ask"]
 	# Gezählt wird in Pfennig, geboten nur in ganzen Groschen.

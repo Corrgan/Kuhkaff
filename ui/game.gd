@@ -245,7 +245,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if locked() or not awake or not away():
 		return
 	var key: int = event.keycode if event is InputEventKey and event.pressed and not event.echo else KEY_NONE
-	var x: bool = event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_X
+	var why_button: bool = event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_X, JOY_BUTTON_Y]
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		if bailiff.visible:
@@ -253,7 +253,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif not trade.step_back():
 			back()
 	elif bailiff.visible:
-		if key == KEY_I or x:
+		if key == KEY_I or why_button:
 			bailiff.toggle_why()
 
 
@@ -415,12 +415,15 @@ func ahead() -> Array:
 	return out
 
 
-## Wie viele Arbeitstage für Ernte, Mahd und Fron fehlen, wenn ein Tagelöhner welche bringen kann. 0 = es reicht.
+## Wie viele Tage fehlen, die ein Tagelöhner bringen kann: 0 = es reicht, oder es ist keiner zu haben oder zu bezahlen.
 func days_short() -> int:
-	var me: Dictionary = _view["me"]
 	var price: int = int(_view["day_price"])
-	if price <= 0 or int(me["money"]) < price:
-		return 0
+	return days_missing() if price > 0 and int(_view["me"]["money"]) >= price else 0
+
+
+## Wie viele Arbeitstage für Ernte, Mahd, Fron und unversorgte Kühe fehlen. 0 = es reicht.
+func days_missing() -> int:
+	var me: Dictionary = _view["me"]
 	var work: Dictionary = me["work"]
 	var need: int = 0
 	for kind: Array in [["harvest", FieldsPage.ripe_fields(_view).size()], ["mow", FieldsPage.tall_meadows(_view).size()]]:
@@ -429,6 +432,8 @@ func days_short() -> int:
 		need += ceili(maxi(0, n) / float(w["batch"])) * int(w["days"])
 	if me["corvee"] == "open":
 		need += int(data["rules"]["lord"]["corvee_days"][_view["season"]])
+	for cow: Dictionary in CowsPage.hungry(me["cows"]):
+		need += int(cow["care_days"])
 	return maxi(0, need - int(me["days"]))
 
 
@@ -443,9 +448,9 @@ func buy_seed() -> void:
 	yard.use("fields", "seed_buy")
 
 
-## Was mit dem Feierabend verfällt. Davor wird gewarnt, gesperrt wird nichts.
+## Was mit dem Feierabend verfällt. Davor wird gewarnt, gesperrt wird nichts. Vor unversorgten Kühen immer.
 func lost_work() -> Array:
-	return open_work(false).filter(func(w: Dictionary) -> bool: return w["lost"] and w["id"] in ["mow", "corvee", "harvest", "sow", "seed", "food", "hay", "fodder"])
+	return open_work(false).filter(func(w: Dictionary) -> bool: return w["id"] == "care" or w["lost"] and w["id"] in ["mow", "corvee", "harvest", "sow", "seed", "food", "hay", "fodder"])
 
 
 ## Aus der Warnung dorthin, wo es zu tun ist, auf demselben Weg wie aus „Das steht an“.
@@ -454,8 +459,12 @@ func go_to_work(w: Dictionary) -> void:
 
 
 ## Der Punkt einer Auswahl, mit dem sich fehlendes Korn kaufen lässt. Reicht das Geld für keinen Scheffel, führt er wie bei
-## der Saat zum Verkaufen. {} = kein Korn zu kaufen, oder es gibt auch nichts zu verkaufen.
+## der Saat zum Verkaufen. {} = kein Korn zu kaufen, oder es gibt auch nichts zu verkaufen. Die Saat selbst kauft to_work,
+## hier steht für sie nur der Weg ohne Geld.
 func grain_way(w: Dictionary) -> Dictionary:
+	if w["id"] == "seed" and not can_buy_seed():
+		var sell: Dictionary = FieldsPage.sell_way(self, _view, Words.sowing(data, _view)["good"])
+		return sell if sell["reason"] == "" else {}
 	if not w.has("buy"):
 		return {}
 	var good: String = w["buy"][0]

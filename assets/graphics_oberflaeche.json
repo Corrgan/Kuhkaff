@@ -92,14 +92,7 @@
 "ui_jahresrad": {"files": ["oberflaeche/jahresrad.png"], "size": [15, 15], "anchor": [0, 0], "scale": 1},
 "ui_warnung": {"files": ["oberflaeche/warnung.png"], "size": [9, 11], "anchor": [0, 0], "scale": 1},
 "ui_portraet_rahmen": {"files": ["oberflaeche/portraet-rahmen.png"], "size": [34, 37], "anchor": [0, 0], "scale": 1},
-"ui_portraet_0": {"files": ["oberflaeche/portraet-0.png"], "size": [26, 29], "anchor": [0, 0], "scale": 1},
-"ui_portraet_1": {"files": ["oberflaeche/portraet-1.png"], "size": [26, 29], "anchor": [0, 0], "scale": 1},
-"ui_portraet_2": {"files": ["oberflaeche/portraet-2.png"], "size": [26, 29], "anchor": [0, 0], "scale": 1},
-"ui_portraet_3": {"files": ["oberflaeche/portraet-3.png"], "size": [26, 29], "anchor": [0, 0], "scale": 1},
-"ui_portraet_4": {"files": ["oberflaeche/portraet-4.png"], "size": [26, 29], "anchor": [0, 0], "scale": 1},
-"ui_portraet_5": {"files": ["oberflaeche/portraet-5.png"], "size": [26, 29], "anchor": [0, 0], "scale": 1},
-"ui_portraet_6": {"files": ["oberflaeche/portraet-6.png"], "size": [26, 29], "anchor": [0, 0], "scale": 1},
-"ui_portraet_7": {"files": ["oberflaeche/portraet-7.png"], "size": [26, 29], "anchor": [0, 0], "scale": 1},
+"ui_portraet_grund": {"files": ["oberflaeche/portraet-grund.png"], "size": [26, 29], "anchor": [0, 0], "scale": 1},
 "ui_stall_hinten": {"files": ["oberflaeche/stall-hinten.png"], "size": [208, 34], "anchor": [0, 0], "scale": 1},
 "ui_stall_pfosten": {"files": ["oberflaeche/stall-pfosten.png"], "size": [6, 34], "anchor": [0, 0], "scale": 1},
 "ui_stallkuh_marsh_black_pied": {"files": ["oberflaeche/stallkuh-marsh-black-pied.png"], "size": [82, 34], "anchor": [0, 0], "scale": 1},
@@ -116,6 +109,6 @@
 "ui_kachel_wiese_markt": {"files": ["oberflaeche/kachel-wiese-markt.png"], "size": [54, 34], "anchor": [0, 0], "scale": 1},
 "ui_kachel_wiese_zettel": {"files": ["oberflaeche/kachel-wiese-zettel.png"], "size": [54, 30], "anchor": [0, 0], "scale": 1},
 "ui_kachel_wiese_gross": {"files": ["oberflaeche/kachel-wiese-gross.png"], "size": [68, 38], "anchor": [0, 0], "scale": 1},
-"ui_schrift_klein": {"files": ["oberflaeche/schrift-klein.png"], "size": [560, 16], "anchor": [0, 0], "scale": 1, "glyphs": " !%()*+,-./0123456789:?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz¼½¾ÄÖÜßäöü–’“„…→−", "widths": [4, 2, 7, 4, 4, 5, 6, 2, 5, 2, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 2, 6, 7, 7, 7, 7, 7, 7, 7, 7, 4, 6, 7, 6, 9, 7, 7, 7, 7, 7, 7, 8, 7, 7, 9, 7, 8, 7, 6, 6, 5, 6, 6, 5, 6, 6, 2, 4, 6, 3, 10, 6, 6, 6, 6, 5, 6, 5, 6, 6, 10, 6, 6, 6, 8, 8, 8, 7, 7, 7, 6, 6, 6, 6, 8, 2, 5, 5, 10, 7, 5], "gap": 2},
-"ui_schrift_gross": {"files": ["oberflaeche/schrift-gross.png"], "size": [478, 13], "anchor": [0, 0], "scale": 1, "glyphs": " !%()+,-./0123456789:?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÄÖÜßäöü–’“„…", "widths": [4, 2, 7, 3, 3, 6, 2, 4, 2, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 2, 6, 6, 6, 6, 6, 6, 6, 6, 6, 2, 6, 6, 6, 8, 7, 6, 6, 6, 6, 6, 6, 6, 6, 8, 6, 6, 6, 6, 6, 5, 6, 6, 5, 6, 6, 2, 4, 5, 3, 8, 6, 6, 6, 6, 5, 6, 5, 6, 6, 8, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 2, 5, 5, 8], "gap": 1}
+"ui_schrift_klein": {"files": ["oberflaeche/schrift-klein.png"], "size": [570, 16], "anchor": [0, 0], "scale": 1, "glyphs": " !%()*+,-./0123456789:?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz¼½¾ÄÖÜßäöü–’“„…₲→−", "widths": [4, 2, 7, 4, 4, 5, 6, 2, 5, 2, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 2, 6, 7, 7, 7, 7, 7, 7, 7, 7, 4, 6, 7, 6, 9, 7, 7, 7, 7, 7, 7, 8, 7, 7, 9, 7, 8, 7, 6, 6, 5, 6, 6, 5, 6, 6, 2, 4, 6, 3, 10, 6, 6, 6, 6, 5, 6, 5, 6, 6, 10, 6, 6, 6, 8, 8, 8, 7, 7, 7, 6, 6, 6, 6, 8, 2, 5, 5, 10, 10, 7, 5], "gap": 2},
+"ui_schrift_gross": {"files": ["oberflaeche/schrift-gross.png"], "size": [486, 13], "anchor": [0, 0], "scale": 1, "glyphs": " !%()+,-./0123456789:?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÄÖÜßäöü–’“„…₲", "widths": [4, 2, 7, 3, 3, 6, 2, 4, 2, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 2, 6, 6, 6, 6, 6, 6, 6, 6, 6, 2, 6, 6, 6, 8, 7, 6, 6, 6, 6, 6, 6, 6, 6, 8, 6, 6, 6, 6, 6, 5, 6, 6, 5, 6, 6, 2, 4, 5, 3, 8, 6, 6, 6, 6, 5, 6, 5, 6, 6, 8, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 2, 5, 5, 8, 8], "gap": 1}
 }

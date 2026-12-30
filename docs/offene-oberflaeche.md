@@ -18,6 +18,10 @@
 ### Befunde zu den Orten
 - Gebote, Preis und Mindestpreis gibt es nur in ganzen Groschen.
 - Startbild: Der Startwert steht hinter „Mehr“.
+- Figur: „Partie beginnen“ fragt jeden Menschen einmal nach Gestalt, Hemd, Vornamen und Aussehen, danach erst wieder nach einem Neustart des Programms. Zurück
+  dorthin geht es über das Gesicht in der Hofkarte. Ein vergebenes Hemd wird getauscht, der Würfel nimmt keinem Mitspieler seins weg.
+- Figur: Wer die Gestalt wechselt, behält Hut, Haare und Bart, solange sie passen. Nach dem Erbfall bleibt die Figur auf der Karte und im Porträt stehen, das Familienfenster zeigt den Erben.
+- Figur: Die Eigenart steht unter den Haaren, Vor- und Nachteil daneben. Der Würfel lässt sie stehen, weil sie das Spiel ändert. Im Spiel steht die eigene am Porträt oben links, die der anderen zeigt nichts.
 - Abschluss: erst die Änderungen als Zeichenreihe, höchstens sechs Meldungen, der Rest auf Seite 2.
 - Das frühere Handelsfenster dient nur noch zum Verkaufen und Anbieten (auch mehrere Kühe); gekauft wird in den Kacheln.
 - Der Endstand zeigt Land, Kühe und Ansehen als Zeichen; acht Höfe passen ohne Rollen.
@@ -52,4 +56,5 @@
 - Mausklick auf Mudders Kasten führt zur Stelle. Liegt sie auf einer anderen Karte, ist der Kartenwechsler umrahmt; liegt sie außer Sicht, ein kleiner Rahmen mit Pfeil am Bildrand.
 - „Info“ unten wirkt mit der Maus, solange die Taste gehalten wird, wie auf Tastatur und Controller.
 - Nebenbei: Mudders Winterschritt zeigt auf den ersten freien Platz, nicht aufs Haupthaus (das läge halb hinter ihrem Kasten). Eine gekaufte Sache steht im Fenster als „am Hof“.
+- Pferd: Partner und Kinder stehen nicht auf der Karte, ihre Herzen schweben deshalb über dem Haupthaus, je Kopf eins. Im Fenster „Familie“ hängen sie am Bild.
 - Töne: Der Hof läuft nur im Sommer mit Hintergrund (es gibt nur die Sommerschleife), der Markt im Handelsfenster. Ohne eigenen Laut klingt ein Gebäude beim Öffnen wie eine Tür, der Stall muht, der Hühnerstall gackert, sein Kauf kräht (`hahn_2`). Ein Ton zum Ereignis geht vor dem Klick, der es ausgelöst hat. Ab Werk an, Lautstärke 8 von 10, zu verstellen unter Einstellungen.

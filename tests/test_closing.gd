@@ -5,8 +5,8 @@ extends "res://tests/case.gd"
 ## Ein Hof ohne Zufälle: keine Krankheit, kein Kalben, keine Macken, kein Schwund.
 func _quiet_game() -> Game:
 	var data: Dictionary = epoch()
-	data["rules"]["cow"]["health"]["ill_percent"] = 0
-	data["rules"]["cow"]["calving_percent"] = [0, 0, 0, 0]
+	data["species"]["cow"]["ill_percent"] = 0
+	data["species"]["cow"]["birth_percent"] = [0, 0, 0, 0]
 	for good: String in data["goods"]:
 		data["goods"][good]["spoil_percent"] = 0
 	for w: Dictionary in data["weather"]:
@@ -202,12 +202,15 @@ func test_prices_recover_and_stay_in_bounds() -> void:
 
 ## Die Bedienung erklärt den Abschluss aus den Meldungen. Also muss jede Änderung bei Geld und Vorräten darin stehen.
 func test_report_explains_every_change() -> void:
-	var minus: Array = ["CLOSE_CORVEE_SKIPPED", "CLOSE_FOOD_BOUGHT", "CLOSE_WAGES", "CLOSE_RENT", "CLOSE_RENT_UNPAID", "CLOSE_RENT_LESS", "CLOSE_RENT_CAUGHT"]
+	var minus: Array = ["CLOSE_CORVEE_SKIPPED", "CLOSE_FOOD_BOUGHT", "CLOSE_WAGES", "CLOSE_RENT", "CLOSE_RENT_UNPAID", "CLOSE_RENT_LESS", "CLOSE_RENT_CAUGHT", "CLOSE_UPKEEP", "CLOSE_UPKEEP_SHORT"]
 	var plus: Array = ["CLOSE_BULL_CALF", "CLOSE_EMERGENCY_SALE", "CLOSE_FORCED_SALE", "CLOSE_LAND_FORCED", "CLOSE_NOTICE_BACK", "CLOSE_SIDELINE"]
 	var closings: int = 0
 	for start: int in [61, 62]:
 		var session: Session = Session.for_game(new_game(start, 4, "rule"))
 		var game: Game = session.game
+		# Ein Pferd kauft kein Computerhof, bezahlt werden muss es trotzdem.
+		game.state["farms"][0]["sidelines"]["horse"] = 0
+		game.state["farms"][0]["side_places"][0] = "horse"
 		while not game.is_over():
 			var before: Array = game.state["farms"].duplicate(true)
 			var round_: int = game.state["round"]

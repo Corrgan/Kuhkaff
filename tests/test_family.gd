@@ -324,17 +324,83 @@ func test_heir() -> void:
 	_marry(farm)
 	var heir: Dictionary = _child(game, farm, 20, {"learned": "official"})
 	_child(game, farm, 4)
-	farm.merge({"xp": 500, "traits": [{"id": "good_nursery", "level": 2}], "heir_due": true, "favor": 40}, true)
+	var hof: Array = [{"id": "hb_walls", "level": 2}]
+	farm.merge({"xp": 500, "traits": [{"id": "good_nursery", "level": 2}], "heir_due": true, "favor": 40, "hof_xp": 800, "hof": hof.duplicate(true), "mastered": true}, true)
 	refuse(game, _move(game, "end_turn"), "heir_first")
 	refuse(game, _move(game, "care", {"cow": farm["cows"][0]["id"]}), "heir_first")
 	refuse(game, _move(game, "choose_heir", {"child": 1234567}), "no_such_child")
 	same(game.legal_moves(game.current_farm()).map(func(m: Dictionary) -> String: return m["type"]), ["choose_heir", "choose_heir"], "nur die Wahl")
 	accept(game, _move(game, "choose_heir", {"child": heir["id"]}))
 	same([farm["head"]["name"], farm["partner"], farm["elder"], farm["kids"].size()], [heir["name"], {}, "Talke", 1], "Erbe führt, Elternteil hilft")
-	same([farm["xp"], farm["traits"], farm["bonus_points"], farm["lead"], farm["favor"]], [0, [], 2, "official", 45], "frischer Baum, Gute Kinderstube, Amt")
+	same([farm["xp"], farm["traits"], farm["bonus_points"], farm["lead"], farm["favor"]], [416, [], 2, "official", 45], "frischer Baum, 5 von 6 Jahren XP, Gute Kinderstube, Amt")
+	same([farm["hof_xp"], farm["hof"], farm["mastered"]], [800, hof, true], "was der Hof kann, bleibt")
 	same(farm["days"], 20, "Arbeitstage neu gezählt")
 	same(farm["suitors"].size(), 3, "der Erbe ist ledig")
 	refuse(game, _move(game, "choose_heir", {"child": heir["id"]}), "no_heir_due")
+
+
+## Je älter das Kind, desto mehr XP bringt es mit; mit heir_even_years Jahren hat es gleichgezogen. Alter in Runden, 4 sind ein Jahr.
+func test_heir_brings_xp_by_age() -> void:
+	var want: Dictionary = {
+		0: {0: 0, 8: 0, 16: 0, 24: 0, 32: 0},
+		4: {0: 0, 1: 12, 8: 102, 15: 191, 16: 204, 24: 204, 32: 204},
+		6: {0: 0, 1: 8, 8: 68, 16: 136, 23: 195, 24: 204, 32: 204}}
+	for years: int in want:
+		for age: int in want[years]:
+			# Mal ohne Lehre, mal ausgelernt, mal mittendrin: An der XP ändert das nichts, nur am Gelernten.
+			for study: Array in [[{}, "home"], [{"learned": "office"}, "office"], [{"trade": "smith", "until": 99}, ""]]:
+				var data: Dictionary = epoch()
+				data["rules"]["family"]["heir_even_years"] = years
+				var game: Game = _game(1, data)
+				var farm: Dictionary = _me(game)
+				farm.merge({"xp": 204, "xp_rest": 5, "hof_xp": 300, "traits": [{"id": "good_nursery", "level": 2}], "heir_due": true}, true)
+				var heir: Dictionary = _child(game, farm, age, study[0])
+				var days: int = 20 + (3 if study[1] == "home" else 0)
+				accept(game, _move(game, "choose_heir", {"child": heir["id"]}))
+				var what: String = "%d Runden alt bei %d Jahren, %s" % [age, years, study[0]]
+				same([farm["xp"], farm["xp_rest"], farm["traits"], farm["bonus_points"], farm["lead"]], [want[years][age], 0, [], 2, study[1]], what)
+				same([farm["hof_xp"], farm["days"]], [300, days], "Hof und Arbeitstage: " + what)
+				var talents: Dictionary = game.view(game.current_farm())["me"]["talents"]
+				same(talents["points"], int(talents["level"]) + 2, "alle Punkte sind neu zu verteilen: " + what)
+				var got: Dictionary = Game.from_json(data, game.to_json())
+				ok(got["ok"], "lädt nicht: %s, %s" % [got["reason"], what])
+
+
+## Ausgeliefert sind 6 Jahre: Mit 3 bringt ein Kind die Hälfte mit, mit 6 alles. Was bei 0 gilt, prüft test_heir_brings_xp_by_age.
+func test_heir_evens_out_at_six_by_default() -> void:
+	same(epoch()["rules"]["family"]["heir_even_years"], 6, "6 Jahre")
+	for want: Array in [[0, 0], [12, 100], [24, 200], [60, 200]]:
+		var game: Game = _game()
+		var farm: Dictionary = _me(game)
+		farm.merge({"xp": 200, "heir_due": true}, true)
+		var heir: Dictionary = _child(game, farm, want[0])
+		accept(game, _move(game, "choose_heir", {"child": heir["id"]}))
+		same(farm["xp"], want[1], "%d Runden alt" % want[0])
+
+
+## Ein Stand der Fassung 16 von vor heir_even_years bleibt, wie er ist, nur der Prüfwert der Spieldaten ist neu. Im Fallbeispiel steht
+## Hof 0 (Sturkopf) vor der Erbenwahl, das Kind ist eine Runde alt: Die Regel gilt schon für diese Wahl.
+func test_save_before_heir_even_years() -> void:
+	var file: Dictionary = Canon.parse(FileAccess.get_file_as_string("res://tests/faelle/fassung16_erbfall.json"))["value"]
+	same([file["state"]["format"], file["state"]["data_hash"]], [16, Game.HASH_BEFORE_HEIR], "Fassung und Spieldaten")
+	var got: Dictionary = Session.from_data(epoch(), file)
+	same(got["reason"], "", "lädt")
+	if not got["ok"]:
+		return
+	var game: Game = got["session"].game
+	var after: Dictionary = game.state.duplicate(true)
+	same([after["format"], after["data_hash"]], [Game.FORMAT, Game.HASH_NOW], "angehoben")
+	after["data_hash"] = Game.HASH_BEFORE_HEIR
+	same(Canon.hash_of(after), Canon.hash_of(file["state"]), "sonst unverändert")
+	same(Game.from_json(epoch(), game.to_json())["reason"], "", "lässt sich wieder speichern und laden")
+	var heir: Game = copy_of(game)
+	heir.state["turn"] = (heir.state["order"] as Array).find(0)
+	var farm: Dictionary = heir.state["farms"][0]
+	same([farm["xp"], farm["nature"], farm["heir_due"]], [66, "mule", true], "vor der Wahl")
+	accept(heir, {"farm": 0, "type": "choose_heir", "child": farm["kids"][0]["id"]})
+	same([farm["xp"], farm["nature"], farm["traits"]], [2, "mule", []], "66 XP mal 1 durch 24 Runden, die Eigenart bleibt")
+	got["session"].run_to_end()
+	ok(game.is_over() and got["session"].rejections.is_empty(), "zu Ende gespielt")
 
 
 func test_lead_bonuses() -> void:
@@ -375,12 +441,14 @@ func test_childless_death_brings_a_relative() -> void:
 	var data: Dictionary = epoch()
 	for key: String in ["cough_percent", "cough_old_percent", "bed_percent", "death_percent"]:
 		data["rules"]["family"][key] = 100
+	# Auch wenn Kinder XP mitbekommen: Verwandte nicht.
+	data["rules"]["family"]["heir_even_years"] = 6
 	var female: Dictionary = {}
 	for start: int in range(1, 13):
 		var game: Game = _game(start, data)
 		var farm: Dictionary = game.state["farms"][0]
 		_marry(farm)
-		farm.merge({"xp": 500, "traits": [{"id": "good_nursery", "level": 2}], "lead": "smith"}, true)
+		farm.merge({"xp": 500, "traits": [{"id": "good_nursery", "level": 2}], "lead": "smith", "hof_xp": 800, "hof": [{"id": "hb_kin", "level": 1}], "mastered": true}, true)
 		# Geburten aus, sonst gäbe es womöglich doch ein Kind.
 		data["rules"]["family"]["birth_percent"] = 0
 		var old: String = farm["head"]["name"]
@@ -389,6 +457,7 @@ func test_childless_death_brings_a_relative() -> void:
 			end_turns(game, 4)
 		ok(farm["alive"] and farm["head"]["name"] != old, "neuer Kopf, Start %d" % start)
 		same([farm["heir_due"], farm["kids"], farm["xp"], farm["traits"], farm["lead"], farm["bonus_points"]], [false, [], 0, [], "", 2], "wie ein Erbe, nichts gelernt")
+		same([farm["hof_xp"] >= 800, farm["hof"], farm["mastered"]], [true, [{"id": "hb_kin", "level": 1}], true], "der Hof behält seins")
 		same([farm["partner"], farm["elder"]], [{}, "Talke"], "Verwitwete bleiben zweite Kraft")
 		var age: int = Family.years(game.state, farm["head"]["born"])
 		ok(age >= 36 and age <= 44, "Alter wie beim Start: %d" % age)

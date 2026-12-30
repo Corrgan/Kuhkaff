@@ -8,9 +8,15 @@ const Match := preload("res://ui/match.gd")
 const Tavern := preload("res://ui/pages/tavern.gd")
 const Texts := preload("res://io/texts.gd")
 const RuleAi := preload("res://control/rule_ai.gd")
+const LordPage := preload("res://ui/pages/lord.gd")
 ## Aus den ausgelieferten Paketen erzeugt: Nr. 4 im Winter mit offenen Bitten um Land, Nr. 5 im Frühling danach.
 const NR4: String = "res://tests/faelle/nr4_winter.json"
 const NR5: String = "res://tests/faelle/nr5_fruehling.json"
+
+
+## Mehr braucht eine Seite hier nicht von der Oberfläche.
+class Screen:
+	var data: Dictionary
 
 
 func _farm(game: Game) -> Dictionary:
@@ -211,7 +217,7 @@ func test_forced_sale_takes_bought_land() -> void:
 	_farm(rich)["cows"].append(_farm(rich)["cows"][0].duplicate(true))
 	_farm(rich)["money"] = -1
 	Closing._force_sale(rich.data, rich.state, rich.current_farm(), _farm(rich))
-	same([_farm(rich)["cows"].size(), _farm(rich)["fields"].size()], [int(rich.data["rules"]["start"]["cows"]), 7], "die Kuh geht vor dem Land")
+	same([_farm(rich)["cows"].size(), _farm(rich)["fields"].size()], [int(rich.data["species"]["cow"]["start"]), 7], "die Kuh geht vor dem Land")
 
 
 ## Fällt ein Feld weg, säen Kinder und Anzeige nur, was noch da ist.
@@ -316,13 +322,35 @@ func test_plot_changes_hands() -> void:
 		same([seller["memory"][game.current_farm()], buyer["memory"][game.state["order"][0]]], [4, 4], "beide denken besser voneinander")
 		same(_keys(game, "sales", game.state["order"][0]), ["CLOSE_LAND_SOLD"], "der Verkäufer erfährt es mit Preis")
 		var news: Array = game.state["sales"].filter(func(e: Dictionary) -> bool: return e["key"] == "NEWS_LAND_TRADED")
-		same(news, [{"to": -1, "key": "NEWS_LAND_TRADED", "args": {"farm": buyer["name"], "other": seller["name"], "kind": name}}], "alle anderen ohne")
+		same(news, [{"to": -1, "not": game.state["order"][0], "key": "NEWS_LAND_TRADED", "args": {"farm": buyer["name"], "other": seller["name"], "kind": name}}], "alle anderen ohne")
 		# Lehnsherr und Nachbarn zählen zusammen.
 		refuse(game, _buy(game, "meadow"), "land_limit")
 		var i: int = game.state["order"][0]
 		end_turns(game, 3)
 		var lines: Array = game.view(i)["report"].filter(func(e: Dictionary) -> bool: return e["key"] == "CLOSE_LAND_SOLD")
 		same(lines, [{"key": "CLOSE_LAND_SOLD", "args": {"kind": name, "other": buyer["name"], "money": 400}}], "im Bericht des Verkäufers")
+		# Der Handel steht für jeden genau einmal im Abschluss.
+		for farm: int in (game.state["farms"] as Array).size():
+			var told: Array = game.view(farm)["report"].filter(func(e: Dictionary) -> bool: return e["key"] in ["CLOSE_LAND_SOLD", "NEWS_LAND_TRADED"]).map(func(e: Dictionary) -> String: return e["key"])
+			same(told, ["CLOSE_LAND_SOLD" if farm == i else "NEWS_LAND_TRADED"], "Hof %d" % farm)
+
+
+## Vorgeschlagen wird nie ein Gebot, das den Nachbarn kränken kann, auch wenn er nicht unter seinen Preis geht.
+func test_suggested_bid_never_insults() -> void:
+	# 75 % von 400 sind 300, in Schritten von 12 also 300. 75 % von 410 sind 307,5, also 312.
+	for row: Array in [[400, 5000, 312, 300], [400, 300, 300, 300], [410, 312, 312, 312], [410, 311, 0, 312], [400, 299, 0, 300], [400, 0, 0, 300]]:
+		var game: Game = _for_sale("field", row[0], row[0])
+		_farm(game)["money"] = row[1]
+		var v: Dictionary = game.view(game.current_farm())
+		var screen := Screen.new()
+		screen.data = game.data
+		var bid: Dictionary = LordPage._offer(v["land"]["offers"][0], screen, v)["second"]
+		var label: String = "Preis %d, Kasse %d" % [row[0], row[1]]
+		if row[2] == 0:
+			same(bid["reason"], Texts.say("UI_LAND_BID_SHORT", {"money_text": Texts.money(row[3], "SHORT")}), label)
+			continue
+		same([bid["reason"], bid["count"]["start"]], ["", row[2]], label)
+		ok(accept(game, _deal(game, "bid_land", bid["count"]["start"]))[0]["key"] != "LAND_BID_INSULT", label + ": nicht beleidigt")
 
 
 func test_bids_on_land() -> void:
@@ -506,10 +534,10 @@ func test_computer_farms_buy_from_neighbours() -> void:
 		return ai._plans_land(game.view(i)).slice(1).map(func(p: Dictionary) -> Array: return [p["id"], p["moves"][0].get("amount", 0), p["next"]])
 	same(wants.call(), [["bid_land", 302, false]], "erst ein Gebot: 84 % von 360, danach denkt er weiter")
 	accept(game, ai._plans_land(game.view(i))[1]["moves"][0])
-	same(wants.call(), [["take_land", 0, true]], "abgelehnt, also zum genannten Preis")
+	same(wants.call(), [["take_land", 0, false]], "abgelehnt, also zum genannten Preis")
 	# 110 % vom Grundpreis, 3 % Abstand: Mehr als 384 ist es ihm nicht wert.
 	var sale: Dictionary = game.state["farms"][game.state["order"][0]]["fields"][1]["sale"]
-	for row: Array in [[384, [["take_land", 0, true]]], [385, []]]:
+	for row: Array in [[384, [["take_land", 0, false]]], [385, []]]:
 		sale["price"] = row[0]
 		same(wants.call(), row[1], "für %d" % row[0])
 	sale["price"] = 360

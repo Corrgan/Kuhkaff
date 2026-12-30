@@ -21,6 +21,10 @@ func _scramble_secrets(state: Dictionary) -> void:
 		other["memory"][2] = -50
 		other["bids"] = [1]
 		other["tools"] = ["scythe"]
+		other["hof_xp"] = 4321
+		other["hof"] = [{"id": "hb_kin", "level": 2}]
+		other["mastered"] = true
+		other["nature"] = "mule"
 		other["stats"]["contracts_done"] = 99
 		other["lies"] = [{"farm": 0, "cow": "X", "quirk": "kicker"}]
 		for cow: Dictionary in other["cows"]:

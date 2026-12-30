@@ -24,7 +24,7 @@
   "cows": [[384, 574], [344, 604], [440, 602], [290, 624], [384, 632], [480, 638], [236, 652], [336, 664], [430, 674], [530, 670], [186, 680], [274, 692]],
   "cow_poses": ["frisst-rechtsunten", "steht-linksunten", "frisst-linksunten", "liegt-rechtsunten", "wedelt-linksunten", "liegt-linksunten", "steht-rechtsunten", "frisst-linksunten", "steht-linksunten", "frisst-rechtsunten", "liegt-rechtsunten", "frisst-linksunten"],
   "figures": {"home": [366, 512], "farm:0": [850, 276], "farm:1": [348, 356], "farm:2": [960, 322], "farm:3": [998, 442], "farm:4": [554, 300], "farm:5": [986, 606], "farm:6": [180, 342]},
-  "sidelines": [[548, 373], [266, 371], [538, 449]],
+  "sidelines": [[548, 373], [266, 371], [538, 449], [618, 457]],
   "things": [
     {"art": "zaun-0110", "at": [384, 528]},
     {"art": "zaun-1010", "at": [368, 536]},
@@ -148,7 +148,6 @@
     {"art": "schneehaufen-a", "at": [560, 384]},
     {"art": "schneehaufen-b", "at": [900, 520]},
     {"art": "schneemann-b", "at": [664, 344]},
-    {"art": "pferd-steht-linksunten", "at": [640, 378]},
     {"art": "schwein-wuehlt-rechtsunten", "at": [494, 500]},
     {"art": "schaf-frisst-rechtsunten", "at": [270, 232]},
     {"art": "schaf-steht-linksunten", "at": [214, 250]},

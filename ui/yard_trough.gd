@@ -21,6 +21,8 @@ var pick: int = 0
 var shares: Dictionary = {}
 ## Die Rückfrage, wenn danach Saat oder Essen fehlt.
 var asking: bool = false
+## [Hof, Runde], in der zur Rückfrage „Nein“ kam: So lange bleibt die Vorschau für den Nachkauf stehen.
+var held: Array = []
 
 
 func _init(owner_yard: Control) -> void:
@@ -30,7 +32,9 @@ func _init(owner_yard: Control) -> void:
 func open() -> void:
 	pick = 0
 	asking = false
-	shares = _chosen()
+	if held != [yard._view["farm"], yard._view["round"]]:
+		held = []
+		shares = _chosen()
 	yard.window = {"wide": WIDE, "tiles": [], "shed": []}
 	yard.mode = "feed"
 
@@ -97,12 +101,15 @@ func confirm() -> void:
 			asking = true
 			return
 	asking = false
+	held = []
 	yard.game.act({"type": "feed", "rye": shares["rye"], "oats": shares["oats"]})
 
 
 ## Einen Schritt zurück. false = das Fenster geht zu.
 func back() -> bool:
 	var was: bool = asking
+	if was:
+		held = [yard._view["farm"], yard._view["round"]]
 	asking = false
 	return was
 
@@ -135,7 +142,17 @@ static func row(v: Dictionary, o: Dictionary, good: String) -> Dictionary:
 ## Wonach beim Übernehmen gefragt wird, "" = nach nichts. Gefragt wird genau dann, wenn eine Zeile rot ist.
 static func warning(v: Dictionary, o: Dictionary) -> String:
 	var missing: Array = Words.fodder_missing(v, o)
-	return Texts.say("UI_ASK_FODDER", {"what": Words.amounts(missing)}) if not missing.is_empty() else ""
+	return Texts.say(_cost_key("UI_ASK_FODDER_HAY", "UI_ASK_FODDER", missing), {"what": Words.amounts(missing)}) if not missing.is_empty() else ""
+
+
+## Fehlt nur Heu, geht es nur ums Vieh: Dann verspricht der Text nichts über Saat und Küche.
+static func _cost_key(hay_only: String, key: String, missing: Array) -> String:
+	return hay_only if missing.all(func(m: Array) -> bool: return m[0] == "hay") else key
+
+
+## Die Zeile unter den Reglern, die sagt, was noch zu kaufen ist.
+static func cost_line(missing: Array, cost: int) -> String:
+	return Texts.say(_cost_key("UI_FODDER_COST_HAY", "UI_FODDER_COST", missing), {"what": Words.amounts(missing), "money": cost})
 
 
 # --- Zeichnen ---------------------------------------------------------------------------------------
@@ -217,7 +234,7 @@ func _result(pen: Pen, mid: float, y: float, o: Dictionary) -> void:
 	var missing: Array = Words.fodder_missing(yard._view, o)
 	if not missing.is_empty():
 		var cost: int = missing.reduce(func(sum: int, m: Array) -> int: return sum + int(Words.quote(yard.game.data, yard._view, m[0], m[1], true)["total"]), 0)
-		lines.append_array(Pen.wrap(Texts.say("UI_FODDER_COST", {"what": Words.amounts(missing), "money": cost}), WIDE - 16))
+		lines.append_array(Pen.wrap(cost_line(missing, cost), WIDE - 16))
 	if lines.size() < 4 and yard._view["me"]["fodder"]["reason"] == "" and shares == _chosen():
 		lines.append(reason())
 	for i: int in lines.size():

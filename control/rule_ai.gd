@@ -212,7 +212,7 @@ func _day_need(view: Dictionary) -> int:
 	return need
 
 
-## Punkte nach dem Geschmack des Charakters: das erste auf seiner Liste, das gerade geht. Danach der Rest.
+## Punkte nach dem Geschmack des Charakters: das erste auf seiner Liste, das gerade geht. Danach der Rest, dann der Baum des Hofs.
 func _plans_talents(view: Dictionary) -> Array:
 	var reasons: Dictionary = {}
 	var order: Array = []
@@ -223,6 +223,14 @@ func _plans_talents(view: Dictionary) -> Array:
 	for id: String in (character["talents"] as Array) + order:
 		if reasons.get(id, "x") == "":
 			return [_plan("learn", [_move(view, "learn", {"talent": id})], 0, 0, false)]
+	reasons = {}
+	order = []
+	for t: Dictionary in view["me"]["hof"]["talents"]:
+		reasons[t["id"]] = t["reason"]
+		order.append(t["id"])
+	for id: String in (character["hof_talents"] as Array) + order:
+		if reasons.get(id, "x") == "":
+			return [_plan("learn_hof", [_move(view, "learn_hof", {"talent": id})], 0, 0, false)]
 	return []
 
 
@@ -780,7 +788,7 @@ func _plans_hands(view: Dictionary) -> Array:
 
 
 ## Land im Winter: vom Lehnsherrn die Lieblingssorte, ist sie aus, die andere, oder was ein Nachbar anbietet. Dem bietet er
-## erst weniger. Der Zins fürs neue Stück und alles Fällige bleiben liegen.
+## erst weniger. Der Zins fürs neue Stück und alles Fällige bleiben liegen. Darf der Hof zwei Stücke nehmen, überlegt er danach neu.
 func _plans_land(view: Dictionary) -> Array:
 	var years: int = _years_left(view)
 	if years < 2:
@@ -791,7 +799,7 @@ func _plans_land(view: Dictionary) -> Array:
 		kind = "meadow" if kind == "field" else "field"
 	var lord: Dictionary = view["land"][kind]
 	if lord["reason"] == "" and _can_take(view, kind, lord["price"]):
-		plans.append(_plan("buy_land", [_move(view, "buy_land", {"kind": kind})], years * int(LAND_YEAR[kind]) - int(lord["price"]), 80))
+		plans.append(_plan("buy_land", [_move(view, "buy_land", {"kind": kind})], years * int(LAND_YEAR[kind]) - int(lord["price"]), 80, false))
 	for offer: Dictionary in view["land"]["offers"]:
 		if not offer["reason"] in ["", "no_money"] or int(view["farms"][offer["owner"]]["grudge"]) < 0:
 			continue
@@ -803,7 +811,7 @@ func _plans_land(view: Dictionary) -> Array:
 		if not offer["bid_done"] and bid <= top and _can_take(view, offer["kind"], bid):
 			plans.append(_plan("bid_land", [_move(view, "bid_land", {"plot": offer["plot"], "amount": bid})], gain - bid, 80, false))
 		elif ask <= top and _can_take(view, offer["kind"], ask):
-			plans.append(_plan("take_land", [_move(view, "take_land", {"plot": offer["plot"]})], gain - ask, 80))
+			plans.append(_plan("take_land", [_move(view, "take_land", {"plot": offer["plot"]})], gain - ask, 80, false))
 	return [] if plans.is_empty() else [_plan("no_land", [])] + plans
 
 
@@ -978,7 +986,9 @@ func _plans_office(view: Dictionary) -> Array:
 		var part: Dictionary = _part_plan(view, c)
 		if not part.is_empty():
 			plans.append(part)
-	if not _bad_day(view) and (view["office"]["held"] as Array).size() < int(character["contracts"]):
+	# Was das Hof-Talent mehr erlaubt, nutzt er auch.
+	var most: int = int(character["contracts"]) + int(view["office"]["held_max"]) - int(data["rules"]["contracts"]["held_max"])
+	if not _bad_day(view) and (view["office"]["held"] as Array).size() < most:
 		for c: Dictionary in view["office"]["notices"]:
 			if c["reason"] != "" or not ((character["contract_goods"] as Array).is_empty() or (character["contract_goods"] as Array).has(c["good"])):
 				continue

@@ -8,8 +8,8 @@ const Smith := preload("res://core/smith.gd")
 ## Ohne Krankheit, Kälber, Schwund, Verfall und Wetterzuschläge.
 func _quiet(change: Callable = Callable()) -> Game:
 	var data: Dictionary = epoch()
-	data["rules"]["cow"]["health"]["ill_percent"] = 0
-	data["rules"]["cow"]["calving_percent"] = [0, 0, 0, 0]
+	data["species"]["cow"]["ill_percent"] = 0
+	data["species"]["cow"]["birth_percent"] = [0, 0, 0, 0]
 	data["rules"]["buildings"]["wear_rounds"] = [300, 300]
 	data["rules"]["buildings"]["storm_percent"] = 0
 	for good: String in data["goods"]:

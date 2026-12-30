@@ -35,7 +35,7 @@ static func need(data: Dictionary, cows: Array, percent: int, hay_percent: int) 
 	var full: int = 0
 	for cow: Dictionary in cows:
 		var adult: bool = cow["adult"] if cow.has("adult") else Cows.is_adult(data, cow)
-		full += Cows.hay_need(data, {"age": data["rules"]["cow"]["adult_age"] if adult else 0, "quirks": _known(cow)}, percent)
+		full += Cows.hay_need(data, {"kind": cow.get("kind", Cows.COW), "age": Cows.species(data, cow)["adult_age"] if adult else 0, "quirks": _known(cow)}, percent)
 	return full - (full * (100 - hay_percent) + 50) / 100
 
 

@@ -7,7 +7,7 @@ const Office := preload("res://core/office.gd")
 func _quiet_game(start_seed: int = 1) -> Game:
 	var data: Dictionary = epoch()
 	data["rules"]["buildings"]["storm_percent"] = 0
-	data["rules"]["cow"]["calving_percent"] = [0, 0, 0, 0]
+	data["species"]["cow"]["birth_percent"] = [0, 0, 0, 0]
 	for good: String in ["rye", "oats", "hay"]:
 		data["goods"][good]["spoil_percent"] = 0
 	var game: Game = new_game(start_seed, 4, "human", data)

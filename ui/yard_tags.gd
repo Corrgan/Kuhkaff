@@ -251,7 +251,8 @@ func _spots(id: String, size: Vector2) -> Array[Vector2]:
 	var bodies: Array[Rect2] = _screen(yard.map.bodies_of(id))
 	var out: Array[Vector2] = []
 	var slides: Array[float] = [0.0, -0.25, 0.25, -0.5, 0.5]
-	for lift: float in [6.0, 9.0, 12.0]:
+	# Auf dünnen Beinen hält unten kein Schild. Beim Pferd rutscht es höher, sonst verdeckte es oben den Kopf.
+	for lift: float in [6.0, 9.0, 12.0] + ([15.0, 18.0, 21.0] if yard.place(id).get("legs", false) else []):
 		for b: Rect2 in bodies:
 			for slide: float in slides:
 				out.append(Vector2(b.get_center().x - size.x / 2 + slide * size.x, b.end.y - lift))

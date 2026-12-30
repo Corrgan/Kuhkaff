@@ -79,7 +79,7 @@ static func day_value(data: Dictionary, state: Dictionary, c: Dictionary, percen
 	var level: int = state["market"][c["good"]]["level"]
 	if c["good"] != COW:
 		return Market.worth(data, c["good"], c["qty"], level, percent)
-	var middle: Dictionary = {"quirks": [], "age": (int(data["rules"]["cow"]["adult_age"]) + int(c["max_years"]) * 4) / 2}
+	var middle: Dictionary = {"quirks": [], "age": (int(data["species"][Cows.COW]["adult_age"]) + int(c["max_years"]) * 4) / 2}
 	for part: String in ["weight", "milk", "health", "temper"]:
 		var sum: int = 0
 		var count: int = 0
@@ -120,6 +120,11 @@ static func check(data: Dictionary, state: Dictionary, move: Dictionary) -> Stri
 	return "" if int(own["taker"]) < 0 else "contract_taken"
 
 
+## So viele fremde Aufträge darf dieser Hof zugleich halten.
+static func held_max(data: Dictionary, farm: Dictionary) -> int:
+	return int(_rules(data)["held_max"]) + Talents.effect(data, farm, "held_max")
+
+
 static func _check_take(data: Dictionary, state: Dictionary, farm_id: int, c: Dictionary) -> String:
 	if c.is_empty():
 		return "no_such_contract"
@@ -127,7 +132,7 @@ static func _check_take(data: Dictionary, state: Dictionary, farm_id: int, c: Di
 		return "contract_taken"
 	if int(c["owner"]) == farm_id:
 		return "own_contract"
-	return "" if held_by(state, farm_id).size() < int(_rules(data)["held_max"]) else "contracts_full"
+	return "" if held_by(state, farm_id).size() < held_max(data, state["farms"][farm_id]) else "contracts_full"
 
 
 ## cow ist bei Waren 0, sonst die Kuh aus dem eigenen Stall. Waren gehen auch in Teilen, eine Kuh nur ganz.
@@ -319,5 +324,5 @@ static func view(data: Dictionary, state: Dictionary, farm_id: int) -> Dictionar
 	for good: String in data["goods_list"]:
 		if (farm["stock"] as Dictionary).has(good):
 			post["due_max"][good] = due_max(data, state, good)
-	return {"notices": notices, "held": held, "own": mine, "post": post, "held_max": _rules(data)["held_max"], "done": farm["stats"]["contracts_done"], "failed": farm["stats"]["contracts_failed"],
+	return {"notices": notices, "held": held, "own": mine, "post": post, "held_max": held_max(data, state["farms"][farm_id]), "done": farm["stats"]["contracts_done"], "failed": farm["stats"]["contracts_failed"],
 		"reputation_done": _rules(data)["reputation_done"], "reputation_failed": _rules(data)["reputation_failed"], "own_value_min": _rules(data)["own_value_min"]}

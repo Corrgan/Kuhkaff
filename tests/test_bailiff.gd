@@ -7,12 +7,12 @@ const BailiffWindow := preload("res://ui/bailiff_window.gd")
 const Amount := preload("res://ui/amount.gd")
 const Art := preload("res://ui/art.gd")
 
-## Beispiele nur für diese Tests, das Spiel hat noch keine Fähigkeiten.
+## Beispiele nur für diese Tests.
 const SAMPLES: Array = [
 	{"id": "silver_tongue", "kind": "talent", "effects": [{"on": "bailiff", "answers": [], "value": 12}]},
 	{"id": "red_ears", "kind": "talent", "effects": [{"on": "bailiff", "answers": [], "value": -15}]},
 	{"id": "smokehouse", "kind": "perk", "effects": [{"on": "bailiff", "answers": ["ham"], "value": 9}]},
-	{"id": "haggling", "kind": "skill", "effects": [{"on": "bailiff", "answers": ["bad_year"], "value": 4}, {"on": "trade", "answers": [], "value": 50}]},
+	{"id": "poor_soul", "kind": "skill", "effects": [{"on": "bailiff", "answers": ["bad_year"], "value": 4}, {"on": "goodwill", "answers": [], "value": 50}]},
 ]
 
 
@@ -204,7 +204,7 @@ func test_traits_change_the_chance() -> void:
 	var cases: Array = [
 		[[["silver_tongue", 1]], "ham", 12, "Talent hebt"], [[["red_ears", 1]], "ham", -15, "Schwäche senkt"],
 		[[["silver_tongue", 1], ["smokehouse", 1]], "ham", 21, "mehrere addieren sich"], [[["silver_tongue", 1], ["red_ears", 1]], "ham", -3, "Gutes und Schlechtes rechnen gegeneinander"],
-		[[["smokehouse", 1]], "bad_year", 0, "gilt nur für die genannte Antwort"], [[["haggling", 3]], "bad_year", 12, "zählt je Stufe"], [[["haggling", 3]], "ham", 0, "Handelswerte zählen hier nicht"],
+		[[["smokehouse", 1]], "bad_year", 0, "gilt nur für die genannte Antwort"], [[["poor_soul", 3]], "bad_year", 12, "zählt je Stufe"], [[["poor_soul", 3]], "ham", 0, "Handelswerte zählen hier nicht"],
 	]
 	for c: Array in cases:
 		farm["traits"] = []

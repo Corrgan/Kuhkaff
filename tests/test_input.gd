@@ -188,7 +188,7 @@ func test_fonts_know_every_letter() -> void:
 		for c: String in slot.sub(hit.get_string(2), "", true).replace("\\n", ""):
 			ok(Pen.knows(Pen.SMALL, c), "kleine Schrift ohne „%s“: %s" % [c, hit.get_string(1)])
 	ok(read > 1000, "Texte gelesen: %d" % read)
-	for c: String in "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜabcdefghijklmnopqrstuvwxyzäöüß0123456789!?:%.,-+":
+	for c: String in "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜabcdefghijklmnopqrstuvwxyzäöüß0123456789!?:%.,-+₲":
 		ok(Pen.knows(Pen.LARGE, c), "große Schrift ohne " + c)
 	same(Pen.fit("Achterdiek", 1000), "Achterdiek", "passt")
 	ok(Pen.width(Pen.fit("Ein sehr langer Name für einen Hof", 60)) <= 60, "gekürzt")

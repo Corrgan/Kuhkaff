@@ -107,7 +107,7 @@ func patch(name: String, x: float, y: float, w: float, h: float) -> void:
 
 ## Hemdstoff eines Hofs. n = Größe der Karos.
 func cloth(x: float, y: float, size: int, shirt: int, check: int) -> void:
-	var color := Color(Art.entry(Art.farmer(shirt, check))["shirt"])
+	var color := Color(Art.entry(Art.farmer(0, shirt, check))["shirt"])
 	if watch:
 		seen.append(["symbol", "cloth", Rect2(x - 1, y - 1, size + 2, size + 2)])
 	var n: int = 4 if check <= 2 else 3 if check <= 4 else 2

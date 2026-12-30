@@ -50,7 +50,7 @@ fi
 echo $? > "$logs/import.code"
 clean import
 say $? "Projekt lädt ohne Fehlermeldung"
-names=(import partie start bedienung runde-pad runde-keys erbe-maus maus plaetze-maus schilder-maus knoepfe zuschauen-maus fuehrung bericht)
+names=(import partie start bedienung runde-pad runde-keys erbe-maus maus plaetze-maus schilder-maus knoepfe zuschauen-maus fuehrung figur-maus hof-pad hof-keys hof-mouse bericht)
 suites=()
 for f in tests/test_*.gd; do
 	f=${f#tests/test_}
@@ -74,7 +74,9 @@ jobs_of() {
 	echo "land-maus --script res://tests/ui_round.gd -- --device mouse --only _land_near"
 	echo "anbieten-maus --script res://tests/ui_round.gd -- --device mouse --only _land_offer"
 	echo "klang-maus --script res://tests/ui_round.gd -- --device mouse --only _variety"
+	echo "figur-maus --script res://tests/ui_round.gd -- --device mouse --only _person"
 	echo "wild-maus --script res://tests/ui_round.gd -- --device mouse --only _lost"
+	for d in pad keys mouse; do echo "hof-$d --script res://tests/ui_hof.gd -- --device $d"; done
 	echo "bericht --script res://tests/ui_report.gd"
 	echo "kacheln --script res://tests/ui_tiles.gd"
 }
@@ -112,12 +114,18 @@ grep -q "^BESTANDEN" "$logs/zuschauen-maus" && clean zuschauen-maus
 say $? "Nach dem Untergang mit der Maus ins Menü: $(grep -oE '[0-9]+ Prüfungen$' "$logs/zuschauen-maus")"
 grep -q "^BESTANDEN" "$logs/fuehrung" && clean fuehrung
 say $? "Mudders Kasten führt von jeder Karte hin"
+for d in pad keys mouse; do
+	grep -q "^BESTANDEN" "$logs/hof-$d" && clean "hof-$d"
+	say $? "Baum des Hofs mit $d: $(grep -oE '[0-9]+ Prüfungen$' "$logs/hof-$d")"
+done
 for d in land-maus anbieten-maus; do
 	grep -q "^BESTANDEN" "$logs/$d" && clean "$d"
 	say $? "Land mit der Maus ($d): $(grep -oE '[0-9]+ Prüfungen$' "$logs/$d")"
 done
 grep -q "^BESTANDEN" "$logs/klang-maus" && clean klang-maus
 say $? "Klicks mit der Maus klingen nie zweimal gleich: $(grep -oE '[0-9]+ Prüfungen$' "$logs/klang-maus")"
+grep -q "^BESTANDEN" "$logs/figur-maus" && clean figur-maus
+say $? "Figur aussuchen mit der Maus, zwei Menschen nacheinander: $(grep -oE '[0-9]+ Prüfungen$' "$logs/figur-maus")"
 grep -q "^BESTANDEN" "$logs/wild-maus" && clean wild-maus
 say $? "Wildes Klicken mit der Maus verliert keine Auswahl: $(grep -oE '[0-9]+ Prüfungen$' "$logs/wild-maus")"
 grep -q "^BESTANDEN" "$logs/kacheln" && clean kacheln

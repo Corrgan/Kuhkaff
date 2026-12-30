@@ -70,6 +70,14 @@ func test_list_thinks_ahead() -> void:
 	same([Words.meal(game.data, v, true).get("good", ""), Words.meal(game.data, v, true).get("n", 0), Words.meal(game.data, v, false)], ["rye", v["me"]["food_need"], {}], "die Saat ist kein Essen, gekauft wird die andere Sorte")
 	farm["days"] = 0
 	same(Words.meal(game.data, game.view(who), true), {}, "ohne Arbeitstage bleibt die Saat liegen")
+	# Ein Saatrest unter einem Feld: Mit dem Saatkauf wird er Saat, ohne Geld dafür wird er gegessen.
+	farm["days"] = 20
+	farm["stock"].merge({"rye": 0, "oats": int(v["me"]["seed"]["oats"]) - 1}, true)
+	farm["money"] = 2000
+	same(Words.meal(game.data, game.view(who), true).get("n", 0), v["me"]["food_need"], "der Rest ist Saat, sobald er sich ergänzen lässt")
+	same(Words.meal(game.data, game.view(who), false), {}, "wer nicht sät, isst ihn")
+	farm["money"] = 0
+	same(Words.meal(game.data, game.view(who), true), {}, "ohne Geld für die Saat auch")
 	to_season(game, Closing.SUMMER)
 	who = game.current_farm()
 	farm = game.state["farms"][who]

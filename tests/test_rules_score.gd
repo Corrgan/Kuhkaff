@@ -5,7 +5,7 @@ extends "res://tests/case.gd"
 func _data() -> Dictionary:
 	var data: Dictionary = epoch()
 	data["rules"]["score"].merge({"stock_percent": 80, "plot_value": 100, "reputation_value": 10, "breeder_cows": 6}, true)
-	data["rules"]["cow"].merge({"adult_age": 8, "useful_years": 13, "horizon_max": 7, "meat_per_10kg": 14, "milk_value_permille": 300}, true)
+	data["species"]["cow"].merge({"adult_age": 8, "useful_years": 13, "horizon_max": 7, "meat_per_10kg": 14, "perf_value_permille": 300}, true)
 	return data
 
 

@@ -46,12 +46,12 @@ static func day_price(data: Dictionary, state: Dictionary) -> int:
 
 static func hand_wage(data: Dictionary, farm: Dictionary) -> int:
 	var labor: Dictionary = data["rules"]["labor"]
-	return int(labor["hand_wage"]) * (100 + (50 - int(farm["reputation"])) * int(labor["wage_reputation_percent"]) / 50) / 100
+	return int(labor["hand_wage"]) * (100 + (50 - int(farm["reputation"])) * int(labor["wage_reputation_percent"]) / 50) / 100 * maxi(0, 100 + Talents.effect(data, farm, "hand_wage")) / 100
 
 
-static func corvee_fee(data: Dictionary, state: Dictionary) -> int:
+static func corvee_fee(data: Dictionary, state: Dictionary, farm: Dictionary) -> int:
 	var lord: Dictionary = data["rules"]["lord"]
-	return int(lord["corvee_days"][season(state)]) * int(lord["corvee_day_price"])
+	return int(lord["corvee_days"][season(state)]) * int(lord["corvee_day_price"]) * maxi(0, 100 + Talents.effect(data, farm, "corvee_price")) / 100
 
 
 static func wealth(data: Dictionary, state: Dictionary, farm: Dictionary) -> int:
@@ -108,7 +108,7 @@ static func shirt_check(data: Dictionary, farm: Dictionary) -> int:
 static func days_of(data: Dictionary, state: Dictionary, farm: Dictionary) -> int:
 	var labor: Dictionary = data["rules"]["work"]
 	return maxi(0, int(farm["people"]) * int(labor["days_per_person"]) + int(farm["hands"]) * int(labor["hand_days"]) \
-		+ Talents.effect(data, farm, "days") + Family.extra_days(data, state, farm))
+		+ Talents.effect(data, farm, "days") + Family.extra_days(data, state, farm) - Sidelines.sum(data, farm, "days_off"))
 
 
 # --- Rundenbeginn ---------------------------------------------------------------------------------
@@ -129,6 +129,8 @@ static func start_round(data: Dictionary, state: Dictionary) -> void:
 		var farm: Dictionary = state["farms"][i]
 		if farm["alive"]:
 			Family.new_round(data, state, i, s == SPRING)
+			if s == SPRING:
+				farm["favor"] = mini(100, int(farm["favor"]) + Talents.effect(data, farm, "spring_favor"))
 		Talents.new_round(farm, s)
 		farm["days"] = days_of(data, state, farm)
 		farm["laborers"] = 0
@@ -218,6 +220,7 @@ static func close_round(data: Dictionary, state: Dictionary) -> void:
 		_drift(state, i, farm)
 		_insolvency(data, state, i, farm)
 		if farm["alive"]:
+			_upkeep(data, state, i, farm)
 			for e: Dictionary in Carpenter.close(data, state, farm, s):
 				tell(state, i, e["key"], e["args"])
 			if Family.health(data, state, i):
@@ -245,7 +248,7 @@ static func _corvee(data: Dictionary, state: Dictionary, i: int, farm: Dictionar
 	if farm["corvee"] != "open":
 		return
 	var lord: Dictionary = data["rules"]["lord"]
-	var fee: int = corvee_fee(data, state) * int(lord["corvee_skip_percent"]) / 100
+	var fee: int = corvee_fee(data, state, farm) * int(lord["corvee_skip_percent"]) / 100
 	farm["money"] -= fee
 	farm["favor"] = maxi(0, int(farm["favor"]) - int(lord["favor_skip"]))
 	tell(state, i, "CLOSE_CORVEE_SKIPPED", {"money": fee})
@@ -312,10 +315,13 @@ static func _herd(data: Dictionary, state: Dictionary, i: int, farm: Dictionary,
 		var saved: int = (total * -Talents.effect(data, farm, "hay_percent") + 50) / 100
 		var grain: Dictionary = Fodder.after_meal(data, farm["stock"], _food(data, state, farm))
 		feed = Fodder.plan(data, farm["fodder"], total - saved, farm["stock"]["hay"], grain)
-		supply = int(feed["hay"]) + (int(feed["grain"]["rye"]) + int(feed["grain"]["oats"])) * int(data["rules"]["fodder"]["hay_per_grain"]) + saved
+		supply = int(feed["hay"]) + (int(feed["grain"]["rye"]) + int(feed["grain"]["oats"])) * int(data["rules"]["fodder"]["hay_per_grain"])
+		supply = total if feed["full"] else supply * total / maxi(1, total - saved)
 	var heal: int = Talents.effect(data, farm, "care_heal") + Fodder.health(data, feed.get("mix", 0))
-	var ill_percent: int = int(c["health"]["ill_percent"]) * Carpenter.percent(data, farm, "ill") / 100
+	var ill: int = Carpenter.percent(data, farm, "ill")
+	var units: int = 0
 	for cow: Dictionary in farm["cows"]:
+		var own: Dictionary = Cows.species(data, cow)
 		var adult: bool = Cows.is_adult(data, cow)
 		var hungry: bool = false
 		if s == WINTER:
@@ -325,22 +331,22 @@ static func _herd(data: Dictionary, state: Dictionary, i: int, farm: Dictionary,
 			cow["well_fed"] = Fodder.milk(data, feed["mix"])
 		var neglected: bool = adult and not cow["cared"]
 		if adult:
-			var kg: int = int(cow["milk"]) * Cows.age_milk_percent(data, cow["age"]) / 100 * int(c["milk_season"][s]) / 100
+			var kg: int = int(cow["milk"]) * Cows.age_milk_percent(data, cow["age"], cow["kind"]) / 100 * int(c["milk_season"][s]) / 100
 			kg = kg * (50 + int(cow["health"]) / 2) / 100 * Cows.quirk_percent(data, cow, "milk_percent") / 100
 			kg = kg * (100 + int(cow["well_fed"])) / 100
 			milk_kg += kg / 3 if neglected or hungry else kg
-			if not cow["calved"] and int(cow["age"]) / 4 <= int(c["calving_max_years"]) and int(cow["health"]) >= int(c["calving_min_health"]) and Rng.chance(r, int(c["calving_percent"][s]) + (Talents.effect(data, farm, "calf_percent") if s == SPRING else 0)):
+			if not cow["calved"] and int(cow["age"]) / 4 <= int(c["calving_max_years"]) and int(cow["health"]) >= int(c["calving_min_health"]) and Rng.chance(r, int(own["birth_percent"][s]) + (Talents.effect(data, farm, "calf_percent") if s == SPRING else 0)):
 				cow["calved"] = true
 				if Rng.chance(r, 50):
 					var calf: Dictionary = Cows.newborn(data, state, cow, farm["cows"] + born, Talents.effect(data, farm, "bull") > 0)
 					born.append(calf)
 					tell(state, i, "CLOSE_CALF", {"cow": cow["name"], "calf": calf["name"]})
 				else:
-					farm["money"] += int(c["bull_calf_price"])
-					tell(state, i, "CLOSE_BULL_CALF", {"cow": cow["name"], "money": c["bull_calf_price"]})
+					farm["money"] += int(own["young_price"])
+					tell(state, i, "CLOSE_BULL_CALF", {"cow": cow["name"], "money": own["young_price"]})
 		else:
-			cow["weight"] += (int(c["adult_weight"]) - int(c["calf_weight"])) / int(c["adult_age"])
-		_health(data, state, cow, hungry, neglected, ill_percent, heal)
+			cow["weight"] += (int(own["adult_weight"]) - int(own["young_weight"])) / int(own["adult_age"])
+		_health(data, state, cow, hungry, neglected, int(own["ill_percent"]) * ill / 100, heal)
 		if hungry:
 			tell(state, i, "CLOSE_HUNGRY", {"cow": cow["name"]})
 		if not cow["revealed"]:
@@ -356,7 +362,7 @@ static func _herd(data: Dictionary, state: Dictionary, i: int, farm: Dictionary,
 			tell(state, i, "CLOSE_DEAD", {"cow": cow["name"]})
 			continue
 		if adult:
-			farm["manure"] += 1
+			units += int(own["unit"])
 		cow["age"] += 1
 		if s == WINTER:
 			cow["calved"] = false
@@ -364,6 +370,8 @@ static func _herd(data: Dictionary, state: Dictionary, i: int, farm: Dictionary,
 	if s == WINTER:
 		_fed(data, state, i, farm, feed)
 	farm["cows"] = keep + born
+	# Vier Einheiten, also eine Kuh, geben eine Fuhre Mist.
+	farm["manure"] += units / 4
 	milk_kg = milk_kg * Carpenter.milk_percent(data, farm) / 100 * (100 + Talents.effect(data, farm, "milk_percent")) / 100
 	farm["stock"]["milk"] += milk_kg / 10
 	if milk_kg >= 10:
@@ -382,7 +390,7 @@ static func _fed(data: Dictionary, state: Dictionary, i: int, farm: Dictionary, 
 	if int(feed["mix"]) > 0:
 		tell(state, i, "CLOSE_WELL_FED", {"milk": Fodder.milk(data, feed["mix"]), "health": Fodder.health(data, feed["mix"])})
 	var hay: int = Fodder.hay_share(farm["fodder"])
-	if int(feed["mix"]) < mini(hay, 100 - hay):
+	if not (farm["cows"] as Array).is_empty() and int(feed["mix"]) < mini(hay, 100 - hay):
 		tell(state, i, "CLOSE_FED_SHORT")
 	farm["fodder"] = Fodder.only_hay()
 
@@ -467,6 +475,24 @@ static func _pay(data: Dictionary, state: Dictionary, i: int, farm: Dictionary, 
 	farm["hands_next"] = 0
 
 
+## Nach der Pleite, siehe Sidelines.pay_upkeep. Über das Pferd freut sich reihum, wer zur Familie gehört; ganz Kleine sagen noch nichts.
+const HORSE_JOY: Array[String] = ["CLOSE_HORSE_1", "CLOSE_HORSE_2", "CLOSE_HORSE_3", "CLOSE_HORSE_4", "CLOSE_HORSE_5"]
+const HORSE_JOY_YEARS: int = 3
+
+
+static func _upkeep(data: Dictionary, state: Dictionary, i: int, farm: Dictionary) -> void:
+	for e: Dictionary in Sidelines.pay_upkeep(data, farm):
+		tell(state, i, e["key"], e["args"])
+	if not farm["sidelines"].has(Sidelines.HORSE):
+		return
+	var names: Array = [] if farm["partner"].is_empty() else [farm["partner"]["name"]]
+	for kid: Dictionary in farm["kids"]:
+		if kid["trade"] == "" and Family.years(state, kid["born"]) >= HORSE_JOY_YEARS:
+			names.append(kid["name"])
+	if not names.is_empty():
+		tell(state, i, HORSE_JOY[int(state["round"]) % HORSE_JOY.size()], {"name": names[int(state["round"]) % names.size()]})
+
+
 ## Verschwiegene Mängel. Der Käufer hat das Tier jetzt im Stall und merkt es immer.
 ## Ob er es herumerzählt oder sich schämt, ist Glückssache.
 static func _lies(data: Dictionary, state: Dictionary, i: int, farm: Dictionary) -> void:
@@ -516,7 +542,7 @@ static func _insolvency(data: Dictionary, state: Dictionary, i: int, farm: Dicti
 	farm["bust_rounds"].append(state["round"])
 	farm["reputation"] = maxi(0, int(farm["reputation"]) - int(b["reputation"]))
 	if int(farm["bust"]) == 1:
-		farm["money"] = b["family_money"]
+		farm["money"] = int(b["family_money"]) + Talents.effect(data, farm, "family_money")
 		tell(state, -1, "CLOSE_FAMILY_HELP", {"farm": farm["name"]})
 	elif int(farm["bust"]) == 2:
 		var taken: int = 0
@@ -566,7 +592,7 @@ static func _force_sale(data: Dictionary, state: Dictionary, i: int, farm: Dicti
 	var level: int = state["market"]["cattle"]["level"]
 	var sold: int = 0
 	var got: int = 0
-	while int(farm["money"]) < 0 and (farm["cows"] as Array).size() > int(data["rules"]["start"]["cows"]):
+	while int(farm["money"]) < 0 and (farm["cows"] as Array).size() > int(data["species"][Cows.COW]["start"]):
 		var least: int = 0
 		for k: int in (farm["cows"] as Array).size():
 			if Cows.value(data, farm["cows"][k], level) < Cows.value(data, farm["cows"][least], level):
@@ -614,6 +640,9 @@ static func _check_end(data: Dictionary, state: Dictionary) -> void:
 		tell(state, -1, "GAME_OVER_NOBODY")
 	else:
 		tell(state, -1, "GAME_OVER", {"farm": state["farms"][ranking[0][1]]["name"]})
+	for i: int in (state["farms"] as Array).size():
+		if state["farms"][i]["alive"] and state["farms"][i]["sidelines"].has(Sidelines.HORSE):
+			tell(state, i, "GAME_OVER_HORSE")
 
 
 ## a und b sind [Punkte, Hof]. Lebende stehen vor Gefallenen, unter diesen gewinnt, wer später fiel.

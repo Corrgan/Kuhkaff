@@ -1,7 +1,8 @@
 extends RefCounted
 ## Familie (Regel 15): Partnersuche, Heirat, Kinder, Lehre, Alter, Tod und Erbe. Regeln in rules.family, Kandidaten in suitors.json.
 ## Je Hof:
-##   head     {name, female, born, health}   born = Runde der Geburt (negativ), health 0 gesund, 1 Husten, 2 Bett
+##   head     {name, female, born, health, chosen}   born = Runde der Geburt (negativ), health 0 gesund, 1 Husten, 2 Bett,
+##            chosen = vor der Partie ausgesucht: Er sieht aus wie die Gestalt des Hofs. Erben tun das nicht
 ##   partner  {} oder {name, female, kind, look}; kind = Eintrag aus suitors
 ##   elder    Name des Elternteils, der nach einem Erbe als Zweiter mitarbeitet, sonst "" (dann ist es Mudder)
 ##   retired  Mudder ist auf dem Altenteil
@@ -15,12 +16,18 @@ const Chance := preload("res://core/chance.gd")
 const Cows := preload("res://core/cows.gd")
 const Market := preload("res://core/market.gd")
 const Land := preload("res://core/land.gd")
+const Talents := preload("res://core/talents.gd")
+const Sidelines := preload("res://core/sidelines.gd")
 
 const TRADES: Array[String] = ["smith", "carpenter", "office", "official"]
 const HOME: String = "home"
 const WELL: int = 0
 const COUGH: int = 1
 const BED: int = 2
+## Gestalten der Hofleute: Ist es eine Frau? Die Nummer steht im Spielstand, neue kommen nur hinten dazu, auch in looks.gd und tools/import_art.py.
+const FIGURE_IS_FEMALE: Array[bool] = [false, true, false, true, true, true, false, false]
+## Wer keine Gestalt wählt, bekommt sie nach dem Hemd, so wie es vor der Wahl für alle war.
+const FIGURE_OF_SHIRT: Array[int] = [0, 1, 2, 3, 4, 0, 5, 1]
 
 
 static func rules(data: Dictionary) -> Dictionary:
@@ -33,18 +40,32 @@ static func _tell(state: Dictionary, to: int, key: String, args: Dictionary = {}
 
 # --- Anfang und Zahlen ----------------------------------------------------------------------------
 
-static func start(data: Dictionary, state: Dictionary) -> Dictionary:
+## f ist der Hof aus der Konfig. Gewürfelt wird mit und ohne gewählte Gestalt dasselbe, sonst wäre die Partie eine andere.
+static func start(data: Dictionary, state: Dictionary, f: Dictionary) -> Dictionary:
 	var ages: Array = rules(data)["head_age"]
 	var female: bool = Rng.chance(state["rng"], 50)
 	var closed: Dictionary = {}
 	for trade: String in TRADES:
 		closed[trade] = 0
-	return {"head": {"name": _name(data, state, female, []), "female": female, "born": -4 * Rng.between(state["rng"], ages[0], ages[1]), "health": WELL},
+	var head: Dictionary = {"name": _name(data, state, female, []), "female": female, "born": -4 * Rng.between(state["rng"], ages[0], ages[1]), "health": WELL, "chosen": f.has("figure")}
+	if head["chosen"]:
+		head["female"] = FIGURE_IS_FEMALE[f["figure"]]
+		var names: Array = names_for(data, head["female"])
+		head["name"] = f["person"] if f.get("person", "") != "" else names[names_for(data, female).find(head["name"]) % names.size()]
+	return {"head": head,
 		"partner": {}, "elder": "", "retired": false, "kids": [], "suitors": [], "proposed": false, "closed": closed, "lead": "", "heir_due": false}
 
 
+static func figure_for(shirt: int) -> int:
+	return FIGURE_OF_SHIRT[posmod(shirt, FIGURE_OF_SHIRT.size())]
+
+
+static func names_for(data: Dictionary, female: bool) -> Array:
+	return data["names"]["people_f"] if female else data["names"]["people_m"]
+
+
 static func _name(data: Dictionary, state: Dictionary, female: bool, taken: Array) -> String:
-	var names: Array = data["names"]["people_f"] if female else data["names"]["people_m"]
+	var names: Array = names_for(data, female)
 	var free: Array = names.filter(func(n: String) -> bool: return not taken.has(n))
 	return Rng.pick(state["rng"], free if not free.is_empty() else names)
 
@@ -214,7 +235,7 @@ static func _marry(data: Dictionary, state: Dictionary, farm: Dictionary, suitor
 	farm["retired"] = true
 	farm["suitors"] = []
 	farm["money"] += int(dowry["money"])
-	var adult: int = data["rules"]["cow"]["adult_age"]
+	var adult: int = data["species"][Cows.COW]["adult_age"]
 	var ages: Array = data["rules"]["cattle_market"]["age"]
 	for i: int in int(dowry["cows"]) + int(dowry["calves"]):
 		var calf: bool = i >= int(dowry["cows"])
@@ -308,7 +329,7 @@ static func new_round(data: Dictionary, state: Dictionary, farm_id: int, spring:
 			_tell(state, farm_id, "CHILD_LEARNED", {"name": k["name"], "trade": "TRADE_" + str(k["learned"]).to_upper()})
 		if int(state["round"]) - int(k["born"]) == int(f["adult_rounds"]):
 			_tell(state, farm_id, "CHILD_GROWN", {"name": k["name"]})
-	if spring and int(state["round"]) > 0 and not farm["partner"].is_empty() and farm["kids"].size() < int(f["children_max"]) and Rng.chance(state["rng"], f["birth_percent"]):
+	if spring and int(state["round"]) > 0 and not farm["partner"].is_empty() and farm["kids"].size() < int(f["children_max"]) and Rng.chance(state["rng"], int(f["birth_percent"]) + Sidelines.sum(data, farm, "birth_percent")):
 		var female: bool = Rng.chance(state["rng"], 50)
 		var kid: Dictionary = {"id": state["next_id"], "name": _name(data, state, female, _taken_names(farm)), "female": female, "born": state["round"],
 			"gift": Rng.pick(state["rng"], TRADES), "learned": "", "trade": "", "until": 0, "asked": -1}
@@ -353,14 +374,20 @@ static func check_heir(farm: Dictionary, id: int) -> String:
 	return "no_such_child" if find_kid(farm, id).is_empty() else ""
 
 
-## Der Erbe beginnt mit leerem Baum. Aus der Lehre bringt er seine Vorteile mit.
+## Was ein Kind an XP mitbringt: Es wächst mit und hat mit heir_even_years Jahren gleichgezogen. 0 = aus, jeder beginnt bei null.
+static func heir_xp(data: Dictionary, state: Dictionary, farm: Dictionary, kid: Dictionary) -> int:
+	var even: int = 4 * int(rules(data)["heir_even_years"])
+	return int(farm["xp"]) * mini(int(state["round"]) - int(kid["born"]), even) / even if even > 0 else 0
+
+
+## Der Erbe beginnt mit leerem Baum, seine Punkte verteilt er neu. Aus der Lehre bringt er seine Vorteile mit.
 static func inherit(data: Dictionary, state: Dictionary, farm_id: int, id: int, extra_points: int) -> Array:
 	var farm: Dictionary = state["farms"][farm_id]
 	var kid: Dictionary = find_kid(farm, id)
 	farm["kids"].erase(kid)
 	# Wer aus der Lehre geholt wird, hat noch nichts gelernt.
 	var lead: String = "" if kid["trade"] != "" else (HOME if kid["learned"] == "" else kid["learned"])
-	_take_over(data, state, farm, {"name": kid["name"], "female": kid["female"], "born": kid["born"], "health": WELL}, lead, extra_points)
+	_take_over(data, state, farm, {"name": kid["name"], "female": kid["female"], "born": kid["born"], "health": WELL, "chosen": false}, lead, extra_points, heir_xp(data, state, farm, kid))
 	state["sales"].append({"to": -1, "key": "NEWS_HEIR", "args": {"farm": farm["name"], "name": kid["name"]}})
 	return [{"key": "HEIR_CHOSEN", "args": {"name": kid["name"]}}]
 
@@ -372,18 +399,18 @@ static func relative(data: Dictionary, state: Dictionary, farm_id: int, extra_po
 	var female: bool = Rng.chance(state["rng"], 50)
 	var name: String = _name(data, state, female, _taken_names(farm))
 	var born: int = int(state["round"]) - 4 * Rng.between(state["rng"], ages[0], ages[1])
-	_take_over(data, state, farm, {"name": name, "female": female, "born": born, "health": WELL}, "", extra_points)
+	_take_over(data, state, farm, {"name": name, "female": female, "born": born, "health": WELL, "chosen": false}, "", extra_points)
 	_tell(state, -1, "NEWS_NIECE" if female else "NEWS_NEPHEW", {"farm": farm["name"], "name": name})
 
 
-## Ein neuer Kopf: Der verwitwete Partner arbeitet als zweite Kraft weiter, der Talentbaum ist leer.
-static func _take_over(data: Dictionary, state: Dictionary, farm: Dictionary, head: Dictionary, lead: String, extra_points: int) -> void:
+## Ein neuer Kopf: Der verwitwete Partner arbeitet als zweite Kraft weiter, der Talentbaum ist leer. Der des Hofs und die Eigenart bleiben.
+static func _take_over(data: Dictionary, state: Dictionary, farm: Dictionary, head: Dictionary, lead: String, extra_points: int, xp: int = 0) -> void:
 	farm["elder"] = farm["partner"].get("name", farm["elder"])
 	farm["partner"] = {}
 	farm["head"] = head
 	farm["heir_due"] = false
 	farm["lead"] = lead
-	farm["xp"] = 0
+	farm["xp"] = xp
 	farm["xp_rest"] = 0
 	farm["traits"] = []
 	farm["used"] = []
@@ -398,9 +425,10 @@ static func _take_over(data: Dictionary, state: Dictionary, farm: Dictionary, he
 
 # --- Was die Lehre des Kopfs bringt ---------------------------------------------------------------
 
-## Preis mit dem Nachlass, den Schmied- oder Zimmereilehre bringen.
+## Preis bei Schmied und Zimmerei: Der Nachlass aus der Lehre des Kopfs und der des Hofs zählen zusammen.
 static func price(data: Dictionary, farm: Dictionary, trade: String, full: int) -> int:
-	return full * (100 - int(rules(data)["lead_discount"])) / 100 if farm["lead"] == trade else full
+	var off: int = Talents.effect(data, farm, "trade_discount") + (int(rules(data)["lead_discount"]) if farm["lead"] == trade else 0)
+	return full * maxi(0, 100 - off) / 100
 
 
 static func sell_bonus(data: Dictionary, farm: Dictionary) -> int:
@@ -440,7 +468,7 @@ static func view(data: Dictionary, state: Dictionary, farm: Dictionary) -> Dicti
 		var kind: Dictionary = data["suitors"][s["kind"]]
 		suitors.append({"id": s["id"], "name": s["name"], "female": s["female"], "kind": s["kind"], "tier": kind["tier"], "look": s["look"], "dowry": _dowry(data, state, farm, s["kind"]), "choices": choices})
 	return {
-		"head": {"name": head["name"], "female": head["female"], "years": years(state, head["born"]), "health": head["health"]},
+		"head": {"name": head["name"], "female": head["female"], "years": years(state, head["born"]), "health": head["health"], "chosen": head["chosen"]},
 		"partner": farm["partner"].duplicate(), "elder": farm["elder"], "retired": farm["retired"], "lead": farm["lead"],
 		"children": kids, "children_max": f["children_max"], "suitors": suitors, "asked": farm["proposed"],
 		"present_price": f["present_price"], "dance_days": f["dance_days"], "bribe_price": f["bribe_price"], "apprentice_price": f["apprentice_price"],

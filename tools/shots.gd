@@ -68,6 +68,9 @@ func _sheets() -> void:
 	await shot("start")
 	await hand.press("count:8")
 	await shot("start-acht-hoefe")
+	main._open_person(0)
+	await shot("figur")
+	await hand.press("person_back")
 	await hand.press("help")
 	await hand.press("term:KEYS")
 	await shot("hilfe-steuerung")
@@ -511,7 +514,7 @@ func _reports() -> void:
 	await hand.press("debug")
 	await shot("einstellungen")
 	await hand.press("back")
-	await hand.press("go")
+	await hand.start()
 	await hand.until_free()
 	main.overlay.visible = true
 	await create_timer(0.5).timeout

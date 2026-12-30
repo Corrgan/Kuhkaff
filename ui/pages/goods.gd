@@ -46,11 +46,11 @@ static func tiles(ui: Object, v: Dictionary, list: String) -> Dictionary:
 		var keep: int = 0 if buying else Words.kept(ui.data, v, id)
 		var most: int = Words.affordable(ui.data, v, id) if buying else clampi(have - keep, 0, ui.data["rules"]["trade"]["max_qty"])
 		var use: String = seed_said(ui.data, v, id) if v["me"]["reserve"].has(id) else Texts.say("UI_USE_" + id.to_upper())
-		var details: Array = [Texts.say("UI_STOCK", {"good": Words.good(id), "n": have, "unit": Words.unit(id)}) + ". " + Texts.say("UI_PRICE_HAY" if id == "hay" else "UI_PRICE", {"money": v["market"][id]["price"], "percent": percent, "lot": v["market"][id]["lot"]}) + ".", use, Texts.say("UI_TRADE_HINT")]
+		var details: Array = [Texts.say("UI_STOCK", {"good": Words.good(id), "n": have, "unit": Words.unit(id, have)}) + ". " + Texts.say("UI_PRICE_HAY" if id == "hay" else "UI_PRICE", {"money": v["market"][id]["price"], "percent": percent, "lot": v["market"][id]["lot"]}) + ".", use, Texts.say("UI_TRADE_HINT")]
 		if not buying and keep > 0:
 			details.insert(2, Texts.say("UI_KEPT", {"what": Words.kept_said(ui.data, v, id)}))
 		var tile: Dictionary = Places.tile(id, Words.good(id), "plain", {"symbol": ICONS[id], "reason": why, "details": details,
-			"rows": [["", "%d %s" % [have, Words.unit(id)]], ["ui_k_muenze", Texts.money(v["market"][id]["price"], "SHORT")]]})
+			"rows": [["", "%d %s" % [have, Words.unit(id, have)]], ["ui_k_muenze", Texts.money(v["market"][id]["price"], "SHORT")]]})
 		tile["act"] = Places.option("trade", "", Texts.say("UI_BUY" if buying else "UI_SELL"), {})
 		# Heu zählt in Fudern, das ist auch die Menge am Preis. Den krummen Rest nimmt „Alles“.
 		var step: int = v["market"][id]["lot"]

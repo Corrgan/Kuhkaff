@@ -17,18 +17,35 @@ const Office := preload("res://core/office.gd")
 const Talents := preload("res://core/talents.gd")
 const Reserve := preload("res://core/reserve.gd")
 const Family := preload("res://core/family.gd")
+const Looks := preload("res://core/looks.gd")
 const Sidelines := preload("res://core/sidelines.gd")
 const Land := preload("res://core/land.gd")
 const Fodder := preload("res://core/fodder.gd")
 
-const FORMAT: int = 12
-## Testversion Nr. 3 und Nr. 4 (10) und Nr. 5 (11) lassen sich weiterspielen, siehe _upgrade. Alle wurden mit denselben
-## Daten ausgeliefert, das hier ist deren Prüfwert.
+const FORMAT: int = 16
+## Testversion Nr. 3 und Nr. 4 (10), Nr. 5 (11), Nr. 6 (12) und Nr. 7 (14) lassen sich weiterspielen, siehe _upgrade. Bis Nr. 5 wurden alle
+## mit denselben Daten ausgeliefert, das hier ist deren Prüfwert.
 const FORMATS_BEFORE_LAND: Array[int] = [10, 11]
 const HASH_BEFORE_LAND: String = "ac45c618f654a90da6a8c71f3c5f4fae7ba605581fb1e6177d1d2357d92c7f11"
+## Nr. 6, noch ohne den Baum des Hofs.
+const FORMAT_BEFORE_HOF: int = 12
+const HASH_BEFORE_HOF: String = "5bc05e6f71e80427c7c51d2c429ed68fc6ab881853a0a54d34fdefaee863efe3"
+## Mit dem Baum des Hofs, aber die Tiere hatten noch keine Art, siehe _upgrade_kinds. Diese Fassung wurde nie ausgeliefert.
+const FORMAT_BEFORE_KINDS: int = 13
+const HASH_BEFORE_KINDS: String = "efe8f9864da6af3a79fca90dfce6696b646875ac54dcd21861d073b562a09e1e"
+## Nr. 7: noch ohne das Pferd in den Spieldaten.
+const HASH_BEFORE_HORSE: String = "43bb2e911746d6379249ee2e5c2e25d03be57e432cc227c3c1e1f00731c50d7d"
+## Mit dem Pferd, aber die Hofleute hatten noch keine gewählte Gestalt und kein Aussehen, siehe _upgrade_figure.
+const FORMAT_BEFORE_FIGURE: int = 14
+const HASH_BEFORE_FIGURE: String = "dcbbb0ffd7681986691f37f3b107e86bb0524a0ad22c8cf680b304991d5638c6"
+## Mit gewählter Gestalt und Aussehen, aber noch ohne Eigenart, siehe _upgrade_nature. Diese Fassung wurde nie ausgeliefert.
+const FORMAT_BEFORE_NATURE: int = 15
+const HASH_BEFORE_NATURE: String = "dcbbb0ffd7681986691f37f3b107e86bb0524a0ad22c8cf680b304991d5638c6"
+## Mit Eigenart, aber noch ohne heir_even_years in den Spieldaten. Auch das wurde nie ausgeliefert.
+const HASH_BEFORE_HEIR: String = "a4969cf2ff4fea1ffc70722b9db4128b00d94b0de170c70c8c8b98c30cf13deb"
 ## Nur auf genau diese Daten wird angehoben. Wer die Spieldaten ändert, trägt hier den neuen Prüfwert ein und sieht nach, ob
 ## die alten Stände damit noch stimmen; mit fremden oder veränderten Daten bleiben sie draußen.
-const HASH_NOW: String = "5bc05e6f71e80427c7c51d2c429ed68fc6ab881853a0a54d34fdefaee863efe3"
+const HASH_NOW: String = "a9504810930a30d989ca3734e660a7ca3c7b1a200d2fe4b4bc4450ee61578eeb"
 const GOALS: Array[String] = ["estate", "richest", "breeder", "race"]
 ## Größere Zahlen überstehen den Weg durch JSON nicht sicher, und die Bedienung bietet nicht mehr an.
 const SEED_MAX: int = 999999
@@ -39,6 +56,7 @@ const MOVES: Dictionary = {
 	"harvest": {"field": TYPE_INT},
 	"manure": {"field": TYPE_INT},
 	"mow": {"meadow": TYPE_INT},
+	# In allen Zügen heißt „cow“ jedes Tier, gleich welcher Art.
 	"care": {"cow": TYPE_INT},
 	"corvee": {"mode": TYPE_STRING},
 	"buy_good": {"good": TYPE_STRING, "qty": TYPE_INT},
@@ -65,6 +83,7 @@ const MOVES: Dictionary = {
 	"post_contract": {"good": TYPE_STRING, "qty": TYPE_INT, "price": TYPE_INT, "due_in": TYPE_INT},
 	"withdraw_contract": {},
 	"learn": {"talent": TYPE_STRING},
+	"learn_hof": {"talent": TYPE_STRING},
 	"relearn": {},
 	"use_master": {"talent": TYPE_STRING, "cow": TYPE_INT},
 	"propose": {"suitor": TYPE_INT, "present": TYPE_BOOL, "dance": TYPE_BOOL, "brag": TYPE_BOOL},
@@ -88,7 +107,10 @@ var state: Dictionary
 
 # --- Anlegen, Speichern, Laden --------------------------------------------------------------------
 
-## config: {seed, farms: [{name, control, character, shirt}], rounds?, goal?: {type, target}, debug?}
+## config: {seed, farms: [{name, control, character, shirt, figure?, person?, look?, nature?}], rounds?, goal?: {type, target}, debug?}
+## figure ist die Gestalt des Kopfs, person sein Vorname aus der Liste zu dieser Gestalt, look sein
+## Aussehen (looks.gd). Ohne figure entscheiden Hemd und Zufall, ohne look sieht die Gestalt aus wie gezeichnet.
+## nature ist die Eigenart (traits.json), "" = keine. Als Einziges davon ändert sie die Regeln für diesen Hof.
 ## Liefert {ok, reason, game}.
 static func create(epoch: Dictionary, config: Dictionary) -> Dictionary:
 	var reason: String = check_config(epoch, config)
@@ -115,6 +137,16 @@ static func check_config(epoch: Dictionary, config: Dictionary) -> String:
 		if typeof(farm) != TYPE_DICTIONARY or typeof(farm.get("name")) != TYPE_STRING or typeof(farm.get("control")) != TYPE_STRING:
 			return "config_farm"
 		if typeof(farm.get("character", "")) != TYPE_STRING or typeof(farm.get("shirt", 0)) != TYPE_INT:
+			return "config_farm"
+		var figure: Variant = farm.get("figure", 0)
+		var person: Variant = farm.get("person", "")
+		if typeof(figure) != TYPE_INT or figure < 0 or figure >= Family.FIGURE_IS_FEMALE.size() or typeof(person) != TYPE_STRING:
+			return "config_farm"
+		if person != "" and not (farm.has("figure") and Family.names_for(epoch, Family.FIGURE_IS_FEMALE[figure]).has(person)):
+			return "config_farm"
+		if farm.has("look") and not (farm.has("figure") and Looks.fits(figure, farm["look"])):
+			return "config_farm"
+		if not Talents.is_nature(epoch, farm.get("nature", "")):
 			return "config_farm"
 	var rounds: Variant = config.get("rounds", limits["rounds"])
 	if typeof(rounds) != TYPE_INT or rounds < int(limits["rounds_min"]) or rounds > int(limits["rounds_max"]):
@@ -153,18 +185,20 @@ func _setup(config: Dictionary) -> void:
 
 func _new_farm(f: Dictionary, count: int) -> Dictionary:
 	var start: Dictionary = data["rules"]["start"]
+	var figure: int = f.get("figure", Family.figure_for(f.get("shirt", 0)))
 	var farm: Dictionary = {
-		"name": f["name"], "control": f["control"], "character": f.get("character", ""), "shirt": f.get("shirt", 0), "alive": true, "money": start["money"],
+		"name": f["name"], "control": f["control"], "character": f.get("character", ""), "shirt": f.get("shirt", 0), "figure": figure, "look": (f.get("look", Looks.USUAL[figure]) as Dictionary).duplicate(), "alive": true, "money": start["money"],
 		"people": start["people"], "hands": 0, "hands_next": 0, "days": 0, "stock": start["stock"].duplicate(), "manure": start["manure"],
 		"fields": [], "meadows": [], "cows": [], "reputation": start["reputation"], "favor": start["favor"], "bust": 0, "bust_rounds": [],
 		"corvee": "none", "land_year": 0, "laborers": 0, "bids": [], "blocked": [], "land_bids": [], "land_blocked": [], "lies": [], "memory": [],
-		"traits": [], "bailiff": "", "caught": false, "bill_rent": -1, "bill_paid": 0, "distrust": 0, "tricks": {},
+		"nature": f.get("nature", ""), "traits": [], "bailiff": "", "caught": false, "bill_rent": -1, "bill_paid": 0, "distrust": 0, "tricks": {},
 		"xp": 0, "xp_rest": 0, "owed": {}, "bonus_points": 0, "relearned": 0, "used": [], "armed": false, "free_harvest": false,
+		"hof_xp": 0, "hof": [], "mastered": false,
 		"fodder": Fodder.only_hay(), "sidelines": {}, "side_places": range(data["rules"]["sidelines"]["slots"]).map(func(_i: int) -> String: return ""), "tools": [], "work_left": Smith.no_work_left(), "buildings": Carpenter.new_buildings(data, state), "site": "",
 		"stats": {"bought": 0, "spent": 0, "sold": 0, "earned": 0, "looks": 0, "near_bought": 0, "near_spent": 0, "near_sold": 0, "near_earned": 0, "tricks": 0, "caught": 0,
 			"contracts_taken": 0, "contracts_done": 0, "contracts_near": 0, "contracts_failed": 0, "land_bought": 0, "land_spent": 0, "land_sold": 0, "land_earned": 0},
 	}
-	farm.merge(Family.start(data, state))
+	farm.merge(Family.start(data, state, f))
 	farm["wish"] = {}
 	for good: String in data["goods_list"]:
 		if start["stock"].has(good):
@@ -180,11 +214,13 @@ func _new_farm(f: Dictionary, count: int) -> Dictionary:
 			field["crop"] = "rye"
 	for i: int in int(start["meadows"]):
 		Land.add(data, state, farm, "meadow")
-	for i: int in int(start["cows"]):
+	var herd: Dictionary = data["species"][Cows.COW]
+	var first: Dictionary = herd["start_cow"]
+	for i: int in int(herd["start"]):
 		# Gleiche Ausgangslage für alle: gleiche Eckwerte, nur Name und Aussehen unterscheiden sich.
-		var cow: Dictionary = Cows.own(Cows.generate(data, state, start["cow"]["age"], start["cow"]["age"], 0, farm["cows"]), true)
+		var cow: Dictionary = Cows.own(Cows.generate(data, state, first["age"], first["age"], 0, farm["cows"]), true)
 		for key: String in ["weight", "milk", "health", "temper"]:
-			cow[key] = start["cow"][key]
+			cow[key] = first[key]
 		# Die Startkühe gelten als zum üblichen Wert erworben, sonst wäre schon ihr Verkauf reiner Gewinn.
 		cow["cost"] = Cows.value(data, cow, Market.FULL)
 		farm["cows"].append(cow)
@@ -227,13 +263,28 @@ static func from_json(epoch: Dictionary, text: String) -> Dictionary:
 	return {"ok": true, "reason": "", "game": game}
 
 
-## Hebt einen Stand aus Nr. 3 bis Nr. 5 auf diese Fassung. Bis Nr. 4 ist beim Vogt noch nichts gezahlt: Dort geht alles beim
+## Hebt einen Stand seit Nr. 3 Stufe für Stufe auf diese Fassung.
+static func _upgrade(epoch: Dictionary, loaded: Dictionary) -> void:
+	if Canon.hash_of(epoch) != HASH_NOW:
+		return
+	_upgrade_land(epoch, loaded)
+	_upgrade_hof(epoch, loaded)
+	_upgrade_kinds(loaded)
+	# Das Pferd steht nur in den Daten, am Stand selbst ändert sich nichts.
+	if is_same(loaded.get("format"), FORMAT_BEFORE_FIGURE) and is_same(loaded.get("data_hash"), HASH_BEFORE_HORSE):
+		loaded["data_hash"] = HASH_BEFORE_FIGURE
+	_upgrade_figure(loaded)
+	_upgrade_nature(loaded)
+	# heir_even_years steht auch nur in den Daten.
+	if is_same(loaded.get("format"), FORMAT) and is_same(loaded.get("data_hash"), HASH_BEFORE_HEIR):
+		loaded["data_hash"] = HASH_NOW
+
+
+## Nr. 3 bis Nr. 5 auf den Stand von Nr. 6. Bis Nr. 4 ist beim Vogt noch nichts gezahlt: Dort geht alles beim
 ## Abschluss ab. Alle kennen noch keinen Landvorrat. Eine offene Bitte um Land hat noch nichts gekostet und verfällt.
 ## Heu lag dort in Fudern, jetzt in Bund, und gefüttert wurde nur damit.
-static func _upgrade(epoch: Dictionary, loaded: Dictionary) -> void:
+static func _upgrade_land(epoch: Dictionary, loaded: Dictionary) -> void:
 	if typeof(loaded.get("format")) != TYPE_INT or not loaded["format"] in FORMATS_BEFORE_LAND or not is_same(loaded.get("data_hash"), HASH_BEFORE_LAND):
-		return
-	if Canon.hash_of(epoch) != HASH_NOW:
 		return
 	var farms: Variant = loaded.get("farms")
 	if typeof(farms) != TYPE_ARRAY or typeof(loaded.get("sales")) != TYPE_ARRAY or not (farms as Array).all(_had_land) or not _had_hay(loaded):
@@ -255,8 +306,76 @@ static func _upgrade(epoch: Dictionary, loaded: Dictionary) -> void:
 			plot["sale"] = {}
 			Land.number(loaded, plot)
 	_hay_in_bundles(epoch, loaded)
-	loaded["data_hash"] = HASH_NOW
+	loaded["data_hash"] = HASH_BEFORE_HOF
+	loaded["format"] = FORMAT_BEFORE_HOF
+
+
+## Nr. 6 kennt den Baum des Hofs nicht. Er bekommt, was der jetzige Bauer an XP hat; was frühere hatten, steht nirgends mehr.
+static func _upgrade_hof(epoch: Dictionary, loaded: Dictionary) -> void:
+	if not is_same(loaded.get("format"), FORMAT_BEFORE_HOF) or not is_same(loaded.get("data_hash"), HASH_BEFORE_HOF):
+		return
+	var farms: Variant = loaded.get("farms")
+	if typeof(farms) != TYPE_ARRAY or not (farms as Array).all(_had_talents):
+		return
+	for farm: Dictionary in farms:
+		farm["hof_xp"] = farm["xp"]
+		farm["hof"] = []
+		farm["mastered"] = farm["traits"].any(func(own: Dictionary) -> bool: return int(epoch["talents"].get(own["id"], {}).get("row", 0)) == Talents.MASTER_ROW)
+	loaded["data_hash"] = HASH_BEFORE_KINDS
+	loaded["format"] = FORMAT_BEFORE_KINDS
+
+
+## Bis Nr. 6 ist jedes Tier eine Kuh, im Stall wie im Angebot.
+static func _upgrade_kinds(loaded: Dictionary) -> void:
+	if not is_same(loaded.get("format"), FORMAT_BEFORE_KINDS) or not is_same(loaded.get("data_hash"), HASH_BEFORE_KINDS):
+		return
+	if typeof(loaded.get("farms")) != TYPE_ARRAY or typeof(loaded.get("offers")) != TYPE_ARRAY:
+		return
+	var cows: Array = loaded["offers"].map(func(o: Variant) -> Variant: return o.get("cow") if typeof(o) == TYPE_DICTIONARY else null)
+	for farm: Variant in loaded["farms"]:
+		if typeof(farm) != TYPE_DICTIONARY or typeof(farm.get("cows")) != TYPE_ARRAY:
+			return
+		cows.append_array(farm["cows"])
+	if not cows.all(func(c: Variant) -> bool: return typeof(c) == TYPE_DICTIONARY):
+		return
+	for cow: Dictionary in cows:
+		cow["kind"] = Cows.COW
+	loaded["data_hash"] = HASH_BEFORE_HORSE
+	loaded["format"] = FORMAT_BEFORE_FIGURE
+
+
+## Bisher gehörte zu jedem Hemd eine feste Gestalt mit festem Hut und Haar. Sie bleibt, auch wenn der Kopf auf dem Papier anders heißt.
+static func _upgrade_figure(loaded: Dictionary) -> void:
+	if not is_same(loaded.get("format"), FORMAT_BEFORE_FIGURE) or not is_same(loaded.get("data_hash"), HASH_BEFORE_FIGURE):
+		return
+	var farms: Variant = loaded.get("farms")
+	if typeof(farms) != TYPE_ARRAY or not (farms as Array).all(func(f: Variant) -> bool: return typeof(f) == TYPE_DICTIONARY and typeof(f.get("shirt")) == TYPE_INT and typeof(f.get("head")) == TYPE_DICTIONARY):
+		return
+	for farm: Dictionary in farms:
+		farm["figure"] = Family.figure_for(farm["shirt"])
+		farm["look"] = Looks.USUAL[farm["figure"]].duplicate()
+		farm["head"]["chosen"] = false
+	loaded["data_hash"] = HASH_BEFORE_NATURE
+	loaded["format"] = FORMAT_BEFORE_NATURE
+
+
+## Wer schon spielt, hat keine Eigenart und bekommt auch keine.
+static func _upgrade_nature(loaded: Dictionary) -> void:
+	if not is_same(loaded.get("format"), FORMAT_BEFORE_NATURE) or not is_same(loaded.get("data_hash"), HASH_BEFORE_NATURE):
+		return
+	var farms: Variant = loaded.get("farms")
+	if typeof(farms) != TYPE_ARRAY or not (farms as Array).all(func(f: Variant) -> bool: return typeof(f) == TYPE_DICTIONARY):
+		return
+	for farm: Dictionary in farms:
+		farm["nature"] = ""
+	loaded["data_hash"] = HASH_BEFORE_HEIR
 	loaded["format"] = FORMAT
+
+
+## Hat der Hof alles, was _upgrade_hof anfasst?
+static func _had_talents(farm: Variant) -> bool:
+	return typeof(farm) == TYPE_DICTIONARY and typeof(farm.get("xp")) == TYPE_INT and typeof(farm.get("traits")) == TYPE_ARRAY \
+		and farm["traits"].all(func(own: Variant) -> bool: return typeof(own) == TYPE_DICTIONARY and typeof(own.get("id")) == TYPE_STRING)
 
 
 ## Hat dieser Hof aus einem alten Stand alles, was _upgrade anfasst? Den Rest prüft StateCheck.
@@ -356,6 +475,8 @@ func _farm_candidates(farm: Dictionary, farm_id: int, out: Array) -> Array:
 		tries.append({"type": "bailiff", "answer": id})
 	for id: String in data["talents"]:
 		tries.append({"type": "learn", "talent": id})
+	for id: String in data["hof"]:
+		tries.append({"type": "learn_hof", "talent": id})
 	for id: String in data["sidelines"]:
 		tries.append({"type": "buy_sideline", "sideline": id})
 		tries.append({"type": "clear_sideline", "sideline": id})
@@ -519,6 +640,8 @@ func check(move: Variant) -> String:
 			return Smith.check(data, farm, move["tool"])
 		"learn":
 			return Talents.check_learn(data, farm, move["talent"])
+		"learn_hof":
+			return Talents.check_learn_hof(data, farm, move["talent"])
 		"propose":
 			return Family.check_propose(data, farm, move["suitor"], move["present"], move["dance"])
 		"apprentice":
@@ -625,7 +748,7 @@ func _check_corvee(move: Dictionary, farm: Dictionary) -> String:
 	if move["mode"] == "work":
 		return _need_days(farm, data["rules"]["lord"]["corvee_days"][_season()])
 	if move["mode"] == "pay":
-		return "" if int(farm["money"]) >= Closing.corvee_fee(data, state) else "no_money"
+		return "" if int(farm["money"]) >= Closing.corvee_fee(data, state, farm) else "no_money"
 	return "move_shape"
 
 
@@ -692,7 +815,7 @@ func _execute(move: Dictionary) -> Array:
 		"corvee":
 			farm["corvee"] = move["mode"]
 			if move["mode"] == "pay":
-				farm["money"] -= Closing.corvee_fee(data, state)
+				farm["money"] -= Closing.corvee_fee(data, state, farm)
 			else:
 				farm["days"] -= int(data["rules"]["lord"]["corvee_days"][_season()])
 				farm["favor"] = mini(100, int(farm["favor"]) + int(data["rules"]["lord"]["favor_corvee"]))
@@ -718,8 +841,11 @@ func _execute(move: Dictionary) -> Array:
 				if e["on"] == "days":
 					farm["days"] += int(e["value"])
 			return events
+		"learn_hof":
+			return Talents.learn_hof(data, farm, move["talent"])
 		"relearn":
-			farm["days"] = maxi(0, int(farm["days"]) - Talents.effect(data, farm, "days"))
+			# Nur was das Gelernte brachte. Den Tag, den eine Eigenart kostet, gibt es dafür nicht zurück.
+			farm["days"] = maxi(0, int(farm["days"]) - Talents.sum_of(data, farm["traits"], "days"))
 			return Talents.relearn(data, farm)
 		"use_master":
 			return _use_master(move, farm)
@@ -817,13 +943,17 @@ func _help(farm_id: int) -> void:
 	if jobs.has("carpenter"):
 		for id: String in data["buildings"]:
 			# Der Grundzins bleibt liegen, soweit der Vogt ihn noch nicht hat.
-			var held: int = Bailiff.rent(data, farm) - (int(farm["bill_paid"]) if _season() == Closing.AUTUMN else 0)
+			var held: int = Bailiff.rent(data, farm)
+			if _season() == Closing.AUTUMN and farm["bailiff"] != "":
+				held = int(Bailiff.bill(data, farm, farm["bailiff"], farm["caught"])["total"]) - int(farm["bill_paid"])
 			var price: int = data["condition_list"][farm["buildings"][id]["condition"]]["price"]
-			if int(farm["money"]) - price >= held:
+			if price == 0 or int(farm["money"]) - price >= held:
 				mended += _try({"farm": farm_id, "type": "repair", "buildings": [id]}, done)
 	_chore(farm_id, "CHORE_REPAIRED", mended, was)
 	if jobs.has("office"):
-		for good: String in farm["wish"]:
+		for good: String in data["goods_list"]:
+			if not farm["wish"].has(good):
+				continue
 			var spare: int = mini(_spare_stock(farm, good), int(data["rules"]["trade"]["max_qty"]))
 			if int(farm["wish"][good]) > 0 and spare > 0 and int(data["goods"][good]["base"]) * int(state["market"][good]["level"]) / Market.FULL >= int(farm["wish"][good]):
 				was = _purse(farm)
@@ -860,7 +990,7 @@ func _spare_stock(farm: Dictionary, good: String) -> int:
 	if good == "rye":
 		keep = Reserve.food(data, state, farm, range(4)) + Reserve.sowing_need(data, state, farm, "rye") + Reserve.fodder(data, state, farm, "rye")
 	elif good == "oats":
-		keep = Reserve.sowing_need(data, state, farm, "oats") + Reserve.fodder(data, state, farm, "oats")
+		keep = Reserve.view(data, state, farm)["oats"].values().reduce(func(a: int, b: int) -> int: return a + b, 0)
 	elif good == "hay":
 		keep = Reserve.fodder(data, state, farm, "hay")
 	return maxi(0, int(farm["stock"][good]) - keep)

@@ -144,7 +144,7 @@ func test_autumn_store_lasts_through_winter() -> void:
 			var data: Dictionary = epoch()
 			data["rules"]["buildings"]["storm_percent"] = 0
 			data["rules"]["buildings"]["wear_rounds"] = [300, 300]
-			data["rules"]["cow"]["calving_percent"] = [0, 0, 0, 0]
+			data["species"]["cow"]["birth_percent"] = [0, 0, 0, 0]
 			for w: Dictionary in data["weather"]:
 				w["feed_percent"] = 100
 			var game: Game = new_game(5, 4, "human", data)
@@ -168,8 +168,8 @@ func test_autumn_store_lasts_through_winter() -> void:
 func _winter(cows: int = 2, stock: Dictionary = {}, percent: int = 100, season: int = Closing.WINTER) -> Game:
 	var data: Dictionary = epoch()
 	var c: Dictionary = data["rules"]["cow"]
-	c["calving_percent"] = [0, 0, 0, 0]
-	c["health"].merge({"ill_percent": 0, "weak_death_percent": 0, "ancient_death_percent": 0}, true)
+	data["species"]["cow"].merge({"birth_percent": [0, 0, 0, 0], "ill_percent": 0}, true)
+	c["health"].merge({"weak_death_percent": 0, "ancient_death_percent": 0}, true)
 	data["rules"]["buildings"]["storm_percent"] = 0
 	data["rules"]["buildings"]["wear_rounds"] = [300, 300]
 	for good: String in ["rye", "oats", "hay"]:
@@ -650,8 +650,23 @@ func test_missing_counts_seed_and_kitchen() -> void:
 			# Beide Sorten auf einmal.
 			[[70, 40], [50, 20], 0, 40, 40, [["oats", 10], ["rye", 10]]], [[90, 40], [50, 20], 0, 40, 40, [["oats", 10]]], [[90, 40], [70, 20], 10, 40, 40, []],
 			# Wird kein Korn verfüttert, fehlt dem Vieh auch keins.
-			[[0, 40], [0, 40], 30, 0, 0, []]]:
+			[[0, 40], [0, 40], 30, 0, 0, []],
+			# Roggen 15, Reserve 16: Genannt wird er, sobald das Vieh Korn braucht, das nicht frei ist, sonst nicht.
+			[[15, 16], [100, 0], 0, 0, 1, [["rye", 2]]], [[15, 16], [100, 0], 0, 0, 0, []], [[15, 16], [100, 0], 0, 10, 0, []]]:
 		same(Words.fodder_missing(_seen(row[0], row[1], row[2]), _need(row[3], row[4])), row[5], str(row))
+
+
+## Fehlt nur Heu, ist nur vom Vieh die Rede. Steht Korn dabei, auch von Saat und Küche.
+func test_only_hay_promises_only_the_cattle() -> void:
+	for row: Array in [[0, "_HAY", [["hay", 126]]], [1, "", [["hay", 126], ["rye", 2]]]]:
+		var v: Dictionary = _seen([15, 16], [100, 0], 0)
+		var o: Dictionary = _need(0, row[0])
+		o["lack"]["hay"] = 126
+		same(Words.fodder_missing(v, o), row[2], "Fehlmenge")
+		var what: String = Words.amounts(row[2])
+		same(Trough.warning(v, o), Texts.say("UI_ASK_FODDER" + row[1], {"what": what}), "Rückfrage %s" % [row[2]])
+		same(Trough.cost_line(row[2], 300), Texts.say("UI_FODDER_COST" + row[1], {"what": what, "money": 300}), "Zeile %s" % [row[2]])
+		ok(Trough.warning(v, o).contains("Saat") == (row[1] == ""), "Saat nur mit Korn: %s" % Trough.warning(v, o))
 
 
 ## Wer kauft, was unter den Reglern steht, ist wirklich versorgt: keine Zeile mehr rot, keine Rückfrage, und nach dem gespielten
@@ -661,8 +676,9 @@ func test_what_is_missing_is_enough() -> void:
 	for start: int in [1, 3, 5, 9, 14]:
 		var data: Dictionary = epoch()
 		# Ohne Zufälle, die keiner vorher wissen kann: Winterwetter, Geburten, Sturm.
-		data["rules"]["cow"]["calving_percent"] = [0, 0, 0, 0]
-		data["rules"]["cow"]["health"].merge({"ill_percent": 0, "weak_death_percent": 0, "ancient_death_percent": 0}, true)
+		data["species"]["cow"]["birth_percent"] = [0, 0, 0, 0]
+		data["species"]["cow"]["ill_percent"] = 0
+		data["rules"]["cow"]["health"].merge({"weak_death_percent": 0, "ancient_death_percent": 0}, true)
 		data["rules"]["buildings"]["storm_percent"] = 0
 		data["rules"]["family"]["birth_percent"] = 0
 		for w: Dictionary in data["weather"]:
@@ -708,6 +724,60 @@ func test_what_is_missing_is_enough() -> void:
 					var food: int = Reserve.food(game.data, game.state, farm, [Closing.SPRING])
 					ok(int(farm["stock"]["oats"]) >= seed_ and int(farm["stock"]["oats"]) - seed_ + int(farm["stock"]["rye"]) >= food, what + ": im Frühling da %s, Saat %d, Essen %d" % [farm["stock"], seed_, food])
 	same(bought.size(), 3, "gekauft wurde von allem: %s" % [bought])
+
+
+class FakeYard extends Control:
+	var _view: Dictionary = {}
+	var window: Dictionary = {}
+	var mode: String = ""
+	var game: Object
+
+
+class FakeGame extends RefCounted:
+	var data: Dictionary = {}
+	var moves: Array = []
+
+	func act(move: Dictionary) -> void:
+		moves.append(move)
+
+
+## „Nein“ in der Rückfrage heißt: erst nachkaufen. Die Regler stehen beim nächsten Öffnen noch so.
+func test_no_keeps_the_choice() -> void:
+	var game: Game = _winter(2)
+	var yard := FakeYard.new()
+	yard.game = FakeGame.new()
+	yard.game.data = game.data
+	yard._view = game.view(game.current_farm())
+	var trough := Trough.new(yard)
+	var chosen: Dictionary = {"oats": 30, "rye": 0}
+	trough.open()
+	trough.shares = chosen.duplicate()
+	trough.confirm()
+	ok(trough.asking, "das Korn fehlt, also wird gefragt")
+	ok(trough.back(), "Nein")
+	ok(not trough.back(), "Blatt zu")
+	trough.open()
+	same(trough.shares, chosen, "nach „Nein“ steht die Wahl noch")
+	trough.shares = {"oats": 40, "rye": 0}
+	trough.open()
+	same(trough.shares, {"oats": 40, "rye": 0}, "auch nach dem Weiterdrehen")
+	var round_: int = yard._view["round"]
+	for other: Array in [["round", round_ + 1], ["farm", int(yard._view["farm"]) + 1]]:
+		var was: Variant = yard._view[other[0]]
+		yard._view[other[0]] = other[1]
+		trough.open()
+		same(trough.shares, {"oats": 0, "rye": 0}, "andere %s: wieder, was gilt" % other[0])
+		yard._view[other[0]] = was
+		trough.shares = chosen.duplicate()
+		trough.confirm()
+		trough.back()
+	trough.shares = chosen.duplicate()
+	trough.confirm()
+	trough.confirm()
+	same(yard.game.moves.size(), 1, "trotzdem gefüttert")
+	trough.open()
+	same(trough.shares, {"oats": 0, "rye": 0}, "nach „Trotzdem füttern“ zählt wieder, was gilt")
+	yard.free()
 
 
 ## Jede Knopffolge endet bei hundert Prozent, kein Anteil läuft über, und jeder Schritt bewegt genau zehn Prozent.

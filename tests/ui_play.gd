@@ -139,7 +139,7 @@ func _go() -> void:
 		await hand.press("load")
 		await hand.press("slot:1")
 	else:
-		await hand.press("go")
+		await hand.start()
 	var kinds: Dictionary = {}
 	for i: int in range(first, moves.size()):
 		var m: Dictionary = moves[i]

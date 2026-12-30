@@ -6,8 +6,8 @@ const Office := preload("res://core/office.gd")
 
 func _quiet(change: Callable = Callable()) -> Game:
 	var data: Dictionary = epoch()
-	data["rules"]["cow"]["health"]["ill_percent"] = 0
-	data["rules"]["cow"]["calving_percent"] = [0, 0, 0, 0]
+	data["species"]["cow"]["ill_percent"] = 0
+	data["species"]["cow"]["birth_percent"] = [0, 0, 0, 0]
 	data["rules"]["buildings"]["storm_percent"] = 0
 	data["rules"]["buildings"]["wear_rounds"] = [300, 300]
 	for good: String in data["goods"]:
@@ -168,7 +168,8 @@ func test_cow_notice_pays_for_a_cow() -> void:
 	var game: Game = _quiet(func(d: Dictionary) -> void:
 		for breed: Dictionary in d["breeds"].values():
 			breed.merge({"weight": [170, 170], "milk": [400, 400], "health": [100, 100], "temper": [50, 50]}, true)
-		d["rules"]["cow"].merge({"adult_age": 8, "useful_years": 13, "horizon_max": 7, "meat_per_10kg": 14, "milk_value_permille": 300, "old_years": 9}, true))
+		d["rules"]["cow"]["old_years"] = 9
+		d["species"]["cow"].merge({"adult_age": 8, "useful_years": 13, "horizon_max": 7, "meat_per_10kg": 14, "perf_value_permille": 300}, true))
 	var wanted: Dictionary = {"good": "cattle", "qty": 1, "color": "COLOR_RED", "max_years": 6}
 	# Mittleres Alter (8 + 24) / 2 = 16. Fleisch 170 x 14 / 10 = 238, Milch 400 x 7 x 0,3 = 840, zusammen 1078.
 	game.state["market"]["cattle"]["level"] = 10000

@@ -104,11 +104,19 @@ func draw_head(lower: int) -> void:
 		yard._pen.text(50, y + 5.5, Pen.fit(name, 86), Pen.LINEN, -1, Pen.INK)
 	yard._pen.art("ui_portraet_rahmen", 1, 0)
 	yard._pen.fill(4, 3, 28, 31, Pen.INK)
-	yard._pen.art("ui_portraet_%d" % posmod(own["shirt"], 8), 5, 4)
+	yard._pen.art(Art.portrait(own["figure"], own["shirt"], own["look"]), 5, 4)
 	_level(yard._view["me"]["talents"])
 	var t: Dictionary = yard._view["me"]["talents"]
 	yard.zone("btn:talents", Rect2(0, 0, 36, 42))
-	yard.tip(Rect2(0, 0, 36, 42), Texts.say("UI_TIP_HEAD", {"n": t["level"], "have": t["xp_into"], "need": t["xp_next"], "points": t["points"]}))
+	var tip: String = Texts.say("UI_TIP_HEAD", {"n": t["level"], "have": t["xp_into"], "need": t["xp_next"], "points": t["points"]})
+	var hof: int = yard._view["me"].get("hof", {}).get("points", 0)
+	if hof > 0:
+		_hof_points(hof)
+		tip += "\n" + Texts.say("UI_HOF_POINTS_ONE" if hof == 1 else "UI_HOF_POINTS", {"n": hof})
+	var nature: Dictionary = yard._view["me"]["nature"]
+	if not nature.is_empty():
+		tip += "\n" + "\n".join([Texts.say("UI_TIP_NATURE", {"name": "TRAIT_" + str(nature["id"]).to_upper()})] + Words.nature(nature))
+	yard.tip(Rect2(0, 0, 36, 42), tip)
 	yard._solid.append(Rect2(0, 0, 36, 42))
 	yard._solid.append(Rect2(33, y, 108, 15))
 
@@ -127,6 +135,14 @@ func _level(t: Dictionary) -> void:
 	pen.fill(35 - wide, 24, wide, 13, Pen.INK)
 	pen.fill(36 - wide, 25, wide - 2, 11, Pen.STRAW)
 	pen.title(35 - wide + wide / 2 + 1, 27, str(n), Pen.INK, 0)
+
+
+## Am Porträt oben links: freie Punkte des Hofs, grün wie das Band „bleibt am Hof“ im Fenster.
+func _hof_points(n: int) -> void:
+	var wide: int = maxi(11, int(Pen.title_width(str(n))) + 5)
+	yard._pen.fill(1, 0, wide, 13, Pen.INK)
+	yard._pen.fill(2, 1, wide - 2, 11, preload("res://ui/yard_talents.gd").GREEN)
+	yard._pen.title(1 + wide / 2 + 1, 3, str(n), Pen.WHITE, 0)
 
 
 func draw_pennants(lower: int) -> void:
@@ -339,13 +355,18 @@ func _draw_place_switch(right: float, y: float) -> float:
 	return x
 
 
+## Ziehen gerade die Nachbarn? Nach dem Endstand ist niemand mehr dran.
+func busy() -> bool:
+	return not yard.game.awake and not yard.game.play.is_over()
+
+
 ## Unten links: warum etwas nicht geht, sonst die letzte Meldung, sonst das Wetter.
 func draw_note(limit: float) -> void:
 	var line: String = ""
 	var icon: String = "ui_warnung"
 	if yard.game.awake and Time.get_ticks_msec() < int(yard._note[1]):
 		line = yard._note[0]
-	elif not yard.game.awake:
+	elif busy():
 		line = Texts.say("UI_BUSY")
 		icon = "ui_k_tag"
 	elif yard._answer != "":

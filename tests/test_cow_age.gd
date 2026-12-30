@@ -5,8 +5,7 @@ extends "res://tests/case.gd"
 
 ## Ein alter, erwachsener Kuh-Datensatz mit einer Macke, die Pflegetage kostet.
 func _adult_cow(data: Dictionary, revealed: bool, quirks: Array = []) -> Dictionary:
-	var c: Dictionary = data["rules"]["cow"]
-	return {"age": int(c["adult_age"]), "revealed": revealed, "quirks": quirks}
+	return {"age": int(data["species"]["cow"]["adult_age"]), "revealed": revealed, "quirks": quirks}
 
 
 ## Eine Macke mit Pflegetage-Aufschlag, falls es eine gibt.
@@ -31,7 +30,7 @@ func test_health_cap_is_100_until_old_years_and_never_below_10() -> void:
 func test_age_milk_percent_is_zero_for_calves() -> void:
 	var data: Dictionary = epoch()
 	var c: Dictionary = data["rules"]["cow"]
-	var adult_age: int = int(c["adult_age"])
+	var adult_age: int = int(data["species"]["cow"]["adult_age"])
 	var peak_years: int = int(c["milk_peak_years"])
 	var drop: int = int(c["milk_drop_per_year"])
 	same(Cows.age_milk_percent(data, 0), 0, "Kalb: 0")

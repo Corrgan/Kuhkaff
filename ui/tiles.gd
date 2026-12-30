@@ -36,6 +36,8 @@ static func draw(pen: Pen, x: float, y: float, t: Dictionary, on: bool, name: St
 		"kid":
 			pen.fill(x + 4, y + 11, 50, 49, Pen.INK)
 			pen.art(t["art"], x + 5, y + 12)
+			if t.get("heart", false):
+				pen.art("ui_m_herz", x + 44, y + 14)
 			for i: int in t["lines"].size():
 				pen.text(x + 29, y + 66 + 9 * i, Pen.fit(t["lines"][i], size.x - 2), Pen.INK, 0)
 		"side":
@@ -114,15 +116,22 @@ static func _pair(pen: Pen, x: float, y: float, parts: Array, title: bool = fals
 static func _side(pen: Pen, x: float, y: float, t: Dictionary) -> void:
 	var mid: float = x + 28
 	pen.fill(x + 3, y + 11, 50, 38, Pen.INK)
-	pen.art(t["art"], x + 4, y + 12)
-	var effect: Array = t["effect"]
-	var wide: float = 11 + Pen.width(effect[1])
-	pen.centered(effect[0], mid - wide / 2 + 4, y + 57)
-	pen.text(mid - wide / 2 + 11, y + 54, effect[1], Pen.INK)
-	for i: int in 4:
-		var bx: float = mid - 20 + 10 * i
-		pen.fill(bx, y + 63, 10, 6, Pen.INK)
-		pen.fill(bx + 1, y + 64, 8, 4, SEASON_COLORS[i] if t["seasons"][i] else Pen.BROWN)
+	if t.has("costs"):
+		# Das Pferd: kein eigenes Kachelbild, und statt Ertrag und Jahreszeiten, was es jede Runde kostet.
+		pen.cut(Art.frame("ui_kachel_wiese"), Rect2(3, 0, 48, 36), x + 4, y + 12)
+		pen.cut(Art.frame(t["art"]), Rect2(1, 0, 48, 35), x + 4, y + 13)
+		for i: int in 2:
+			_pair(pen, mid, y + 52 + 10 * i, [t["costs"][i]], false, Pen.DEEP_RED)
+	else:
+		pen.art(t["art"], x + 4, y + 12)
+		var effect: Array = t["effect"]
+		var wide: float = 11 + Pen.width(effect[1])
+		pen.centered(effect[0], mid - wide / 2 + 4, y + 57)
+		pen.text(mid - wide / 2 + 11, y + 54, effect[1], Pen.INK)
+		for i: int in 4:
+			var bx: float = mid - 20 + 10 * i
+			pen.fill(bx, y + 63, 10, 6, Pen.INK)
+			pen.fill(bx + 1, y + 64, 8, 4, SEASON_COLORS[i] if t["seasons"][i] else Pen.BROWN)
 	pen.fill(x + 5, y + 71, 46, 1, Pen.BROWN)
 	if t["owned"]:
 		pen.text(mid, y + 76, Texts.say("UI_SIDE_OWNED"), Pen.DEEP_RED, 0)
@@ -201,7 +210,7 @@ static func _note(pen: Pen, x: float, y: float, t: Dictionary, season: int) -> v
 		pen.fill(x + 4, y + 11, 54, 30, Pen.INK)
 		pen.art("ui_ware_" + str(c["good"]), x + 5, y + 12)
 		pen.title(x + 31, y + 44, str(int(c["qty"])), Pen.INK, 0)
-		pen.text(x + 31, y + 53, Words.unit(c["good"]), Pen.INK, 0)
+		pen.text(x + 31, y + 53, Words.unit(c["good"], int(c["qty"])), Pen.INK, 0)
 	pen.text(x + 31, y + 62, t["due"], Pen.BROWN, 0)
 	pen.fill(x + 5, y + 70, 52, 1, Pen.SAND)
 	pen.title(x + 31, y + 74, Texts.money(c["price"], "SHORT"), Pen.INK, 0)
