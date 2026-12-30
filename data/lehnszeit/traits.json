@@ -1,1 +1,8 @@
-[]
+[
+  {"id": "field_fool", "kind": "skill", "effects": [{"on": "harvest_percent", "answers": [], "value": 4}, {"on": "milk_percent", "answers": [], "value": -12}]},
+  {"id": "barn_soul", "kind": "skill", "effects": [{"on": "milk_percent", "answers": [], "value": 12}, {"on": "harvest_percent", "answers": [], "value": -3}]},
+  {"id": "chatterer", "kind": "skill", "effects": [{"on": "goodwill", "answers": [], "value": 6}, {"on": "days", "answers": [], "value": -1}]},
+  {"id": "mule", "kind": "skill", "effects": [{"on": "bailiff", "answers": [], "value": 8}, {"on": "courting", "answers": [], "value": -8}]},
+  {"id": "soft_heart", "kind": "skill", "effects": [{"on": "care_heal", "answers": [], "value": 2}, {"on": "hay_percent", "answers": [], "value": 10}]},
+  {"id": "lucky", "kind": "skill", "effects": [{"on": "calf_percent", "answers": [], "value": 8}, {"on": "look_percent", "answers": [], "value": -20}]}
+]

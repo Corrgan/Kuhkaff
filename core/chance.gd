@@ -8,7 +8,9 @@ extends RefCounted
 ##   value    Prozentpunkte je per Einheiten des Messwerts, darf negativ sein
 ##   answers  Antworten, für die er gilt; leer = alle
 ## Fähigkeiten (data/…/traits.json): {id, kind: skill|talent|perk, effects: [{on, answers, value}]}.
-## Ein Hof trägt davon eine Liste {id, level}; value zählt je Stufe.
+## Ein Hof trägt davon eine Liste {id, level}; value zählt je Stufe. skill ist die Eigenart, sie steht für sich in nature.
+
+const Talents := preload("res://core/talents.gd")
 
 const KINDS: Array[String] = ["skill", "talent", "perk"]
 
@@ -30,10 +32,10 @@ static func parts(influences: Array, measured: Dictionary, answer: String) -> Ar
 	return out
 
 
-## Was Skills, Talente und Perks eines Hofs bei on (etwa „bailiff“) beitragen.
+## Was Eigenart, Talente und Perks eines Hofs bei on (etwa „bailiff“) beitragen.
 static func trait_parts(data: Dictionary, farm: Dictionary, on: String, answer: String) -> Array:
 	var out: Array = []
-	for own: Dictionary in farm["traits"]:
+	for own: Dictionary in farm["traits"] + Talents.nature_of(farm):
 		var kind: Dictionary = data["traits"].get(own["id"], {})
 		var value: int = 0
 		for e: Dictionary in kind.get("effects", []):

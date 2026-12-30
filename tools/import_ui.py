@@ -54,10 +54,16 @@ q 4 .#### #...# #...# #...# #...# .#### ....# ....#
 … 9 #..#..#
 """
 
-# In der kleinen Schrift fehlt der Pfeil, mit dem Werkzeug und Gebäude „vorher → nachher“ nennen.
+# Zeichen für Groschen: G mit Strich. Im großen Bild sind Lücken nur einen Punkt breit, deshalb ohne die doppelten Striche von MORE_TITLE.
+GROSCHEN_TITLE = r"""
+₲ 0 ...##... ...##... .######. ##.##.## ##.##... ##.##... ##.##### ##.##.## ##.##.## .######. ...##... ...##...
+"""
+
+# In der kleinen Schrift fehlen der Pfeil, mit dem Werkzeug und Gebäude „vorher → nachher“ nennen, und das Zeichen für Groschen.
 MORE_TEXT = r"""
 → 6 ....#.. .....#. ####### .....#. ....#..
 − 8 #####
+₲ 1 ....##.... ....##.... .########. ##..##..## ##..##.... ##..##.... ##..##.### ##..##..## ##..##..## ##..##..## ##..##..## .########. ....##.... ....##....
 """
 
 # Kleine Zeichen für die Namensschilder, die den Entwürfen fehlen. 11 x 10, Schreibweise wie in symbole.py.
@@ -184,26 +190,14 @@ def symbols():
 
 
 def portraits():
+    """Rahmen und Hintergrund. Davor stellt das Spiel die Figur von der Karte (ui/art.gd)."""
     s = sheet(34, 37)
     s.holz(0, 0, 34, 37, "4321", same=23, maser=.16)
     s.feld(3, 3, 28, 31, "0")
     save("portraet_rahmen", s.n)
-    man = szenen.portraet(34, 38)[4:33, 3:29]
     figur, szenen.figur = szenen.figur, lambda *a, **k: np.full((180, 320), -1, np.int16)
-    ground = szenen.portraet(34, 38)[4:33, 3:29]
+    save("portraet_grund", szenen.portraet(34, 38)[4:33, 3:29])
     szenen.figur = figur
-    for i in range(8):
-        art = z.KARTE.tab["hof_%d-arm" % i]
-        if art["files"][0].split("/")[1].startswith("bauer-"):
-            cloth = z.HEMD[i]
-            save("portraet_%d" % i, man if i == 0 else tausch(man, "ABC", cloth[:3]))
-            continue
-        a = ground.copy()
-        b = z.beschnitten(z.spielbild("hof_%d-arm" % i))[:26]
-        y, x = 3, (a.shape[1] - b.shape[1]) // 2
-        part = a[y:y + b.shape[0], x:x + b.shape[1]]
-        part[b >= 0] = b[b >= 0]
-        save("portraet_%d" % i, a)
 
 
 def cowshed():
@@ -254,7 +248,7 @@ def main():
     portraits()
     cowshed()
     letters("schrift_klein", schrift.TEXT | schrift._lies(MORE_TEXT, 16, 0), 2)
-    letters("schrift_gross", schrift.TITEL | schrift._lies(MORE_TITLE, 13, 1), 1)
+    letters("schrift_gross", schrift.TITEL | schrift._lies(MORE_TITLE, 13, 1) | schrift._lies(GROSCHEN_TITLE, 13, 0), 1)
     with open(os.path.join(ROOT, "assets/graphics_oberflaeche.json"), "w", encoding="utf-8") as f:
         f.write("{\n" + ",\n".join("%s: %s" % (json.dumps(k), json.dumps(v, ensure_ascii=False)) for k, v in table.items()) + "\n}\n")
     print("%d Bilder in assets/art/%s" % (len(table), SUB))

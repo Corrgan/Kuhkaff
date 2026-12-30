@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Übernimmt Bausteine der Epoche in assets/art/lehnszeit/ und schreibt assets/graphics_lehnszeit.json neu.
 
-    python3 tools/import_art.py <Ordner mit gebaeude/, leute/, natur/ und tiere/>
+    python3 tools/import_art.py <Ordner mit gebaeude/, leute/, natur/ und tiere/> <Ordner mit den Köpfen>
 
-Geholt wird nur, was assets/map.json nennt. Maße, Fußpunkte, Bildzahl und Takt stehen in den bausteine.json der Zeichner.
-Dazu kommen die Hofleute in allen Hoffarben und Karogrößen und die Kühe jeder Rasse und Farbe.
+Geholt wird nur, was assets/map.json nennt, dazu das Pferd aus dem Nebenbei. Maße, Fußpunkte, Bildzahl und Takt stehen in den bausteine.json der Zeichner.
+Dazu kommen die Hofleute in allen Hoffarben und Karogrößen und die Kühe jeder Rasse und Farbe. Die Hofleute stehen im Ordner mit den Köpfen:
+kahl, dazu Hüte, Haare und Bärte als Auflagen, deren Lage auflagen.json nennt. Zusammengesetzt werden sie erst im Spiel (ui/art.gd).
 Boden, Weg und Wasser setzt das Werkzeug nach „land“ in assets/map.json aus Kacheln zusammen, Felder und Wiesen ebenso.
 Mehrfach ausführen schadet nicht: Gleiche Bausteine ergeben gleiche Dateien. Braucht Python mit Pillow.
 """
@@ -29,10 +30,13 @@ FIELDS = {"feld_brache": ["feld-brache"] * 3 + ["feld-verschneit"], "feld_gesaet
           "feld_stoppel": ["feld-stoppeln"] * 3 + ["feld-verschneit"]}
 MEADOWS = {"wiese": ["wiese-hoch-fruehling", "wiese-hoch-sommer", "wiese-hoch-herbst", "wiese-kurz-winter"],
            "wiese_gemaeht": ["wiese-kurz-fruehling", "wiese-gemaeht-sommer", "wiese-gemaeht-herbst", "wiese-kurz-winter"]}
-# Wer für welchen Hof auf der Karte steht: Figur, Haltung, Hoffarbe der Zeichner, Farbe der Stoffprobe in Listen
-FARMERS = [("bauer", "steht1", "rot", "#ad2f3b"), ("baeuerin", "steht1", "blau", "#4064a6"), ("bauer", "steht2", "senf", "#cc9843"),
-           ("oma", "steht1", "gruen", "#1f5646"), ("baeuerin", "steht2", "flieder", "#8c5b9c"), ("bauer", "steht1", "natur", "#74778c"),
-           ("oma", "steht2", "tuerkis", "#239690"), ("baeuerin", "steht1", "anthrazit", "#46465f")]
+# Gestalten der Hofleute: Figur und Haltung. Die Nummer steht im Spielstand (figure), neue kommen deshalb nur hinten dazu und
+# auch in FIGURE_IS_FEMALE in core/family.gd.
+FIGURES = [("bauer", "steht1"), ("baeuerin", "steht1"), ("bauer", "steht2"), ("oma", "steht1"), ("baeuerin", "steht2"), ("oma", "steht2"),
+           ("jungbauer", "steht1"), ("jungbauer", "steht2")]
+# Hemdfarben: Hoffarbe der Zeichner, Farbe der Stoffprobe in Listen. Auch ihre Nummer steht im Spielstand (shirt).
+SHIRTS = [("rot", "#ad2f3b"), ("blau", "#4064a6"), ("senf", "#cc9843"), ("gruen", "#1f5646"),
+          ("flieder", "#8c5b9c"), ("natur", "#74778c"), ("tuerkis", "#239690"), ("anthrazit", "#46465f")]
 BREEDS = {"marsh": "kuh-marsch", "geest": "kuh-geest", "moor": "kuh-moor"}
 # Fell: tiefster Ton, Schatten, Grundton, Licht. Gescheckte haben die Farbe des Fells unter den Flecken.
 FUR = {"kuh-marsch": ["", "#28325f", "#46465f", "#74778c"], "kuh-geest": ["#5a2a30", "#8d4332", "#bc6b3d", "#e0995d"],
@@ -154,16 +158,50 @@ def person(src, name):
     return src.moving(name) | src.shadow(name + "-schatten", anchor, anchor)
 
 
-def farmers(src):
-    for i, (who, pose, color, cloth) in enumerate(FARMERS):
+def farmers(src, wear):
+    """Jede Gestalt in jeder Hemdfarbe und jeder Karogröße. Die Bilder sind je Gestalt dieselben, nur der Farbtausch wechselt.
+    head ist die Lage des Kopfs je Einzelbild, natural die eigene Farbe von Haar und Bart.
+    Wer grüßt, hebt im Bild greet den Arm vor den Hut: Der Arm liegt als eigenes Bild obenauf."""
+    for i, (who, pose) in enumerate(FIGURES):
+        usual = wear["vorgabe"][who]
+        head = {"head": wear["kopf"]["%s-%s" % (who, pose)], "natural": [usual["haarfarbe"], usual["bartfarbe"]]}
+        greets = "%s-%s" % (who, pose) in wear["gruss"]["figuren"]
         for check in ("arm", "mittel", "reich"):
             name = "%s-%s-%s-unten" % (who, check, pose)
-            e = person(src, name) | {"shirt": cloth}
-            swap = {a: b for a, b in src.data["hoffarben"][who][color].items() if a != b}
-            if swap:
-                e["swap"] = swap
-                e["masks"] = [save(src.picture("%s-%d-hemd" % (name, n + 1)), "%s-%02d-hemd.png" % (name, n)) for n in range(len(e["files"]))]
-            table["hof_%d-%s" % (i, check)] = e
+            look = person(src, name)
+            masks = [save(src.picture("%s-%d-hemd" % (name, n + 1)), "%s-%02d-hemd.png" % (name, n)) for n in range(len(look["files"]))]
+            for k, (color, cloth) in enumerate(SHIRTS):
+                swap = {a: b for a, b in src.data["hoffarben"][who][color].items() if a != b}
+                more = {"greet": wear["gruss"]["einzelbild"] - 1, "arm": "arm_%d-%s" % (k, check)} if greets else {}
+                table["hof_%d_%d-%s" % (i, k, check)] = look | {"shirt": cloth} | head | more | ({"swap": swap, "masks": masks} if swap else {})
+                if greets:
+                    arm = wear["arm"][check]
+                    table[more["arm"]] = overlay(src, arm["datei"], arm["lage"]) | ({"swap": swap, "masks": [keep(src, arm["maske"])]} if swap else {})
+
+
+def keep(src, file):
+    return save(src.picture(file.removesuffix(".png")), file)
+
+
+def overlay(src, file, at):
+    """Ein Bild, das auf einem anderen liegt. at ist die Lage der linken oberen Ecke."""
+    return {"files": [keep(src, file)], "size": list(src.picture(file.removesuffix(".png")).size), "anchor": [0, 0], "scale": 1, "at": at}
+
+
+def heads(src, wear):
+    """Hüte, Haare und Bärte. Die Lage gilt ab dem Kopf der Gestalt. Haare und Bärte gibt es in jeder Haarfarbe, getauscht werden die vier Grundtöne.
+    greet gilt beim Gruß mit Hut, das tun nur Männer: Der Hut rutscht tiefer, und Haare über der Krempe fehlen."""
+    for name, e in wear["auflagen"].items():
+        lower = wear["gruss"]["hut_versatz"] if e["ebene"] == "hut" else [0, 0]
+        for color, tones in {"": []}.items() if e["ebene"] == "hut" else wear["haarfarben"]["farben"].items():
+            swap = {a: b for a, b in zip(wear["haarfarben"]["grundtoene"], tones) if a != b}
+            swap = {"swap": swap} if swap else {}
+            key = "kopf_%s%s" % (name, color and "-" + color)
+            table[key] = overlay(src, e["datei"], e["versatz"]) | swap
+            if e["geschlecht"] == "m" and ("gruss" in e or any(lower)):
+                g = e.get("gruss", e)
+                table[key + "_gruss"] = overlay(src, g["datei"], [g["versatz"][0] + lower[0], g["versatz"][1] + lower[1]]) | swap
+                table[key]["greet"] = key + "_gruss"
 
 
 def cattle(src, poses):
@@ -369,11 +407,12 @@ def acre(src, name, n, m, tiles):
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) != 3:
         sys.exit(__doc__)
     folder = sys.argv[1]
     houses, animals, nature = Parts(os.path.join(folder, "gebaeude")), Parts(os.path.join(folder, "tiere")), Parts(os.path.join(folder, "natur"), "bausteine")
-    people = Parts(os.path.join(folder, "leute"))
+    people, hofleute = Parts(os.path.join(folder, "leute")), Parts(sys.argv[2])
+    wear = load(os.path.join(sys.argv[2], "auflagen.json"))
     plan = load(os.path.join(ROOT, "assets/map.json"))
     own = load(os.path.join(ROOT, "assets/graphics.json"))
     os.makedirs(OUT, exist_ok=True)
@@ -384,9 +423,11 @@ def main():
         acre(nature, name, 4, 3, tiles)
     for name in sorted(set(plan["weather"].values())):
         table[name] = nature.moving(name)
-    farmers(people)
+    farmers(hofleute, wear)
+    heads(hofleute, wear)
     cattle(animals, sorted(set(plan["cow_poses"]) | {"steht-rechtsunten"}))
-    for name in sorted({t["art"] for t in plan["things"]} - set(own)):
+    # Das Pferd steht erst auf der Karte, wenn es jemand kauft (ui/map.gd).
+    for name in sorted(({t["art"] for t in plan["things"]} | {"pferd-steht-linksunten"}) - set(own)):
         if name in animals.moves:
             animal(animals, name)
         elif name in people.moves:

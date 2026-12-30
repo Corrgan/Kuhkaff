@@ -5,6 +5,7 @@ extends RefCounted
 ## der geheime niedrigste Preis: Er steht nur im Zustand und in der Sicht des Verkäufers, nie in einer Meldung.
 
 const Trade := preload("res://core/trade.gd")
+const Talents := preload("res://core/talents.gd")
 
 ## Sorte im Zug: so heißt die Liste am Hof und in rules.start.
 const KINDS: Dictionary = {"field": "fields", "meadow": "meadows"}
@@ -125,14 +126,15 @@ static func full_price(data: Dictionary, state: Dictionary, kind: String) -> int
 static func price(data: Dictionary, state: Dictionary, farm: Dictionary, kind: String) -> int:
 	var land: Dictionary = data["rules"]["land"]
 	var full: int = full_price(data, state, kind)
-	return full - full * maxi(0, int(farm["favor"]) - int(land["favor_from"])) * int(land["favor_discount_percent"]) / ((100 - int(land["favor_from"])) * 100)
+	var by_favor: int = full - full * maxi(0, int(farm["favor"]) - int(land["favor_from"])) * int(land["favor_discount_percent"]) / ((100 - int(land["favor_from"])) * 100)
+	return by_favor * maxi(0, 100 + Talents.effect(data, farm, "land_price")) / 100
 
 
 ## Darf dieser Hof jetzt noch ein Stück dieser Sorte bekommen? Gilt beim Lehnsherrn wie bei den Nachbarn.
 static func _may_take(data: Dictionary, state: Dictionary, farm: Dictionary, kind: String) -> String:
 	if int(state["round"]) % 4 != WINTER:
 		return "land_closed"
-	if int(farm["land_year"]) >= int(data["rules"]["land"]["per_year"]):
+	if int(farm["land_year"]) >= int(data["rules"]["land"]["per_year"]) + Talents.effect(data, farm, "land_per_year"):
 		return "land_limit"
 	return "farm_full" if owned(farm, kind) >= int(rules(data, kind)["max"]) else ""
 
@@ -170,6 +172,11 @@ static func _pay(farm: Dictionary, cost: int) -> void:
 ## Unter dem gibt kein Hof Land her. Sonst ließe es sich einem Nachbarn einfach zuschieben.
 static func sale_min(data: Dictionary, kind: String) -> int:
 	return maxi(1, int(rules(data, kind)["price"]) * int(data["rules"]["land"]["sale_min_percent"]) / 100)
+
+
+## Ab so viel kränkt ein Gebot sicher keinen: Der niedrigste Preis bleibt geheim, höher als die Forderung ist er nie.
+static func safe_bid(data: Dictionary, ask: int) -> int:
+	return (ask * int(Trade.rules(data)["insult_percent"]) + 99) / 100
 
 
 ## Das eigene Stück mit dieser Nummer: {kind, plot} oder {}.
@@ -297,7 +304,8 @@ static func _hand_over(data: Dictionary, state: Dictionary, buyer_id: int, offer
 	Trade.remember(seller, buyer_id, Trade.rules(data)["deal_memory"])
 	Trade.remember(buyer, offer["owner"], Trade.rules(data)["deal_memory"])
 	var name: String = "LAND_" + str(offer["kind"]).to_upper()
-	state["sales"].append({"to": -1, "key": "NEWS_LAND_TRADED", "args": {"farm": buyer["name"], "other": seller["name"], "kind": name}})
+	# Der Verkäufer liest seine eigene Zeile darunter, die Nachricht für alle bekommt er nicht.
+	state["sales"].append({"to": -1, "not": offer["owner"], "key": "NEWS_LAND_TRADED", "args": {"farm": buyer["name"], "other": seller["name"], "kind": name}})
 	state["sales"].append({"to": offer["owner"], "key": "CLOSE_LAND_SOLD", "args": {"kind": name, "other": buyer["name"], "money": cost}})
 	return [{"key": "LAND_TRADED", "args": {"kind": name, "seller": seller["name"], "money": cost}}]
 

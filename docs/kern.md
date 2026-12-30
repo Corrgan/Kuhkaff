@@ -14,7 +14,8 @@ Vorlagen zum Abgucken: `core/smith.gd` (klein) und `core/office.gd` (Handel zwis
 6. **Computerspieler:** Schritt in `STAGES` und `_plans_<schritt>` in `control/rule_ai.gd`. Liefert Pläne mit Gewinn und Risiko in Pfennig,
    gewählt wird in `waehle`. Eigenheiten als Feld in `characters.json` und `tools/strategies.json`.
 7. **Spielstand:** `core/state_check.gd` vergleicht mit einem frischen Stand. Felder mit wechselndem Inhalt gehören in `FREE` und werden dort
-   einzeln geprüft. Neues Feld oder neue Bedeutung: `FORMAT` in `core/game.gd` um eins erhöhen, ältere Stände werden abgelehnt.
+   einzeln geprüft. Neues Feld oder neue Bedeutung: `FORMAT` in `core/game.gd` um eins erhöhen. Ältere Stände werden abgelehnt,
+   außer `_upgrade` dort hebt sie an.
 8. **Texte:** `locale/de.po`: Ereignisse, `REASON_…`, Namen. Die Suche nach Gründen in `tests/test_data.gd` braucht den neuen Dateinamen.
 9. **Tests:** `tests/test_<name>.gd` mit Helfern aus `tests/case.gd` (`accept`, `refuse`, `same`). Ränder prüfen, Speichern mittendrin,
    Pleite mittendrin. Neue Pläne in `test_all_plans_are_valid` nennen.
@@ -24,6 +25,7 @@ Vorlagen zum Abgucken: `core/smith.gd` (klein) und `core/office.gd` (Handel zwis
 
 `tools/batch.gd` spielt Partien nur mit Computerhöfen: `-- --games 300 --out out/nachher`. Vorher und nachher mit denselben Startwerten.
 `--set rules.contracts.held_max=1` ändert Werte nur für diesen Lauf. `--probe scythe --probed 4` lässt alle Höfe nur dieses Stück kaufen, `--probe none` gar nichts;
+`--probe nature:mule` gibt ihnen eine Eigenart, zu vergleichen mit `--probe self`;
 der Unterschied je Hof zeigt, was es bringt. Bei 800 Höfen schwankt das Mittel um etwa 10 Groschen, kleinere Unterschiede sagen nichts.
 
 ## Bekannte Fallen

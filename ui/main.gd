@@ -6,6 +6,9 @@ const Loader := preload("res://io/data_loader.gd")
 const Saves := preload("res://io/saves.gd")
 const Texts := preload("res://io/texts.gd")
 const Core := preload("res://core/game.gd")
+const Family := preload("res://core/family.gd")
+const Looks := preload("res://core/looks.gd")
+const Talents := preload("res://core/talents.gd")
 const Session := preload("res://control/session.gd")
 const Match := preload("res://ui/match.gd")
 const FieldsPage := preload("res://ui/pages/fields.gd")
@@ -15,6 +18,7 @@ const Sheet := preload("res://ui/sheet.gd")
 const Look := preload("res://ui/look.gd")
 const Pixel := preload("res://ui/pixel.gd")
 const Pen := preload("res://ui/pen.gd")
+const Pointer := preload("res://ui/pointer.gd")
 const Art := preload("res://ui/art.gd")
 const Words := preload("res://ui/words.gd")
 const Journal := preload("res://io/journal.gd")
@@ -28,8 +32,11 @@ const DebugOverlay := preload("res://ui/debug_overlay.gd")
 const EPOCH: String = "res://data/lehnszeit"
 const NAME_MAX: int = 22
 const SEED_MAX: int = 999999
+## Wettlauf: voreingestellter Betrag in Pfennig wie in tools/batch.gd und tools/play.gd, und das Höchste, was man einstellen kann.
+const TARGET_START: int = 6000
+const TARGET_MAX: int = 1200000
 const TERMS: Array[String] = ["START", "KEYS", "TURN", "DAYS", "SEASONS", "TITHE", "CORVEE", "RENT", "BAILIFF", "FAVOR", "LAND", "REPUTATION", "SCHEFFEL", "FUDER", "KANNE", "MONEY", "PRICES", "SOIL", "MANURE", "HAY", "FODDER",
-	"LABOR", "MARKET", "LOOK", "BID", "SELL", "QUIRK", "LIE", "SETTLE", "SHIRT", "BUST", "SCORE"]
+	"LABOR", "MARKET", "LOOK", "BID", "SELL", "QUIRK", "LIE", "SETTLE", "SHIRT", "NATURE", "BUST", "SCORE"]
 ## Welche Hilfe an welchem Platz aufgeht. Alle anderen Plätze sind Nachbarhöfe.
 const PLACE_TERM: Dictionary = {"fields": "SOIL", "meadows": "HAY", "manure": "MANURE", "cows": "HAY", "hay": "FODDER", "goods": "PRICES", "people": "CORVEE", "market": "MARKET", "bailiff": "BAILIFF"}
 
@@ -62,6 +69,8 @@ func _ready() -> void:
 	get_window().min_size = Vector2i(1024, 576)
 	get_window().size_changed.connect(_fit)
 	_fit()
+	if not get_tree().node_added.is_connected(Pointer.mark):
+		get_tree().node_added.connect(Pointer.mark)
 	var loaded: Dictionary = Loader.load_epoch(EPOCH)
 	Texts.setup(loaded["texts"])
 	Settings.read()
@@ -121,6 +130,7 @@ func _fit() -> void:
 	var window: Window = get_window()
 	var room: float = minf(window.size.x / 1280.0, window.size.y / 720.0)
 	window.content_scale_factor = maxf(floorf(room * 4.0) / 4.0, 0.75)
+	Pointer.fit(window.size)
 
 
 ## Spielen nur noch die Nachbarn, hört der Hof auf nichts mehr. Dann steht oben rechts ein Menüknopf.
@@ -192,6 +202,8 @@ func _fill() -> void:
 	match sheet_name:
 		"start":
 			_fill_start()
+		"person":
+			_fill_person()
 		"menu":
 			_fill_menu()
 		"save", "load":
@@ -230,6 +242,8 @@ func _on_cancel() -> void:
 			close()
 		"help", "save", "load", "settings", "news":
 			_step_back()
+		"person":
+			show_start()
 		"bug", "bug_done":
 			_bug_close()
 		"crash":
@@ -268,7 +282,7 @@ func _on_wants(what: String) -> void:
 			_from = ""
 			_open("news", Texts.say("UI_NEWS"), Vector2(360, 230))
 		"short":
-			_open("short", Texts.say("UI_SHORT_HEAD" if Words.short(data, game.play.view(game.viewer)) > 0 else "UI_LOST_HEAD"), Vector2(320, 210))
+			_open("short", Texts.say("UI_SHORT_HEAD" if Words.short(data, game.play.view(game.viewer)) > 0 else "UI_LOST_HEAD"), Vector2(320, 240))
 		"handover":
 			_open("handover", Texts.say("UI_HANDOVER_HEAD"), Vector2(300, 110), false, 1.0)
 
@@ -322,6 +336,13 @@ func _fill_short() -> void:
 	var way: Dictionary = FieldsPage.seed_way(game, v, sow) if seed and not buy else {}
 	if way.get("reason", "") != "":
 		way = {}
+	# Reicht das Geld beim Abschluss nicht für das Essen, steht an seiner Zeile, was dann passiert. Im Winter kann es im Futter
+	# stecken. Fehlt auch für Fälliges, sagt es der Block darunter schon.
+	var meal: Dictionary = Words.meal(data, v, false)
+	var starving: Array = []
+	if not meal.is_empty() and Words.short(data, v) == 0 and int(v["me"]["money"]) < Words.due_sum(data, v) + int(meal["money"]):
+		for id: String in ["food", "hay", "fodder"]:
+			starving += lost.filter(func(w: Dictionary) -> bool: return w["id"] == id)
 	for w: Dictionary in lost:
 		if w["id"] == "sow":
 			sheet.page.text(Texts.say("UI_LOST_SOW", {"n": sow["fits"]}))
@@ -329,7 +350,11 @@ func _fill_short() -> void:
 			sheet.page.text(Texts.say("UI_LOST_SEED" if buy else "UI_LOST_SEED_NOTHING" if way.is_empty() else "UI_LOST_SEED_BROKE", {"n": sow["lack"], "good": "GOOD_" + str(sow["good"]).to_upper()}))
 		else:
 			var broke: String = " " + Texts.say("UI_LOST_NOTHING" if game.grain_way(w).is_empty() else "UI_LOST_BROKE") if game.grain_broke(w) else ""
-			sheet.page.text(w["text"] + "." + broke if w["id"] in ["food", "hay", "fodder"] else Texts.say("UI_LOST_" + str(w["id"]).to_upper()))
+			var then: String = " " + Texts.say("UI_SHORT_THEN") if not starving.is_empty() and w == starving[0] else ""
+			sheet.page.text(w["text"] + "." + broke + then if w["id"] in ["food", "hay", "fodder"] else Texts.say("UI_LOST_" + str(w["id"]).to_upper()))
+	# Knappe Tage lassen sich noch holen, solange ein Tagelöhner zu haben ist: derselbe Satz wie in „Das steht an“.
+	if game.days_short() > 0:
+		sheet.page.text(Texts.say("UI_OPEN_DAYS", {"n": game.days_short()}) + ".")
 	if Words.short(data, v) > 0:
 		var parts: Array = Words.due(data, v).map(func(p: Array) -> String: return Texts.say(p[0], {"money_text": Texts.money(p[1], "SHORT")}))
 		sheet.page.text(Texts.say("UI_SHORT_DUE", {"money_text": Texts.money(Words.due_sum(data, v), "SHORT")}) + " (" + ", ".join(parts) + ")")
@@ -384,11 +409,14 @@ const CHANGE_ICONS: Dictionary = {"cows": "ui_stall", "plots": "ui_acker", "manu
 
 
 func _new_setup() -> void:
-	setup = {"count": 4, "seed": randi_range(1, SEED_MAX), "seats": []}
+	setup = {"count": 4, "seed": randi_range(1, SEED_MAX), "goal": "estate", "target": TARGET_START, "seats": []}
 	var names: Array = data["names"]["farms"]
 	var characters: Array = data["character_list"]
 	for i: int in int(data["rules"]["game"]["farms_max"]):
-		setup["seats"].append({"name": names[i % names.size()], "who": "human" if i == 0 else characters[(i - 1) % characters.size()]})
+		var figure: int = Family.figure_for(i)
+		# ready: Dieser Mensch hat sich seine Figur schon ausgesucht.
+		setup["seats"].append({"name": names[i % names.size()], "who": "human" if i == 0 else characters[(i - 1) % characters.size()],
+			"figure": figure, "look": Looks.USUAL[figure], "shirt": i, "person": _any_name(figure), "nature": "", "ready": false})
 
 
 ## queue_free wirkt erst am Ende des Bildes, bis dahin darf sich die alte Partie nicht mehr melden.
@@ -416,7 +444,7 @@ func _fill_start() -> void:
 	var page: Sheet.Page = sheet.page
 	page.text(Texts.say("UI_TEST_BUILD"), Pen.STRAW)
 	var top: Container = page.flow()
-	_icon("go", "ui_glocke", Texts.say("UI_START_GO"), start_new, Texts.say("UI_START_GO_HINT"), _setup_reason(), "Main", top)
+	_icon("go", "ui_glocke", Texts.say("UI_START_GO"), _next_person, Texts.say("UI_START_GO_HINT"), _setup_reason(), "Main", top)
 	_button("load", Texts.say("UI_LOAD"), show_slots.bind(false, "start"), "", "", "Button", top)
 	_button("help", Texts.say("UI_HELP"), show_help.bind("start"), "", "", "Button", top)
 	_button("settings", Texts.say("UI_SETTINGS"), show_settings.bind("start"), "", "", "Button", top)
@@ -443,6 +471,7 @@ func _fill_start() -> void:
 		_button("seed:new", Texts.say("UI_START_ROLL"), func() -> void: _set_setup("seed", randi_range(1, SEED_MAX)), Texts.say("UI_START_SEED_HINT"), "", "Button", f)
 		for by: int in [-1000, -100, -10, -1, 1, 10, 100, 1000]:
 			_button("seed:%+d" % by, "%+d" % by, func() -> void: _set_setup("seed", clampi(int(setup["seed"]) + by, 1, SEED_MAX)), Texts.say("UI_START_SEED_HINT"), "", "Button", f)
+	_fill_goal(page)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	page.add(grid)
@@ -454,15 +483,22 @@ func _fill_start() -> void:
 		grid.add_child(frame)
 		f = HBoxContainer.new()
 		frame.add_child(f)
-		var cloth := TextureRect.new()
-		cloth.texture = Art.swatch(i, 4, 14)
-		cloth.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		f.add_child(cloth)
+		if seat["who"] == "human":
+			var face: Button = _button("face:%d" % i, "", _open_person.bind(i), Texts.say("UI_START_FACE_HINT"), "", "Button", f)
+			face.icon = Art.frame(Art.face(seat["figure"], seat["shirt"], 4, seat["look"]))
+			# Schmaler Rand: Mit acht Menschen ist die Zeile bis zum Fensterrand voll.
+			for state: String in ["normal", "hover", "pressed"]:
+				face.add_theme_stylebox_override(state, Pixel.patch("ui_knopf", 2, 1))
+		else:
+			var cloth := TextureRect.new()
+			cloth.texture = Art.swatch(seat["shirt"], 4, 14)
+			cloth.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			f.add_child(cloth)
 		var edit := LineEdit.new()
 		edit.text = seat["name"]
 		edit.max_length = NAME_MAX
 		edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		edit.custom_minimum_size.x = 96
+		edit.custom_minimum_size.x = 86
 		edit.set_meta("id", "edit:%d" % i)
 		edit.text_changed.connect(func(text: String) -> void: seat["name"] = text)
 		f.add_child(edit)
@@ -471,6 +507,27 @@ func _fill_start() -> void:
 			Texts.say("UI_START_WHO_HINT") + "\n" + Texts.say("UI_WHO_" + str(seat["who"]).to_upper()), "", "Main" if seat["who"] == "human" else "Button", f)
 		who.custom_minimum_size.x = 62
 		who.clip_text = true
+
+
+## Siegziel: ein Knopf je Ziel, darunter, was man dafür tun muss. Beim Wettlauf dazu der Betrag.
+func _fill_goal(page: Sheet.Page) -> void:
+	var f: Container = page.flow()
+	f.add_child(Pixel.picture("ui_ansehen"))
+	var cows: Dictionary = {"n": data["rules"]["score"]["breeder_cows"]}
+	for type: String in Core.GOALS:
+		var about: String = Texts.say("UI_GOAL_" + type.to_upper(), cows)
+		_button("goal:" + type, Texts.say("GOAL_" + type.to_upper()), _set_setup.bind("goal", type), about, "", "Chosen" if type == setup["goal"] else "Button", f)
+	if setup["goal"] != "race":
+		page.text(Texts.say("UI_GOAL_" + str(setup["goal"]).to_upper(), cows))
+		return
+	# Der Betrag steht im Satz und die Schritte dahinter, sonst rutschen die Höfe aus dem Blatt.
+	f = page.flow()
+	f.add_child(Pixel.label(Texts.say("UI_GOAL_RACE_AT", {"money": setup["target"]})))
+	f.get_child(0).autowrap_mode = TextServer.AUTOWRAP_OFF
+	f.get_child(0).size_flags_horizontal = Control.SIZE_FILL
+	for by: int in [-100, -10, 10, 100]:
+		_button("target:%+d" % (by * 12), Texts.say("UI_STEP_GROSCHEN", {"n": "%+d" % by}), func() -> void: _set_setup("target", clampi(int(setup["target"]) + by * 12, 12, TARGET_MAX)),
+			Texts.say("UI_GOAL_RACE"), "", "Button", f)
 
 
 ## Knopf mit Symbol davor.
@@ -490,7 +547,7 @@ func _mark(icon: String) -> Texture2D:
 	return ImageTexture.create_from_image(out)
 
 
-func _set_setup(key: String, value: int) -> void:
+func _set_setup(key: String, value: Variant) -> void:
 	setup[key] = value
 	_dirty = true
 
@@ -519,14 +576,20 @@ func _setup_reason() -> String:
 	return "" if seats.any(func(s: Dictionary) -> bool: return s["who"] == "human") else Texts.say("UI_START_NOBODY")
 
 
+func _farm_name(i: int) -> String:
+	var name: String = str(setup["seats"][i]["name"]).strip_edges().left(NAME_MAX)
+	return name if name != "" else Texts.say("UI_START_SEAT", {"n": i + 1})
+
+
 func config() -> Dictionary:
 	var farms: Array = []
 	for i: int in int(setup["count"]):
 		var seat: Dictionary = setup["seats"][i]
-		var name: String = str(seat["name"]).strip_edges().left(NAME_MAX)
 		var human: bool = seat["who"] == "human"
-		farms.append({"name": name if name != "" else Texts.say("UI_START_SEAT", {"n": i + 1}), "control": "human" if human else "rule", "character": "" if human else seat["who"], "shirt": i})
-	return {"seed": setup["seed"], "farms": farms, "debug": Settings.debug}
+		farms.append({"name": _farm_name(i), "control": "human" if human else "rule", "character": "" if human else seat["who"],
+			"shirt": seat["shirt"], "figure": seat["figure"], "look": seat["look"], "person": seat["person"] if human else "", "nature": seat["nature"] if human else ""})
+	var goal: Dictionary = {"type": setup["goal"], "target": setup["target"] if setup["goal"] == "race" else 0}
+	return {"seed": setup["seed"], "farms": farms, "goal": goal, "debug": Settings.debug}
 
 
 func start_new() -> void:
@@ -536,9 +599,217 @@ func start_new() -> void:
 	var made: Dictionary = Session.start(data, config())
 	if not made["ok"]:
 		_message = Texts.reason(made["reason"])
-		_dirty = true
+		show_start()
 		return
 	_begin(Match.start(data, made["session"]))
+
+
+# --- Wer spielt -------------------------------------------------------------------------------------
+
+## Für welchen Platz das Blatt gerade offen ist.
+var _person: int = 0
+
+## Platz für die größte Gestalt mit Hut (27 x 34), vierfach.
+const FIGURE_ROOM := Vector2(108, 136)
+const FIGURE_ZOOM: int = 4
+## Je zwei nebeneinander, sonst müsste man rollen. Der Bart steht hinten: Bei den Frauen fehlt er, und nichts daneben verrutscht.
+const LOOK_ROWS: Array[Array] = [["hat", "beard"], ["hair", "hair_color"]]
+## So breit steht dazwischen, was gewählt ist.
+const LOOK_WIDE: int = 62
+
+
+## Erst sucht sich jeder Mensch seine Figur aus, dann geht die Partie los.
+func _next_person() -> void:
+	var next: int = _waiting_human()
+	if next < 0:
+		start_new()
+	else:
+		_open_person(next)
+
+
+## Der nächste Mensch, der noch nicht dran war. -1 = alle fertig.
+func _waiting_human(but: int = -1) -> int:
+	for i: int in int(setup["count"]):
+		if i != but and setup["seats"][i]["who"] == "human" and not setup["seats"][i]["ready"]:
+			return i
+	return -1
+
+
+func _open_person(i: int) -> void:
+	_person = i
+	_open("person", _farm_name(i), Vector2(440, 230), false, 0.25)
+	# Wer nichts ändern will, drückt nur einmal.
+	sheet.page.find("person_go").grab_focus()
+
+
+func _fill_person() -> void:
+	var seat: Dictionary = setup["seats"][_person]
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 10)
+	sheet.page.add(columns)
+	var room := CenterContainer.new()
+	room.custom_minimum_size = FIGURE_ROOM
+	columns.add_child(room)
+	var look := TextureRect.new()
+	look.texture = Art.frame(Art.farmer(seat["figure"], seat["shirt"], 4, seat["look"]))
+	look.custom_minimum_size = look.texture.get_size() * FIGURE_ZOOM
+	look.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	room.add_child(look)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 3)
+	columns.add_child(right)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	right.add_child(grid)
+	var row: Container = _person_row(grid, "UI_PERSON_NAME")
+	_person_value(row, seat["person"], 96)
+	_button("person_name", Texts.say("UI_START_NAME"), _next_first_name, Texts.say("UI_PERSON_NAME_HINT"), "", "Button", row)
+	row = _person_row(grid, "UI_PERSON_FIGURE")
+	_person_turn(row, "figure", Texts.say("UI_PERSON_FIGURE_AT", {"n": int(seat["figure"]) + 1, "all": Family.FIGURE_IS_FEMALE.size()}), _turn_figure)
+	row = _person_row(grid, "UI_PERSON_SHIRT")
+	for shirt: int in Art.SHIRTS:
+		var wearer: int = _wearer(shirt)
+		_button("shirt:%d" % shirt, "", _wear.bind(shirt), Texts.say("UI_PERSON_SWAP", {"farm": _farm_name(wearer)}) if wearer != _person and wearer < int(setup["count"]) else Texts.say("UI_PERSON_SHIRT_HINT"),
+			"", "Chosen" if wearer == _person else "Button", row).icon = Art.swatch(shirt, 4, 14)
+	for pair: Array in LOOK_ROWS:
+		row = _person_row(grid, "UI_PERSON_" + str(pair[0]).to_upper())
+		for part: String in pair:
+			if Looks.choices(seat["figure"], part).size() < 2:
+				continue
+			if part != pair[0]:
+				var head: Label = _person_head(row, "UI_PERSON_" + part.to_upper())
+				head.custom_minimum_size.x = 50
+				head.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			var now: String = seat["look"][part]
+			_person_turn(row, part, Texts.say("UI_LOOK_" + (now if now != "" else "no_" + part).to_upper()), _turn_look.bind(part))
+	var nature: Dictionary = Talents.nature_view(data, seat["nature"])
+	row = _person_row(grid, "UI_PERSON_NATURE")
+	_person_turn(row, "nature", Texts.say("TRAIT_" + str(nature["id"]).to_upper() if not nature.is_empty() else "UI_PERSON_NO_NATURE"), _turn_nature)
+	# Die zwei Zeilen stehen auch leer da, damit beim Blättern nichts springt.
+	var sides := VBoxContainer.new()
+	sides.add_theme_constant_override("separation", 0)
+	row.add_child(sides)
+	var lines: Array = Words.nature(nature) if not nature.is_empty() else ["", ""]
+	for i: int in 2:
+		_person_line(sides, lines[i], [Pen.GOOD, Pen.WARN][i])
+	_person_line(right, Texts.say("TRAIT_%s_TEXT" % str(nature["id"]).to_upper() if not nature.is_empty() else "UI_PERSON_NO_NATURE_TEXT"), Pen.LINEN)
+	var low: Container = sheet.page.flow()
+	_button("person_roll", Texts.say("UI_START_ROLL"), _roll_person, Texts.say("UI_PERSON_ROLL_HINT"), "", "Button", low)
+	_button("person_back", Texts.say("UI_BACK"), show_start, "", "", "Button", low)
+	_button("person_go", Texts.say("UI_PERSON_GO" if _waiting_human(_person) < 0 else "UI_NEXT"), func() -> void:
+		seat["ready"] = true
+		_next_person(), "", "", "Main", low)
+
+
+## Zum Blättern: Knopf zurück, was gerade gewählt ist, Knopf vor. turn bekommt -1 oder 1 zuerst.
+func _person_turn(row: Container, id: String, text: String, turn: Callable) -> void:
+	var hint: String = Texts.say("UI_PERSON_%s_HINT" % id.to_upper())
+	_button(id + ":-1", "", func() -> void: turn.call(-1), hint, "", "Button", row).icon = _arrow(true)
+	_person_value(row, text, LOOK_WIDE)
+	_button(id + ":+1", "", func() -> void: turn.call(1), hint, "", "Button", row).icon = _arrow(false)
+
+
+func _person_head(into: Container, head: String) -> Label:
+	return _person_line(into, Texts.say(head), Pen.SAND)
+
+
+## Eine Zeile, die nie umbricht.
+func _person_line(into: Container, text: String, color: Color) -> Label:
+	var l: Label = Pixel.label(text, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.size_flags_horizontal = Control.SIZE_FILL
+	into.add_child(l)
+	return l
+
+
+func _person_row(grid: Container, head: String) -> Container:
+	_person_head(grid, head)
+	var row := HBoxContainer.new()
+	grid.add_child(row)
+	return row
+
+
+## Feste Breite, damit die Knöpfe daneben beim Blättern stehen bleiben.
+func _person_value(row: Container, text: String, wide: int) -> void:
+	var l: Label = Pixel.label(text)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size_flags_horizontal = Control.SIZE_FILL
+	l.custom_minimum_size.x = wide
+	row.add_child(l)
+
+
+func _arrow(back: bool) -> Texture2D:
+	var img: Image = Art.frame("ui_pfeil").get_image().duplicate()
+	if back:
+		img.flip_x()
+	return ImageTexture.create_from_image(img)
+
+
+## Bewusst nicht der Zufall des Kerns: Der gehört zum Startwert.
+func _any_name(figure: int) -> String:
+	return Family.names_for(data, Family.FIGURE_IS_FEMALE[figure]).pick_random()
+
+
+func _next_first_name() -> void:
+	var seat: Dictionary = setup["seats"][_person]
+	var names: Array = Family.names_for(data, Family.FIGURE_IS_FEMALE[seat["figure"]])
+	seat["person"] = names[(names.find(seat["person"]) + 1) % names.size()]
+	_dirty = true
+
+
+func _turn_figure(by: int) -> void:
+	_set_figure(posmod(int(setup["seats"][_person]["figure"]) + by, Family.FIGURE_IS_FEMALE.size()))
+	_dirty = true
+
+
+func _turn_look(by: int, part: String) -> void:
+	var seat: Dictionary = setup["seats"][_person]
+	var all: Array = Looks.choices(seat["figure"], part)
+	seat["look"] = seat["look"].merged({part: all[posmod(all.find(seat["look"][part]) + by, all.size())]}, true)
+	_dirty = true
+
+
+## Vor der ersten und hinter der letzten steht „ohne“.
+func _turn_nature(by: int) -> void:
+	var seat: Dictionary = setup["seats"][_person]
+	var all: Array = [""] + Talents.natures(data)
+	seat["nature"] = all[posmod(all.find(seat["nature"]) + by, all.size())]
+	_dirty = true
+
+
+## Name und Aussehen bleiben, solange sie zur Gestalt passen.
+func _set_figure(figure: int) -> void:
+	var seat: Dictionary = setup["seats"][_person]
+	seat["look"] = Looks.moved(seat["figure"], figure, seat["look"])
+	seat["figure"] = figure
+	if not Family.names_for(data, Family.FIGURE_IS_FEMALE[figure]).has(seat["person"]):
+		seat["person"] = _any_name(figure)
+
+
+## Wer dieses Hemd gerade trägt. An der Farbe erkennt man die Höfe, deshalb gibt es jede genau einmal.
+func _wearer(shirt: int) -> int:
+	return (setup["seats"] as Array).find_custom(func(s: Dictionary) -> bool: return int(s["shirt"]) == shirt)
+
+
+func _wear(shirt: int) -> void:
+	var seat: Dictionary = setup["seats"][_person]
+	setup["seats"][_wearer(shirt)]["shirt"] = seat["shirt"]
+	seat["shirt"] = shirt
+	_dirty = true
+
+
+## Das Hemd eines Mitspielers nimmt der Würfel keinem weg. Das geht nur mit Absicht. Die Eigenart lässt er stehen, sie ändert das Spiel.
+func _roll_person() -> void:
+	var seat: Dictionary = setup["seats"][_person]
+	_set_figure(randi_range(0, Family.FIGURE_IS_FEMALE.size() - 1))
+	seat["person"] = _any_name(seat["figure"])
+	seat["look"] = {}
+	for part: String in Looks.PARTS:
+		seat["look"][part] = Looks.choices(seat["figure"], part).pick_random()
+	_wear(range(Art.SHIRTS).filter(func(shirt: int) -> bool:
+		var wearer: int = _wearer(shirt)
+		return wearer == _person or wearer >= int(setup["count"]) or setup["seats"][wearer]["who"] != "human").pick_random())
 
 
 func _begin(play: Match) -> void:
@@ -715,7 +986,7 @@ func _fill_report() -> void:
 
 ## Was am eigenen Hof schwer wiegt, in dieser Reihenfolge ganz nach vorn: Es darf nicht auf Seite 2 verschwinden.
 const WEIGHTY: Array[String] = ["HEAD_DIED", "HEAD_DUE_COW", "HEIR_CHOSEN", "NEWS_HEIR", "NEWS_NEPHEW", "NEWS_NIECE", "CLOSE_FARM_LOST", "CLOSE_SEIZED",
-	"CLOSE_FORCED_SALE", "CLOSE_LAND_FORCED", "CLOSE_EMERGENCY_SALE", "CLOSE_LAND_SOLD", "CLOSE_HUNGRY", "CLOSE_DEAD", "HEAD_BED", "HEAD_COUGH", "CLOSE_CALF", "CLOSE_BULL_CALF", "NEWS_CHILD", "CHILD_GROWN", "CHILD_LEARNED"]
+	"CLOSE_FORCED_SALE", "CLOSE_LAND_FORCED", "CLOSE_EMERGENCY_SALE", "CLOSE_LAND_SOLD", "CLOSE_HUNGRY", "CLOSE_DEAD", "HEAD_BED", "HEAD_COUGH", "CLOSE_CALF", "CLOSE_BULL_CALF", "NEWS_CHILD", "CHILD_GROWN", "CHILD_LEARNED", "GAME_OVER_HORSE"]
 
 
 ## Liefert die Meldungen mit den gewichtigen vorn, den Rest wie gehabt. Nachrichten über andere Höfe bleiben hinten.
@@ -839,7 +1110,8 @@ func _fill_over() -> void:
 		score.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		score.custom_minimum_size.x = 44
 		row.add_child(score)
-	sheet.page.text(Texts.say("UI_OVER_TEXT"))
+	var goal: String = v["goal"]["type"]
+	sheet.page.text(Texts.say("UI_OVER_TEXT" if goal == "estate" else "UI_OVER_TEXT_" + goal.to_upper(), {"n": data["rules"]["score"]["breeder_cows"]}))
 
 
 ## Wer führt den Hof weiter? Je Kind eine Karte mit Bild, Lehre und dem, was es mitbringt.
@@ -856,6 +1128,12 @@ func _fill_heir() -> void:
 	var ask: Label = Pixel.label(Texts.say("UI_HEIR_ASK"), Pen.SAND)
 	ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sheet.page.add(ask)
+	var hof: Dictionary = game.play.view(game.viewer)["me"].get("hof", {})
+	if not hof.is_empty():
+		var kept: int = int(hof["points"]) + (hof["talents"] as Array).reduce(func(sum: int, t: Dictionary) -> int: return sum + int(t["level"]), 0)
+		var rest: Label = Pixel.label(Texts.say("UI_HEIR_HOF_ONE" if kept == 1 else "UI_HEIR_HOF", {"name": family["head"]["name"], "n": kept}), Pen.LINEN)
+		rest.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sheet.page.add(rest)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	sheet.page.add(row)
@@ -934,7 +1212,7 @@ static func _face(kid: Dictionary) -> String:
 
 ## Die Wahl ist ein großes Blatt, die Rückfrage dazu ein kleines.
 func _open_heir() -> void:
-	_open("heir", Texts.say("UI_HEIR_HEAD"), Vector2(360, 262) if _heir == 0 else Vector2(200, 150))
+	_open("heir", Texts.say("UI_HEIR_HEAD"), Vector2(360, 276) if _heir == 0 else Vector2(200, 150))
 
 
 ## Die Übergabe lässt sich nicht zurücknehmen, deshalb erst die Rückfrage. Vorgewählt ist der Rückweg.
@@ -1150,6 +1428,8 @@ func _bug_close() -> void:
 	match _bug_from:
 		"start", "crash":
 			show_start()
+		"person":
+			_open_person(_person)
 		"report":
 			show_report()
 		"handover":

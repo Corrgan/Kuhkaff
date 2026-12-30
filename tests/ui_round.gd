@@ -23,9 +23,15 @@ const Journal := preload("res://io/journal.gd")
 const Report := preload("res://io/report.gd")
 const Settings := preload("res://io/settings.gd")
 const Main := preload("res://ui/main.tscn")
+const RuleAi := preload("res://control/rule_ai.gd")
 const Amount := preload("res://ui/amount.gd")
 const Mudder := preload("res://ui/mudder.gd")
 const Places := preload("res://ui/places.gd")
+const Family := preload("res://core/family.gd")
+const Looks := preload("res://core/looks.gd")
+const Art := preload("res://ui/art.gd")
+const Pointer := preload("res://ui/pointer.gd")
+const Sheet := preload("res://ui/sheet.gd")
 const FieldsPage := preload("res://ui/pages/fields.gd")
 const Run := preload("res://tests/run.gd")
 
@@ -71,7 +77,7 @@ func _go() -> void:
 	root.add_child(main)
 	hand = Driver.new(self, main, args["device"])
 	await hand.arrive()
-	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _fodder, _hay_counts, _market, _manor, _land_offer, _land_near, _land_two, _info_names, _people, _talents, _family, _sidelines, _free_plots, _side_coins, _carpenter, _workshops, _office, _own_notice, _own_served, _sounds, _variety, _sheep, _sheep_two, _sheep_sign, _heir, _report_order, _sell_list, _list_form, _fallen, _fallen_watching, _fallen_two, _late_signal, _arrows, _triggers, _all_open, _lost, _evening, _bailiff, _bailiff_on, _rent_rest, _vibration, _pointer, _seed, _seed_hint, _seed_broke, _seed_short, _seed_unsown, _seed_some, _autumn_sow, _empty_kitchen, _kitchen_fodder, _grain_way, _list_full, _board, _every_button, _mudder_leads, _mudder_after_load, _mudder, _bubble_elsewhere, _tags, _tag_news]:
+	for part: Callable in [_reach, _one_sign, _zoom, _herd, _goods, _fodder, _hay_counts, _market, _manor, _land_offer, _land_near, _land_two, _info_names, _people, _talents, _family, _sidelines, _free_plots, _side_coins, _carpenter, _workshops, _office, _own_notice, _own_served, _sounds, _variety, _sheep, _sheep_two, _sheep_sign, _heir, _report_order, _sell_list, _list_form, _fallen, _fallen_watching, _fallen_two, _late_signal, _arrows, _triggers, _all_open, _lost, _evening, _bailiff, _bailiff_on, _rent_rest, _vibration, _pointer, _seed, _seed_hint, _seed_broke, _seed_short, _seed_unsown, _seed_some, _autumn_sow, _empty_kitchen, _kitchen_fodder, _grain_way, _food_not_done, _sow_not_done, _short_then, _days_hint, _seed_row_broke, _cows_forgotten, _list_full, _board, _every_button, _mudder_leads, _mudder_after_load, _mudder, _bubble_elsewhere, _tags, _tag_news, _goal, _person]:
 		if str(args["only"]) != "" and part.get_method() != args["only"]:
 			continue
 		motor.hits.clear()
@@ -727,6 +733,18 @@ func _talents() -> void:
 	same([_level("hay_saver"), _level("cow_whisperer")], [2, 1], "Baum voll, Meisterstück genommen")
 	await hand.learn("breeding_bull")
 	same(_level("breeding_bull"), 0, "nur eins von beiden")
+	# „Zurück“ liegt neben dem Meisterstück unter den Karten, auch im kleinsten Fenster noch im Bild.
+	var was: Vector2i = root.size
+	for size: Vector2i in [was, Vector2i(1024, 576)]:
+		root.size = size
+		yard().touch()
+		await hand.frames(20)
+		var back: Rect2 = yard().zones["btn:b"]
+		same([yard().mode, Rect2(Vector2.ZERO, yard().room()).encloses(back)], ["master", true], "Zurück bleibt im Fenster bei %s" % size)
+		for i: int in 2:
+			ok(not back.intersects(yard().zones["master:%d" % i]), "Zurück %s liegt auf Karte %d bei %s" % [back, i, size])
+	root.size = was
+	await hand.frames(5)
 	await hand.leave()
 	await _talent_layout()
 	same(yard().mode, "yard", "zurück auf den Hof")
@@ -771,6 +789,19 @@ func _sidelines() -> void:
 	same([farm["sidelines"].keys(), farm["money"]], [["garden"], money], "Räumen gibt kein Geld zurück")
 	same(main.game.yard.mode, "yard", "Danach steht man wieder auf dem Hof")
 	ok(main.game.yard.place("side0")["name"] == Texts.say("UI_SIDE_FREE"), "Der Platz ist wieder frei")
+	# Das Pferd: Kosten am Schild, je Partner und Kind zu Hause ein Herz.
+	farm["partner"] = {"name": "Levke", "female": true, "kind": "cow", "look": 1}
+	farm["kids"] = [{"id": 9001, "name": "Gesche", "female": true, "born": 0, "gift": "smith", "learned": "", "trade": "", "until": 0, "asked": -1},
+		{"id": 9002, "name": "Hinnerk", "female": false, "born": -20, "gift": "smith", "learned": "", "trade": "smith", "until": 30, "asked": -1}]
+	same(main.game.map._hearts.size(), 0, "Ohne Pferd keine Herzen")
+	await hand.perform({"type": "buy_sideline", "farm": 0, "sideline": "horse"})
+	same([farm["sidelines"].has("horse"), money - int(farm["money"])], [true, 240], "Das Pferd kostet 20 Groschen")
+	same(main.game.map._hearts.size(), 2, "Partner und Kind freuen sich, wer in der Lehre ist, nicht")
+	await hand.leave()
+	await hand.go_to("side0")
+	same([main.game.yard.place()["name"], main.game.yard.place()["line"]], [Texts.say("SIDELINE_HORSE"), "Frisst 6 ₲ und 2 Tage je Runde"], "Schild am Pferd")
+	await hand.perform({"type": "clear_sideline", "farm": 0, "sideline": "horse"})
+	same([farm["sidelines"].keys(), main.game.map._hearts.size()], [["garden"], 0], "Pferd weg, Herzen weg")
 
 
 ## Krug und Familie: Antrag mit Zutaten, Lehre mit Umschlag, Umlernen, was die gelernten Kinder tun sollen.
@@ -970,6 +1001,7 @@ func _fallen() -> void:
 			break
 		await process_frame
 	same(main.sheet_name, "over", "die Nachbarn spielen zu Ende")
+	ok(not main.game.yard._rim.busy(), "am Spielende sind keine Nachbarn mehr dran")
 	await hand.press("again")
 	same(main.sheet_name, "start", "und zurück zum Startbild")
 
@@ -1033,6 +1065,299 @@ func _fallen_watching() -> void:
 			await process_frame
 		same(main.sheet_name, "over", "und läuft bis zum Endstand")
 		await hand.press("again")
+
+
+## Zielwahl auf dem Startbild: Jedes Ziel kommt in der Partie, im Spielstand und im Endstand an.
+func _goal() -> void:
+	main.show_start()
+	await hand.frames(3)
+	main.setup["count"] = 4
+	main._dirty = true
+	same(main.config()["goal"], {"type": "estate", "target": 0}, "ohne Wahl die Hofwertung")
+	var plain: Dictionary = main.config()
+	plain.erase("goal")
+	same(Game.create(main.data, main.config())["game"].state_hash(), Game.create(main.data, plain)["game"].state_hash(), "ohne Wahl derselbe Start wie bisher")
+	for type: String in Game.GOALS:
+		main.show_start()
+		await hand.frames(3)
+		await hand.press("goal:" + type)
+		var target: int = 0
+		if type == "race":
+			await hand.press("target:+1200")
+			target = main.TARGET_START + 1200
+		if hand.trouble != "":
+			return
+		same(main.config()["goal"], {"type": type, "target": target}, "Wahl " + type)
+		await hand.start()
+		var want: Dictionary = {"type": type, "target": target}
+		same(main.game.play.session.game.state["goal"], want, "Partie " + type)
+		var slot: String = "1"
+		main.save_to(slot, false)
+		main.show_start()
+		main.load_from(slot)
+		await hand.frames(3)
+		same(main.game.play.session.game.state["goal"], want, "Spielstand " + type)
+		var session: Session = main.game.play.session
+		session.controllers[0] = RuleAi.new(main.data, main.data["characters"]["kuhnaerrin"])
+		session.run_to_end()
+		ok(session.game.is_over(), "zu Ende: " + type)
+		main._open("over", "", Vector2(380, 262))
+		await hand.frames(3)
+		var shown: Array = main.sheet.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+		var key: String = "UI_OVER_TEXT" if type == "estate" else "UI_OVER_TEXT_" + type.to_upper()
+		ok(shown.has(Texts.say(key, {"n": main.data["rules"]["score"]["breeder_cows"]})), "Endstand erklärt die Punkte: " + type)
+		ok(shown.has(str(session.game.state["ranking"][0][0])), "Endstand zeigt die Punkte des Siegers: " + type)
+		if OS.get_environment("GOAL_SHOTS") != "":
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("%s/ziel-ende-%s.png" % [OS.get_environment("GOAL_SHOTS"), type])
+		main.close()
+	main.setup["goal"] = "estate"
+
+
+func _seat(i: int) -> Dictionary:
+	return main.setup["seats"][i]
+
+
+func _fits_figure(i: int) -> bool:
+	return Family.names_for(main.data, Family.FIGURE_IS_FEMALE[_seat(i)["figure"]]).has(_seat(i)["person"])
+
+
+func _shirts() -> Array:
+	return main.setup["seats"].map(func(s: Dictionary) -> int: return s["shirt"])
+
+
+## Esc oder B, mit der Maus der Knopf.
+func _back_out() -> void:
+	match hand.device:
+		"mouse":
+			await hand.press("person_back")
+		"keys":
+			for down: bool in [true, false]:
+				hand.key(KEY_ESCAPE, down)
+				await hand.frames(2)
+		"pad":
+			for down: bool in [true, false]:
+				hand.pad(JOY_BUTTON_B, down)
+				await hand.frames(2)
+
+
+## Karte, Porträt und Familienfenster zeigen dieselbe ausgesuchte Figur.
+func _looks_the_same_everywhere() -> void:
+	# Zwei Menschen am Gerät: erst sagen, wer jetzt dran ist.
+	for i: int in 3000:
+		if main.sheet_name == "handover" or hand.trouble != "":
+			break
+		await process_frame
+	await hand.press("seat")
+	await hand.until_free()
+	var view: Dictionary = main.game._view
+	var own: Dictionary = view["farms"][view["farm"]]
+	var on_map: Array = main.game.map._things.get_children().map(func(n: Node) -> String: return str(n.get_meta("art", "")) if not n.is_queued_for_deletion() else "")
+	for farm: Dictionary in view["farms"]:
+		var who: String = Art.farmer(farm["figure"], farm["shirt"], farm["shirt_check"], farm["look"])
+		ok(on_map.has(who), "auf der Karte steht %s" % who)
+	Pen.seen = []
+	Pen.watch = true
+	yard().touch()
+	await hand.frames(3)
+	# Am Porträt steht, was für einer man ist, mit Vor- und Nachteil.
+	var tip: String = yard().tip_at(Vector2(18, 20))
+	for line: String in ["Eigenart: " + Texts.say("TRAIT_" + str(_seat(view["farm"])["nature"]).to_upper())] + Words.nature(view["me"]["nature"]):
+		ok(tip.contains(line), "am Porträt steht „%s“: %s" % [line, tip])
+	await hand.option("people", "family")
+	await hand.frames(3)
+	Pen.watch = false
+	var drawn: Array = Pen.seen.map(func(s: Array) -> String: return s[1])
+	ok(drawn.has(Art.portrait(own["figure"], own["shirt"], own["look"])), "im Porträt oben links")
+	ok(drawn.has(Art.wall(own["figure"], own["shirt"], own["shirt_check"], own["look"])), "und im Familienfenster")
+	await hand.leave()
+
+
+## Hut, Haare, Haarfarbe und Bart: jede Auswahl einmal rundherum, vor und zurück. Den Bart gibt es nur bei Männern.
+func _dress_up() -> void:
+	for figure: int in [7, 0, 3]:
+		main._set_figure(figure)
+		main._dirty = true
+		await hand.frames(2)
+		for part: String in Looks.PARTS:
+			var all: Array = Looks.choices(figure, part)
+			same(hand.find(part + ":+1") != null and hand.find(part + ":-1") != null, all.size() > 1, "Gestalt %d: Zeile %s" % [figure, part])
+			if all.size() < 2:
+				continue
+			var start: String = _seat(0)["look"][part]
+			var rest: Dictionary = _seat(0)["look"].duplicate()
+			var seen: Array = [start]
+			for i: int in all.size() - 1:
+				await hand.press(part + ":+1")
+				seen.append(_seat(0)["look"][part])
+			for id: String in all:
+				ok(seen.has(id), "Gestalt %d: %s „%s“ kommt dran" % [figure, part, id])
+			await hand.press(part + ":+1")
+			same(_seat(0)["look"], rest, "einmal herum, und sonst ändert sich nichts")
+			await hand.press(part + ":-1")
+			same(_seat(0)["look"][part], seen[-1], "und zurück")
+	# Was bei der neuen Gestalt nicht geht, wird ersetzt, der Rest bleibt.
+	var color: String = _seat(0)["look"]["hair_color"]
+	main._set_figure(0)
+	ok(Looks.fits(0, _seat(0)["look"]), "aus Oma wird ein ganzer Bauer: %s" % [_seat(0)["look"]])
+	same(_seat(0)["look"]["hair_color"], color, "die Haarfarbe bleibt")
+	main._set_figure(7)
+
+
+## Die Eigenart: einmal rundherum, vor und zurück. Name, Spruch, Vor- und Nachteil stehen im Blatt. Sonst ändert sich nichts.
+func _choose_nature() -> void:
+	var all: Array = [""] + TalentRules.natures(main.data)
+	same([all.size(), _seat(0)["nature"]], [7, ""], "sechs und „ohne“, das ist die Vorgabe")
+	var before: Dictionary = _seat(0).duplicate(true)
+	for i: int in all.size():
+		same(_seat(0)["nature"], all[i], "Eigenart %d ist dran" % i)
+		var texts: Array = main.sheet.page.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+		var id: String = str(all[i]).to_upper()
+		var want: Array = [Texts.say("UI_PERSON_NO_NATURE"), Texts.say("UI_PERSON_NO_NATURE_TEXT")]
+		if id != "":
+			want = [Texts.say("TRAIT_" + id), Texts.say("TRAIT_%s_TEXT" % id)] + Words.nature(TalentRules.nature_view(main.data, all[i]))
+		for line: String in want:
+			ok(texts.has(line), "im Blatt steht „%s“" % line)
+		await hand.press("nature:+1")
+	same(_seat(0), before, "einmal herum, und sonst ändert sich nichts")
+	await hand.press("nature:-1")
+	same(_seat(0)["nature"], all[-1], "zurück über den Anfang")
+	await hand.press("nature:-1")
+	same(_seat(0)["nature"], all[-2], "und noch eine")
+
+
+## Vor der Partie sucht sich jeder Mensch seine Figur aus: Gestalt, Hemd, Vorname, Aussehen und Eigenart, einer nach dem anderen.
+func _person() -> void:
+	main._new_setup()
+	main.show_start()
+	await hand.frames(3)
+	for i: int in 8:
+		if _seat(1)["who"] == "human":
+			break
+		await hand.press("who:1")
+	ok(hand.find("face:0") != null and hand.find("face:1") != null and hand.find("face:2") == null, "nur Menschen haben den Knopf mit dem Gesicht")
+	await hand.press("go")
+	same([main.sheet_name, main._person, main.game], ["person", 0, null], "erst die Figur des ersten Menschen")
+	ok(root.gui_get_focus_owner() == hand.find("person_go"), "wer nichts ändern will, drückt nur einmal")
+	# Gestalt: vor, zurück und über die Enden hinweg. Der Name passt immer.
+	var first: String = _seat(0)["person"]
+	await hand.press("figure:+1")
+	same(_seat(0)["figure"], 1, "die nächste Gestalt")
+	ok(_fits_figure(0) and _seat(0)["person"] != first, "aus %s wird %s" % [first, _seat(0)["person"]])
+	await hand.press("figure:-1")
+	await hand.press("figure:-1")
+	same([_seat(0)["figure"], _seat(0)["look"]], [Looks.USUAL.size() - 1, Looks.USUAL[-1]], "hinter der ersten kommt die letzte")
+	await _dress_up()
+	await _choose_nature()
+	var nature: String = _seat(0)["nature"]
+	main._set_figure(5)
+	main._dirty = true
+	await hand.frames(2)
+	var kept: String = _seat(0)["person"]
+	await hand.press("figure:-1")
+	same([_seat(0)["figure"], _seat(0)["person"]], [4, kept], "von Frau zu Frau bleibt der Name")
+	await hand.press("person_name")
+	ok(_fits_figure(0) and _seat(0)["person"] != kept, "der nächste Name")
+	# Jedes Hemd gibt es einmal. Wer eins nimmt, das schon einer trägt, tauscht.
+	for shirt: int in Art.SHIRTS:
+		var mine: int = _seat(0)["shirt"]
+		var other: int = _shirts().find(shirt)
+		await hand.press("shirt:%d" % shirt)
+		same([_seat(0)["shirt"], _seat(other)["shirt"]], [shirt, mine if other != 0 else shirt], "Hemd %d getauscht" % shirt)
+		var sorted: Array = _shirts()
+		sorted.sort()
+		same(sorted, range(8), "jede Farbe genau einmal")
+		same(hand.find("shirt:%d" % shirt).theme_type_variation, &"Chosen", "das gewählte Hemd ist hell")
+	await hand.press("shirt:%d" % _seat(1)["shirt"])
+	var rolled: Dictionary = {}
+	for i: int in 12:
+		var others: Dictionary = _seat(1).duplicate()
+		await hand.press("person_roll")
+		same([_fits_figure(0), _seat(1)], [true, others], "der Würfel lässt den zweiten Menschen in Ruhe")
+		ok(Looks.fits(_seat(0)["figure"], _seat(0)["look"]), "gewürfelt passt zusammen: %s" % [_seat(0)])
+		rolled[_seat(0)["look"]["hat"] + _seat(0)["look"]["hair"] + _seat(0)["look"]["hair_color"]] = true
+	same([nature != "", _seat(0)["nature"]], [true, nature], "die Eigenart lässt der Würfel stehen")
+	ok(rolled.size() > 4, "der Würfel ändert auch das Aussehen: %d von 12" % rolled.size())
+	await hand.press("shirt:6")
+	var chosen: Dictionary = _seat(0).duplicate()
+	await hand.press("person_go")
+	same([main.sheet_name, main._person], ["person", 1], "dann der zweite")
+	# Zurück und wieder vor: Alles bleibt, und nur wer noch nicht dran war, wird gefragt.
+	await hand.press("figure:+1")
+	await hand.press("hat:+1")
+	await hand.press("hair:-1")
+	await hand.press("hair_color:-1")
+	same(_seat(1)["nature"], "", "der zweite fängt ohne Eigenart an")
+	await hand.press("nature:+1")
+	var second: Dictionary = _seat(1).duplicate()
+	await _back_out()
+	same(main.sheet_name, "start", "zurück zum Startbild")
+	await hand.press("go")
+	same([main.sheet_name, main._person, _seat(1)], ["person", 1, second], "wieder vor, zum zweiten")
+	same(_seat(0), chosen.merged({"ready": true}, true), "der erste ist fertig und unverändert")
+	await _back_out()
+	await hand.press("face:0")
+	same([main.sheet_name, main._person], ["person", 0], "über das Gesicht kommt man wieder hin")
+	await _back_out()
+	await hand.press("go")
+	await hand.press("shirt:6")
+	same([_seat(1)["shirt"], _seat(0)["shirt"]], [6, second["shirt"]], "auch der zweite kann tauschen")
+	# Ein Fehlerbericht zwischendurch führt hierher zurück.
+	main.report_bug()
+	for i: int in 60:
+		if main.sheet_name == "bug":
+			break
+		await process_frame
+	await hand.press("bug_cancel")
+	same([main.sheet_name, main._person], ["person", 1], "nach dem Fehlerbericht")
+	# Wer vorher ein Mensch war, kann noch eine haben. Der Computer bekommt sie nicht.
+	_seat(2)["nature"] = "mule"
+	await hand.press("person_go")
+	await hand.frames(4)
+	if hand.trouble != "" or main.game == null:
+		ok(false, "die Partie hat begonnen")
+		return
+	var farms: Array = main.game.play.session.game.state["farms"]
+	for i: int in 2:
+		var s: Dictionary = _seat(i)
+		same([farms[i]["figure"], farms[i]["shirt"], farms[i]["head"]["name"], farms[i]["head"]["female"]], [s["figure"], s["shirt"], s["person"], Family.FIGURE_IS_FEMALE[s["figure"]]], "Hof %d ist, wer er sein soll" % i)
+		same([farms[i]["look"], farms[i]["head"]["chosen"]], [s["look"], true], "und sieht so aus")
+	same(farms.map(func(f: Dictionary) -> String: return f["nature"]), [nature, _seat(1)["nature"], "", ""], "Eigenarten nur für Menschen")
+	ok(_seat(1)["nature"] not in ["", nature], "und jeder hat seine eigene")
+	for i: int in range(2, 4):
+		same([farms[i]["figure"], farms[i]["shirt"]], [_seat(i)["figure"], _seat(i)["shirt"]], "Nachbar %d" % i)
+	await _looks_the_same_everywhere()
+	# Einmal ausgesucht reicht für den ganzen Abend.
+	main.show_start()
+	await hand.frames(3)
+	await hand.press("go")
+	ok(main.game != null and main.sheet_name != "person", "die zweite Partie fragt nicht noch einmal")
+	# Nichts ragt hinaus, nichts muss gerollt werden, auch nicht mit dem längsten Hofnamen.
+	var was: Vector2i = root.size
+	_seat(0)["name"] = "W".repeat(main.NAME_MAX)
+	for size: Vector2i in [Vector2i(1024, 576), Vector2i(1920, 1080), Vector2i(3840, 2160)]:
+		root.size = size
+		var sheets: Array = range(Family.FIGURE_IS_FEMALE.size()).map(func(f: int) -> Array: return [f, "mule"])
+		for sort: Array in sheets + ([""] + TalentRules.natures(main.data)).map(func(id: String) -> Array: return [7, id]):
+			var figure: int = sort[0]
+			main._set_figure(figure)
+			_seat(0)["nature"] = sort[1]
+			main._open_person(0)
+			await hand.frames(4)
+			var page: Control = main.sheet.page
+			var frame: Rect2 = page.get_parent().get_parent().get_parent().get_global_rect()
+			ok(page._list.get_combined_minimum_size().y + 8 <= page.size.y, "%s: Gestalt %d passt ohne Rollen" % [size, figure])
+			for l: Label in page.find_children("*", "Label", true, false):
+				ok(page.get_global_rect().encloses(l.get_global_rect()), "%s: „%s“ (%s) steht im Blatt" % [size, l.text, sort])
+			ok(Rect2(Vector2.ZERO, main.size).grow(0.5).encloses(frame), "%s: das Blatt passt ins Fenster" % size)
+			for b: Button in page.buttons:
+				ok(page.get_global_rect().encloses(b.get_global_rect()), "%s: %s liegt im Blatt" % [size, b.get_meta("id")])
+				for c: Button in page.buttons:
+					ok(b == c or not b.get_global_rect().intersects(c.get_global_rect()), "%s: %s und %s liegen übereinander" % [size, b.get_meta("id"), c.get_meta("id")])
+	root.size = was
+	await hand.frames(4)
+	main._new_setup()
+	main.show_start()
 
 
 ## Menü, während man nur zuschaut: Menütaste, Esc oder der Knopf.
@@ -1134,6 +1459,8 @@ func _arrows() -> void:
 		await hand.press("count:8")
 		await hand.press("more")
 		await _all_reach(at + "Startbild mit acht Höfen und mehr")
+		main._open_person(0)
+		await _all_reach(at + "Figur")
 		main.show_help("start")
 		await _all_reach(at + "Hilfe")
 		main.show_settings("start")
@@ -1486,6 +1813,15 @@ func _bailiff() -> void:
 	var clear: Array = [minus.position.x - 1, minus.end.x].map(func(x: float) -> float:
 		return range(int(minus.size.y)).map(func(y: int) -> float: return strip.get_texture_image(0, Vector2i(strip.fixed_size, 0), 0).get_pixel(int(x), int(minus.position.y) + y).a).max())
 	same(clear, [0.0, 0.0], "neben jedem Zeichen ist Luft, sonst zieht es Striche vom Nachbarn mit")
+	# „Warum so viel Prozent?“ geht auf X und auf Y, der Taste, die sonst überall mehr zeigt.
+	main.game.bailiff.buttons[1].grab_focus()
+	for button: JoyButton in [JOY_BUTTON_X, JOY_BUTTON_Y]:
+		for open_: bool in [true, false]:
+			for down: bool in [true, false]:
+				hand.pad(button, down)
+				await hand.frames(2)
+			same(main.game.bailiff._why.visible, open_, "Knopf %d, Aufschlüsselung" % button)
+	main.game.bailiff.buttons[0].grab_focus()
 	# Sprechzeile und Leiste wachsen gleich, auch wo nur die Höhe oder nur die Breite für mehr reicht.
 	var was: Vector2i = root.size
 	for size: Vector2i in [Vector2i(3840, 2160), Vector2i(3840, 2118), Vector2i(1600, 1200)]:
@@ -1564,6 +1900,7 @@ func _bailiff_on() -> void:
 	_stock("rye", 500, 2000)
 	var farm: Dictionary = main.game.play.session.game.state["farms"][0]
 	farm["corvee"] = "done"
+	_cared()
 	for i: int in me()["sow_now"]:
 		farm["fields"][i]["plan"] = "rest"
 	main.game.refresh()
@@ -1965,16 +2302,72 @@ func _vibration() -> void:
 
 # --- Nur mit der Maus -------------------------------------------------------------------------------
 
+## Form des Zeigers an dieser Stelle, so wie Godot sie sucht: beim obersten Bedienteil unter der Maus.
+func _shape_at(at: Vector2) -> int:
+	hand._mouse(at)
+	await hand.frames(3)
+	var over: Control = root.gui_get_hovered_control()
+	return over.get_cursor_shape() if over != null else -1
+
+
+func _shapes_of_buttons(where: String) -> void:
+	await hand.frames(3)
+	var seen: Array = root.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.is_visible_in_tree())
+	ok(not seen.is_empty(), where + ": Knöpfe da")
+	print("Zeiger %s: %d Knöpfe, %d gesperrt" % [where, seen.size(), seen.filter(func(b: Button) -> bool: return b.get_meta("reason", "") != "").size()])
+	for b: Button in seen:
+		same(b.mouse_default_cursor_shape, Control.CURSOR_POINTING_HAND if b.get_meta("reason", "") == "" else Control.CURSOR_ARROW, "%s: Zeiger über %s" % [where, b.get_meta("id", b.name)])
+
+
+## Über allem Anklickbaren die Gabel mit Heu, sonst die leere: Startbild, Hof, Karte, Blätter, Handel, Vogt.
+func _cursor() -> void:
+	main.show_start()
+	await _shapes_of_buttons("Startbild")
+	same(await _shape_at(hand.find("go").get_global_rect().get_center()), Control.CURSOR_POINTING_HAND, "Startbild, Knopf unter der Maus")
+	var edit: LineEdit = root.find_children("*", "LineEdit", true, false)[0]
+	same(await _shape_at(edit.get_global_rect().get_center()), Control.CURSOR_IBEAM, "Textstrich im Eingabefeld")
+
+	await _start(7, 1, 4)
+	await hand.settle()
+	var u: float = yard().unit()
+	same(await _shape_at(yard().zones["end"].get_center() * u), Control.CURSOR_POINTING_HAND, "Feierabend")
+	same(await _shape_at(Vector2(yard().room().x / 2, 9) * u), Control.CURSOR_ARROW, "leere Stelle der Leiste")
+	# Zuerst das Schild: Die Maus über einem Haus wählt es aus, danach hängen die Schilder anders.
+	same(await _shape_at((yard().tags.at["hay"] as Rect2).get_center() * u), Control.CURSOR_POINTING_HAND, "Namensschild")
+	var found: Dictionary = {}
+	for y: int in range(50, int(yard().room().y) - 30, 6):
+		for x: int in range(10, int(yard().room().x) - 10, 6):
+			var p: Vector2 = Vector2(x, y) * u
+			if not yard()._has_point(p) and yard().signed(Vector2(x, y)) == "":
+				found[main.game.map.role_at(p) != ""] = p
+	same(found.size(), 2, "Haus und freie Wiese im Bild")
+	for house: bool in found:
+		same(await _shape_at(found[house]), Control.CURSOR_POINTING_HAND if house else Control.CURSOR_ARROW, "Karte bei %s" % found[house])
+
+	main.show_menu()
+	await _shapes_of_buttons("Menü")
+	main.close()
+	main.game.open_trade()
+	await _shapes_of_buttons("Handel")
+	main.game.back()
+	await _start(21, 2, 4)
+	main.game.visit_bailiff()
+	await hand.skip_film()
+	await _shapes_of_buttons("Vogt")
+
+
 ## Was mit der Maus gehen muss: Karte füllt jedes Fenster, jedes Zeichen erklärt sich, Wimpel führen hin, Menge, offene
 ## Arbeit und die Warnung vor dem Feierabend haben Knöpfe.
 func _pointer() -> void:
 	if hand.device != "mouse":
 		return
+	await _cursor()
 	await _start(7, 1, 4)
 	var was: Vector2i = root.size
 	for window: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3440, 1440), Vector2i(3840, 2118), Vector2i(3840, 2160)]:
 		root.size = window
 		await hand.frames(3)
+		same(Pointer.zoom, Sheet.zoom_for(window), "Zeiger so grob wie die Bilder bei %s" % window)
 		for place: String in ["cows", "market", "lord", "workshop", "smith"]:
 			await hand.leave()
 			await hand.travel(place)
@@ -2255,6 +2648,7 @@ func _seed_broke() -> void:
 	await _start(7, 4, 4)
 	var farm: Dictionary = main.game.play.session.game.state["farms"][0]
 	_bare(0, 0)
+	_cared()
 	await hand.settle()
 	var lack: int = me()["sow_now"].size() * int(me()["seed"]["oats"])
 	await _ring()
@@ -2306,6 +2700,12 @@ func _seed_broke() -> void:
 	_bare(int(me()["seed"]["oats"]), 0)
 	await hand.settle()
 	ok(me()["sow_now"].size() > 1 and not main.game.can_buy_seed(), "ohne Geld auch bei einer Teilmenge kein Kauf")
+
+
+## Alle Kühe versorgt, für Teile, die etwas anderes prüfen: Vor unversorgten warnt der Feierabend immer.
+func _cared() -> void:
+	for cow: Dictionary in main.game.play.session.game.state["farms"][0]["cows"]:
+		cow["cared"] = true
 
 
 ## Hof ohne alles außer so viel Hafer und Geld.
@@ -2520,6 +2920,7 @@ func _empty_kitchen() -> void:
 	for f: Dictionary in farm["fields"]:
 		f["plan"] = "rest"
 	farm["corvee"] = "done"
+	_cared()
 	_bare(0, 5000)
 	await hand.settle()
 	var food: Dictionary = Words.meal(main.data, main.game.view_now(), false)
@@ -2598,6 +2999,7 @@ func _grain_way() -> void:
 	var farm: Dictionary = main.game.play.session.game.state["farms"][0]
 	farm["fodder"] = {"oats": 30, "rye": 20}
 	farm["corvee"] = "done"
+	_cared()
 	_bare(0, 9000)
 	farm["stock"]["hay"] = 900
 	main.game.refresh()
@@ -2638,6 +3040,22 @@ func _grain_way() -> void:
 	same([yard().mode, yard().list, yard().tile_id()], ["tiles", "goods_sell", "hay"], "ohne Geld: Überschuss verkaufen")
 	await hand.leave()
 
+	# „Nein“ in der Rückfrage, dann nachkaufen: Die Regler stehen noch so.
+	_bare(0, 9000)
+	farm["stock"]["hay"] = 900
+	main.game.refresh()
+	await hand.option("hay", "fodder")
+	await hand.spread("oats", 30)
+	await hand.command("a")
+	ok(yard().trough.asking, "ohne Korn wird gefragt")
+	await hand.command("b")
+	await hand.leave()
+	farm["stock"].merge({"oats": 500, "rye": 500}, true)
+	main.game.refresh()
+	await hand.option("hay", "fodder")
+	same(yard().trough.shares, {"oats": 30, "rye": 0}, "die Wahl steht noch")
+	await hand.leave()
+
 	# Fehlt auch Heu, bleibt es beim Heuschober, und der schlägt die fehlende Menge vor.
 	_bare(0, 9000)
 	await hand.settle()
@@ -2652,6 +3070,153 @@ func _grain_way() -> void:
 	await hand.option("hay", "hay_buy")
 	same(yard().amount, Words.fodder_now(main.game.view_now())["lack"]["hay"], "sein Vorschlag stimmt")
 	await hand.leave()
+
+
+## „Erledigt“ beim Essen nur, wenn es wirklich reicht: nicht, wenn bloß das Winterfutter das Korn mit nennt, und nicht,
+## wenn ein Saatrest es deckt, der mit dem Saatkauf wieder Saat wird.
+func _food_not_done() -> void:
+	await _start(7, 2, 4)
+	var farm: Dictionary = main.game.play.session.game.state["farms"][0]
+	farm["fodder"] = {"oats": 50, "rye": 0}
+	_bare(0, 9000)
+	farm["stock"]["hay"] = 900
+	main.game.refresh()
+	await hand.settle()
+	yard()._note_season()
+	yard()._season = [{"id": "food", "text": "Essen", "place": "goods"}]
+	var done: Callable = func() -> bool: return yard().list_rows().any(func(w: Dictionary) -> bool: return w["id"] == "food" and w.get("done", false))
+	same([_open_ids().has("food"), _open_ids().has("hay"), done.call()], [false, true, false], "das Futter nennt das Korn: nicht erledigt")
+
+	farm["fodder"] = {"oats": 0, "rye": 0}
+	var rest: int = int(me()["seed"]["rye"]) - 1
+	farm["stock"].merge({"rye": rest, "oats": int(me()["food_need"]) - 1}, true)
+	main.game.refresh()
+	await hand.settle()
+	var v: Dictionary = main.game.view_now()
+	# Lässt sich die Saat nachkaufen, wird der Rest gesät, und das Essen steht an. Die Warnung zählt ihn weiter mit.
+	ok(Words.sowing(main.data, v)["fits"] == 0 and not Words.meal(main.data, v, true).is_empty(), "mit dem Saatkauf fehlt das Essen")
+	same(Words.meal(main.data, v, false), {}, "wer nicht sät, isst den Rest")
+	same([_open_ids().has("food"), done.call(), main.game.lost_work().any(func(w: Dictionary) -> bool: return w["id"] == "food")], [true, false, false], "Saatrest: steht an, die Warnung schweigt")
+	farm["money"] = 0
+	main.game.refresh()
+	await hand.settle()
+	same([_open_ids().has("food"), done.call()], [false, false], "ohne Geld für die Saat bleibt der Rest Essen, erledigt ist nichts")
+
+	farm["stock"]["oats"] = 900
+	main.game.refresh()
+	await hand.settle()
+	ok(done.call(), "reicht es auch ohne den Rest, ist es erledigt")
+
+
+## „Säen“ ist nicht erledigt, bloß weil das Korn weg ist, sondern erst, wenn kein Feld mehr auf Saat wartet.
+func _sow_not_done() -> void:
+	await _start(7, 2, 4)
+	var farm: Dictionary = main.game.play.session.game.state["farms"][0]
+	_bare(0, 9000)
+	farm["stock"]["rye"] = 900
+	main.game.refresh()
+	await hand.settle()
+	yard()._note_season()
+	ok((yard()._season as Array).any(func(w: Dictionary) -> bool: return w["id"] == "sow"), "Säen stand an")
+	yard()._season = [{"id": "sow", "text": "Säen", "place": "fields"}]
+	var done: Callable = func() -> bool: return yard().list_rows().any(func(w: Dictionary) -> bool: return w["id"] == "sow" and w.get("done", false))
+	farm["stock"]["rye"] = int(me()["seed"]["rye"]) - 1
+	main.game.refresh()
+	await hand.settle()
+	ok(not (me()["sow_now"] as Array).is_empty(), "Felder sind noch leer")
+	same([_open_ids().has("sow"), done.call()], [false, false], "Saatkorn weg: nicht erledigt")
+	for f: Dictionary in farm["fields"]:
+		if f["crop"] == "":
+			f["crop"] = "rye"
+	main.game.refresh()
+	await hand.settle()
+	same([(me()["sow_now"] as Array).size(), done.call()], [0, true], "alles gesät: erledigt")
+
+
+## Reicht das Geld beim Abschluss nicht fürs Essen, sagt das Blatt, was dann verkauft wird.
+func _short_then() -> void:
+	var then: String = Texts.say("UI_SHORT_THEN")
+	ok(then.ends_with("dann Land."), "die Reihenfolge aus dem Abschluss: " + then)
+	await _start(7, 4, 4)
+	_bare(0, 0)
+	var price: int = Words.meal(main.data, main.game.play.view(0), false)["money"]
+	for case: Array in [[0, 1, "ohne Geld"], [price - 1, 1, "ein Pfennig zu wenig"], [price, 0, "es reicht"]]:
+		_bare(0, case[0])
+		main.game.refresh()
+		await hand.settle()
+		await _ring()
+		same(_sheet_text(main.sheet).count(then), case[1], "%s: %s" % [case[2], _sheet_text(main.sheet)])
+		main.close()
+		await hand.settle()
+
+
+## Sind die Tage knapp und ein Tagelöhner zu haben, nennt ihn das Blatt vor dem Feierabend. Sonst nicht.
+func _days_hint() -> void:
+	await _start(7, 1, 4)
+	var farm: Dictionary = main.game.play.session.game.state["farms"][0]
+	farm["days"] = 0
+	for case: Array in [[2000, true], [0, false]]:
+		farm["money"] = case[0]
+		main.game.refresh()
+		await hand.settle()
+		await _ring()
+		var said: String = Texts.say("UI_OPEN_DAYS", {"n": main.game.days_short()})
+		same([main.sheet_name, main.game.days_short() > 0, _sheet_text(main.sheet).contains(said)], ["short", case[1], case[1]], "%d Pf: %s" % [case[0], _sheet_text(main.sheet)])
+		main.close()
+		await hand.settle()
+
+
+## „Saat fehlt“ ohne Geld: Die Zeile führt wie der Knopf am Acker zum Verkaufen, nicht in eine Auswahl ohne Kauf.
+func _seed_row_broke() -> void:
+	await _start(7, 4, 4)
+	var farm: Dictionary = main.game.play.session.game.state["farms"][0]
+	for case: Array in [["milk", ["goods", "count", "goods_sell", "milk"]], ["rye", ["goods", "tiles", "goods_sell", "rye"]]]:
+		_bare(0, 0)
+		farm["stock"][case[0]] = 300
+		main.game.refresh()
+		await hand.settle()
+		yard()._note_season()
+		await _take_row("seed")
+		same([yard().at, yard().mode, yard().list, yard().tile_id()], case[1], "Saat fehlt, %s im Speicher" % case[0])
+		await hand.leave()
+
+
+## Vergessene Kühe bei reichlich Tagen: Der Feierabend fragt nach und führt zu ihnen. Versorgt geht er gleich.
+func _cows_forgotten() -> void:
+	await _start(7, 4, 4)
+	var farm: Dictionary = main.game.play.session.game.state["farms"][0]
+	_bare(0, 9000)
+	farm["stock"].merge({"oats": 500, "rye": 500}, true)
+	for i: int in me()["sow_now"]:
+		farm["fields"][i]["plan"] = "rest"
+	main.game.refresh()
+	await hand.settle()
+	same([main.game.days_short(), main.game.lost_work().map(func(w: Dictionary) -> String: return w["id"])], [0, ["care"]], "Tage genug, nur die Kühe liegen")
+	await _ring()
+	same([main.sheet_name, _sheet_text(main.sheet).contains(Texts.say("UI_LOST_CARE")), hand.find("end_anyway") != null], ["short", true, true], _sheet_text(main.sheet))
+	await hand.press("go_work")
+	await hand.settle()
+	same(yard().at, "cows", "der Knopf führt zu den Kühen")
+	await hand.leave()
+	for cow: Dictionary in farm["cows"]:
+		cow["cared"] = true
+	main.game.refresh()
+	await hand.settle()
+	await _ring()
+	same([main.sheet_name, main.game.lost_work()], ["", []], "alle versorgt: kein Blatt")
+	await hand.until_free()
+
+	# Das längste Blatt (Sommer, alles liegt, Lohn fällig, Tagelöhner zu bezahlen) passt, ohne zu rollen.
+	farm["days"] = 0
+	farm["hands"] = 3
+	_bare(0, int(main.game.play.view(0)["day_price"]))
+	main.game.refresh()
+	await hand.settle()
+	await _ring()
+	await hand.frames(5)
+	var page: ScrollContainer = main.sheet.page
+	ok(main.game.days_short() > 0 and page.get_child(0).size.y <= page.size.y, "längstes Blatt: %d von %d" % [page.get_child(0).size.y, page.size.y])
+	main.close()
 
 
 ## Offenes geht vor Erledigtem. Passt nicht alles aufs Blatt, steht darunter, wie viel noch kommt.

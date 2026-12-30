@@ -1,8 +1,7 @@
 {
   "id": "lehnszeit",
   "start": {
-    "money": 720, "people": 2, "fields": 6, "meadows": 2, "rye_fields": 2, "cows": 2,
-    "cow": {"age": 16, "weight": 175, "milk": 350, "health": 75, "temper": 60},
+    "money": 720, "people": 2, "fields": 6, "meadows": 2, "rye_fields": 2,
     "stock": {"rye": 14, "oats": 20, "hay": 0, "milk": 0},
     "soil": 60, "manure": 4, "reputation": 50, "favor": 50
   },
@@ -19,13 +18,11 @@
   "fodder": {"hay_per_grain": 3, "milk_percent": 10, "health": 5},
   "food": {"per_person": 3, "goods": ["rye", "oats"], "emergency_percent": 150},
   "cow": {
-    "adult_age": 8, "calf_weight": 35, "adult_weight": 170, "calf_quirk_percent": 15,
-    "useful_years": 13, "horizon_max": 7, "meat_per_10kg": 14, "milk_value_permille": 300, "calf_value_percent": 25,
+    "calf_quirk_percent": 15, "calf_value_percent": 25,
     "milk_peak_years": 8, "milk_drop_per_year": 12, "milk_season": [30, 35, 22, 13],
-    "old_years": 9, "old_health_drop": 7, "hay_adult": 48, "hay_calf": 24,
-    "calving_percent": [36, 5, 2, 2], "calving_max_years": 12, "calving_min_health": 35, "bull_calf_price": 60,
+    "old_years": 9, "old_health_drop": 7, "calving_max_years": 12, "calving_min_health": 35,
     "health": {
-      "cared": 3, "neglected": 14, "hungry": 35, "ill_percent": 6, "ill": 20,
+      "cared": 3, "neglected": 14, "hungry": 35, "ill": 20,
       "weak_below": 20, "weak_death_percent": 35, "ancient_years": 15, "ancient_death_percent": 25
     }
   },
@@ -55,12 +52,14 @@
   "buildings": {"wear_rounds": [10, 14], "storm_weather": ["autumn_storm"], "storm_percent": 25},
   "contracts": {"notices": 3, "held_max": 2, "premium": [115, 125], "reputation_done": 2, "reputation_failed": 4, "own_due_max": 3, "own_value_min": 60},
   "bankruptcy": {"family_money": 480, "reputation": 8, "emergency_sale_percent": 70, "seizure_percent": 60},
+  "takeover": {"min_percent": 25, "reputation": 40, "favor": 40, "haul_days": 2},
   "rumour": {"shock_percent": 20, "true_percent": 70},
   "score": {"stock_percent": 80, "plot_value": 240, "reputation_value": 12, "breeder_cows": 6},
   "talents": {"first_level_xp": 15, "level_step": 3, "talent_max": 2, "row_points": [0, 3, 6], "goods_per_xp": 24, "cattle_per_xp": 12,
     "contract_xp": 10, "bailiff_xp": 10, "minigame_xp": [5, 15], "relearn_price": 120},
+  "hof": {"first": 40, "step": 4, "rows": [0, 3, 6]},
   "family": {"head_age": [36, 44], "old_years": 46, "cough_percent": 1, "cough_old_percent": 5, "bed_percent": 50, "death_percent": 40,
-    "children_max": 4, "birth_percent": 35, "adult_rounds": 16, "child_food_percent": 50,
+    "children_max": 4, "birth_percent": 35, "adult_rounds": 16, "child_food_percent": 50, "heir_even_years": 6,
     "suitors": 3, "chance_min": 5, "chance_max": 95, "reputation_step": 10, "reputation_value": 3, "house_value": 5,
     "present_price": 48, "present_value": 10, "dance_days": 2, "dance_value": 10, "brag_value": 20, "brag_found_percent": 30, "brag_reputation": 6, "rejected_reputation": 1,
     "apprentice_from": 8, "apprentice_rounds": 8, "apprentice_price": 72, "apprentice_base": 50, "gift_bonus": 15,

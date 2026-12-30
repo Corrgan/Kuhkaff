@@ -5,6 +5,7 @@ extends RefCounted
 
 const Rng := preload("res://core/rng.gd")
 const Family := preload("res://core/family.gd")
+const Talents := preload("res://core/talents.gd")
 
 const AUTUMN: int = 2
 
@@ -12,13 +13,13 @@ const AUTUMN: int = 2
 static func new_buildings(data: Dictionary, state: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
 	for id: String in data["buildings"]:
-		out[id] = {"level": 1, "condition": 0, "wear": _new_wear(data, state)}
+		out[id] = {"level": 1, "condition": 0, "wear": _new_wear(data, state, 0)}
 	return out
 
 
-static func _new_wear(data: Dictionary, state: Dictionary) -> int:
+static func _new_wear(data: Dictionary, state: Dictionary, longer: int) -> int:
 	var span: Array = data["rules"]["buildings"]["wear_rounds"]
-	return Rng.between(state["rng"], span[0], span[1])
+	return Rng.between(state["rng"], span[0], span[1]) + longer
 
 
 ## Was ein Gebäude auf dieser Stufe bewirkt. Es zählt die höchste erreichte Stufe, die etwas dazu sagt; 100 = wie immer.
@@ -147,7 +148,7 @@ static func repair(data: Dictionary, state: Dictionary, farm: Dictionary, ids: A
 	var out: Array = []
 	for id: String in ids:
 		farm["buildings"][id]["condition"] = 0
-		farm["buildings"][id]["wear"] = _new_wear(data, state)
+		farm["buildings"][id]["wear"] = _new_wear(data, state, Talents.effect(data, farm, "wear_rounds"))
 		out.append({"key": "REPAIRED", "args": {"building": "BUILDING_" + id.to_upper()}})
 	return out
 
@@ -172,7 +173,7 @@ static func close(data: Dictionary, state: Dictionary, farm: Dictionary, season:
 			continue
 		b["wear"] -= 1
 		if int(b["wear"]) <= 0:
-			b["wear"] = _new_wear(data, state)
+			b["wear"] = _new_wear(data, state, Talents.effect(data, farm, "wear_rounds"))
 			_sink(data, b, name, "CLOSE_WORN", out)
 		if storm and Rng.chance(state["rng"], rules["storm_percent"]):
 			_sink(data, b, name, "CLOSE_STORM", out)
@@ -183,7 +184,7 @@ static func close(data: Dictionary, state: Dictionary, farm: Dictionary, season:
 static func _finish(data: Dictionary, state: Dictionary, farm: Dictionary, id: String, out: Array) -> void:
 	var done: Dictionary = next_level(data, farm, id)
 	farm["site"] = ""
-	farm["buildings"][id] = {"level": int(farm["buildings"][id]["level"]) + 1, "condition": 0, "wear": _new_wear(data, state)}
+	farm["buildings"][id] = {"level": int(farm["buildings"][id]["level"]) + 1, "condition": 0, "wear": _new_wear(data, state, Talents.effect(data, farm, "wear_rounds"))}
 	out.append({"key": "CLOSE_BUILT", "args": {"building": "BUILDING_" + id.to_upper(), "n": farm["buildings"][id]["level"]}})
 	for e: Dictionary in done["effects"]:
 		if e["on"] == "reputation":
@@ -217,7 +218,7 @@ static func _compare(data: Dictionary, farm: Dictionary, id: String, change: Dic
 	if _is_for(data, id, "milk"):
 		out.append(_effect("EFFECT_MILK", milk_percent(data, farm), milk_percent(data, twin)))
 	if _is_for(data, id, "ill"):
-		var ill: int = data["rules"]["cow"]["health"]["ill_percent"]
+		var ill: int = data["species"]["cow"]["ill_percent"]
 		out.append(_effect("EFFECT_ILL", ill * percent(data, farm, "ill") / 100, ill * percent(data, twin, "ill") / 100))
 	out.append(_effect("EFFECT_SHABBY", _condition(data, farm["buildings"][id])["reputation"], _condition(data, twin["buildings"][id])["reputation"]))
 	return out.filter(func(e: Dictionary) -> bool: return e["args"]["before"] != e["args"]["after"])

@@ -221,7 +221,7 @@ func _buttons(box: Rect2) -> void:
 	var more: Dictionary = yard._second()
 	if not more.is_empty():
 		var own: bool = not (yard.tile_now().get("second", {}) as Dictionary).is_empty()
-		var label: String = str(more["label"]) + (": %d %s" % [more["days"], Texts.say("UI_DAYS_SHORT")] if int(more.get("days", 0)) > 0 else "")
+		var label: String = str(more["label"]) + (": " + Texts.say("UI_TILE_DAY" if int(more["days"]) == 1 else "UI_TILE_DAYS", {"n": more["days"]}) if int(more.get("days", 0)) > 0 else "")
 		var wide: float = minf(ceilf(Pen.width(label)) + 14, box.size.x - 8)
 		var mid: float = row().position.x + yard.tile * step() - yard._roll + tile_size().x / 2 if own and yard.tile < slots() else box.position.x + box.size.x / 2
 		var at: float = clampf(mid - wide / 2, box.position.x + 4, box.end.x - 4 - wide)
@@ -306,10 +306,12 @@ func _taken(x: float, y: float) -> void:
 	var all: int = yard.window["taken"][1]
 	yard._pen.fill(x, y, 88, 14, Pen.INK)
 	yard._pen.fill(x + 1, y + 1, 86, 12, Pen.DARK)
+	# Vier Kästchen teilen sich die Ränder, sonst reichte der Rahmen nicht für den Text.
+	var step_: int = 9 if all < 4 else 7
 	for i: int in all:
-		yard._pen.fill(x + 4 + 9 * i, y + 3, 8, 8, Pen.INK)
-		yard._pen.fill(x + 5 + 9 * i, y + 4, 6, 6, Pen.STRAW if i < taken else Pen.BROWN)
-	yard._pen.text(x + 33, y + 4.5, Texts.say("UI_SIDE_TAKEN", {"n": taken, "max": all}), Pen.SAND)
+		yard._pen.fill(x + 4 + step_ * i, y + 3, 8, 8, Pen.INK)
+		yard._pen.fill(x + 5 + step_ * i, y + 4, 6, 6, Pen.STRAW if i < taken else Pen.BROWN)
+	yard._pen.text(x + 6 + step_ * all, y + 4.5, Texts.say("UI_SIDE_TAKEN", {"n": taken, "max": all}), Pen.SAND)
 
 
 ## Die Erwachsenen: gerahmtes Bild, Name, zwei Worte. Nur Anzeige.
@@ -320,6 +322,8 @@ func _hung(x: float, y: float) -> void:
 		yard._pen.patch("ui_brett_hell", at, y, 43, 56)
 		yard._pen.fill(at + 2, y + 2, 39, 52, Pen.INK)
 		yard._pen.art(all[i]["face"], at + 3, y + 3)
+		if all[i].get("heart", false):
+			yard._pen.art("ui_m_herz", at + 32, y + 5)
 		yard._pen.text(at + 22, y + 59, Pen.fit(yard._name(all[i]["name"]), 44), Pen.STRAW, 0, Pen.INK)
 		for j: int in all[i]["lines"].size():
 			yard._pen.text(at + 21.5, y + 70 + 9 * j, all[i]["lines"][j], Pen.SAND, 0, Pen.INK)

@@ -47,6 +47,13 @@ func arrive() -> void:
 		await press("crash_no")
 
 
+## Vom Startbild in die Partie. Jeder Mensch nimmt seine Figur, wie sie ist.
+func start() -> void:
+	await press("go")
+	while main.sheet_name == "person" and trouble == "":
+		await press("person_go")
+
+
 # --- Ausgangslagen ----------------------------------------------------------------------------------
 
 ## Beginnt mitten in einer Partie: Bis dahin spielt eine Regel-KI den eigenen Hof.
@@ -644,6 +651,34 @@ func learn(id: String) -> void:
 	await settle()
 
 
+## Dasselbe auf der Seite des Hofs: vier Spalten, drei Reihen, kein Meisterstück.
+func learn_hof(id: String) -> void:
+	if _yard().mode != "talents":
+		await option("people", "talents")
+	for i: int in 3:
+		if _yard().talents._now()["id"] == "hof" or trouble != "":
+			break
+		await command("page_next")
+	await settle()
+	var at: int = (_yard().talents._now()["talents"] as Array).find_custom(func(t: Dictionary) -> bool: return t["id"] == id)
+	if _yard().talents._now()["id"] != "hof" or at < 0:
+		fail("Hof-Talent %s nicht zu finden" % id)
+		return
+	if device == "mouse":
+		await _click_at(_spot(_yard().zones["talent:%d" % at]))
+	else:
+		for way: String in ["up", "up", "left", "left", "left"]:
+			await command(way)
+		for i: int in at / 4:
+			await command("down")
+		for i: int in at % 4:
+			await command("right")
+		if _yard().talents.pick != at:
+			fail("Feld %d auf der Hof-Seite nicht erreicht, bei %d" % [at, _yard().talents.pick])
+		await command("a")
+	await settle()
+
+
 func use_master(id: String, cow: int) -> void:
 	match id:
 		"all_hands":
@@ -757,6 +792,8 @@ func perform(m: Dictionary) -> bool:
 	match type:
 		"learn":
 			await learn(m["talent"])
+		"learn_hof":
+			await learn_hof(m["talent"])
 		"use_master":
 			await use_master(m["talent"], int(m["cow"]))
 		"sow", "harvest", "manure":

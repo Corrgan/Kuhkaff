@@ -1,12 +1,20 @@
 extends RefCounted
-## Kühe: Erzeugen, Wert, Blicke und das Jahr im Stall.
-## Alter in Jahreszeiten, Milch in Kilo je Jahr, Gewicht in Kilo.
+## Tiere: Erzeugen, Wert, Blicke und das Jahr im Stall. Jedes Tier trägt seine Art in kind, deren Werte stehen in species.json.
+## „cow“ heißt im Programm jedes Tier und „milk“ seine Leistung. Bisher gibt es nur Kühe.
+## Alter in Jahreszeiten, Milch in Liter je Jahr, Gewicht in Kilo.
 
 const Rng := preload("res://core/rng.gd")
 
+const COW: String = "cow"
 const ASPECTS: Array[String] = ["age", "milk", "health", "temper"]
 ## Das steht an jeder angebotenen Kuh. Das Gemüt zeigt sich erst beim genauen Hinsehen.
 const SHOWN: Array[String] = ["age", "milk", "health"]
+
+
+## Abkürzung: Schätzungen der Computerspieler nennen keine Art und gelten als Kuh. Im Spielstand steht sie immer (StateCheck);
+## mit der zweiten Tierart muss sie auch dort dabei sein.
+static func species(data: Dictionary, cow: Dictionary) -> Dictionary:
+	return data["species"][cow.get("kind", COW)]
 
 
 static func quirk_percent(data: Dictionary, cow: Dictionary, field: String) -> int:
@@ -16,27 +24,28 @@ static func quirk_percent(data: Dictionary, cow: Dictionary, field: String) -> i
 	return p
 
 
-static func age_milk_percent(data: Dictionary, age: int) -> int:
+static func age_milk_percent(data: Dictionary, age: int, kind: String = COW) -> int:
 	var c: Dictionary = data["rules"]["cow"]
-	if age < int(c["adult_age"]):
+	if age < int(data["species"][kind]["adult_age"]):
 		return 0
 	var years: int = age / 4
 	return clampi(100 - maxi(0, years - int(c["milk_peak_years"])) * int(c["milk_drop_per_year"]), 10, 100)
 
 
 static func is_adult(data: Dictionary, cow: Dictionary) -> bool:
-	return int(cow["age"]) >= int(data["rules"]["cow"]["adult_age"])
+	return int(cow["age"]) >= int(species(data, cow)["adult_age"])
 
 
 ## Wert in Pfennig bei üblichem Preisstand mal level. Dieselbe Formel gilt für Händler, Computerspieler und Wertung.
 static func value(data: Dictionary, cow: Dictionary, level: int) -> int:
 	var c: Dictionary = data["rules"]["cow"]
+	var own_kind: Dictionary = species(data, cow)
 	var age: int = cow["age"]
-	var adult: int = c["adult_age"]
+	var adult: int = own_kind["adult_age"]
 	var years: int = age / 4
-	var meat: int = int(cow["weight"]) * int(c["meat_per_10kg"]) / 10
-	var horizon: int = clampi(int(c["useful_years"]) - years, 0, int(c["horizon_max"]))
-	var milk: int = int(cow["milk"]) * horizon * int(c["milk_value_permille"]) / 1000
+	var meat: int = int(cow["weight"]) * int(own_kind["meat_per_10kg"]) / 10
+	var horizon: int = clampi(int(own_kind["useful_years"]) - years, 0, int(own_kind["horizon_max"]))
+	var milk: int = int(cow["milk"]) * horizon * int(own_kind["perf_value_permille"]) / 1000
 	if age < adult:
 		milk = milk * (int(c["calf_value_percent"]) + (100 - int(c["calf_value_percent"])) * age / adult) / 100
 	milk = milk * (90 + int(cow["temper"]) / 5) / 100
@@ -51,6 +60,7 @@ static func generate(data: Dictionary, state: Dictionary, age_lo: int, age_hi: i
 	var breed: Dictionary = data["breeds"][Rng.pick_weighted(r, data["breed_list"])["id"]]
 	var cow: Dictionary = {
 		"id": state["next_id"],
+		"kind": COW,
 		"name": _free_name(data, state, stable),
 		"color": Rng.pick(r, breed["colors"]),
 		"breed": breed["id"],
@@ -95,12 +105,13 @@ static func newborn(data: Dictionary, state: Dictionary, mother: Dictionary, sta
 	var r: Array = state["rng"]
 	var calf: Dictionary = generate(data, state, 0, 0, data["rules"]["cow"]["calf_quirk_percent"], stable)
 	var breed: Dictionary = data["breeds"][mother["breed"]]
+	calf["kind"] = mother["kind"]
 	calf["breed"] = mother["breed"]
 	calf["color"] = mother["color"] if Rng.chance(r, 70) else Rng.pick(r, breed["colors"])
 	calf["milk"] = clampi((int(mother["milk"]) * 2 + Rng.between(r, breed["milk"][0], breed["milk"][1])) / 3 + Rng.between(r, -20, 25), breed["milk"][0], breed["milk"][1])
 	if best_bull:
 		calf["milk"] = maxi(int(calf["milk"]), int(mother["milk"]))
-	calf["weight"] = data["rules"]["cow"]["calf_weight"]
+	calf["weight"] = species(data, mother)["young_weight"]
 	calf["health"] = Rng.between(r, 70, 95)
 	return own(calf, true)
 
@@ -136,8 +147,7 @@ static func care_days(data: Dictionary, cow: Dictionary) -> int:
 
 
 static func hay_need(data: Dictionary, cow: Dictionary, hay_percent: int) -> int:
-	var c: Dictionary = data["rules"]["cow"]
-	var need: int = int(c["hay_adult"]) if is_adult(data, cow) else int(c["hay_calf"])
+	var need: int = species(data, cow)["feed_adult" if is_adult(data, cow) else "feed_young"]
 	return (need * hay_percent * quirk_percent(data, cow, "hay_percent") + 9999) / 10000
 
 
@@ -167,7 +177,7 @@ static func look(data: Dictionary, state: Dictionary, cow: Dictionary, seen: Dic
 static func claimed(data: Dictionary, state: Dictionary, cow: Dictionary, honesty: int, said: Array) -> Dictionary:
 	var r: Array = state["rng"]
 	var best: Dictionary = {"age": 16, "milk": data["breeds"][cow["breed"]]["milk"][1], "health": 95}
-	var out: Dictionary = {"temper": cow["temper"], "weight": seen_weight(cow), "quirks": []}
+	var out: Dictionary = {"kind": cow["kind"], "temper": cow["temper"], "weight": seen_weight(cow), "quirks": []}
 	for aspect: String in SHOWN:
 		var truth: int = cow[aspect]
 		var lie: int = (int(best[aspect]) - truth) * (100 - honesty) * Rng.between(r, 40, 100) / 10000

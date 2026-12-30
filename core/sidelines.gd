@@ -1,16 +1,21 @@
 extends RefCounted
-## Nebenbei (Regel 17): kleine Einkünfte ohne Arbeit. Drei Plätze, sechs Sachen (sidelines.json), jede je Hof nur einmal.
+## Nebenbei (Regel 17): kleine Einkünfte ohne Arbeit. Drei Plätze (mit dem Hof-Talent einer mehr), sieben Sachen (sidelines.json), jede je Hof nur einmal.
 ## Ein Hof führt in sidelines je Sache die Runde, in der er sie gekauft hat, und in side_places, was auf welchem Platz steht
 ## ("" = frei). Der Platz bleibt, auch wenn ein anderer geräumt wird.
 ## Eintrag: price, income und grain je Jahreszeit (grain = Scheffel weniger für die Küche), by_weather = Ertrag je Wetter,
 ## fox_percent = so oft holt der Fuchs den Ertrag einer Runde, bonus_with/bonus = Zuschlag, wenn auch jenes auf dem Hof steht,
-## after_rounds = so lange trägt es nichts, needs_retired = erst, wenn Mudder auf dem Altenteil ist.
+## after_rounds = so lange trägt es nichts, needs_retired = erst, wenn Mudder auf dem Altenteil ist,
+## upkeep = Kosten je Runde, days_off = Arbeitstage weniger je Runde, birth_percent = Zuschlag auf rules.json family.birth_percent.
 
 const Rng := preload("res://core/rng.gd")
+const Talents := preload("res://core/talents.gd")
+
+## Kostet nur und bringt nichts. Hat deshalb eigene Sätze.
+const HORSE: String = "horse"
 
 
-static func slots(data: Dictionary) -> int:
-	return data["rules"]["sidelines"]["slots"]
+static func slots(data: Dictionary, farm: Dictionary) -> int:
+	return int(data["rules"]["sidelines"]["slots"]) + Talents.effect(data, farm, "side_slots")
 
 
 static func check_buy(data: Dictionary, farm: Dictionary, id: String) -> String:
@@ -19,7 +24,7 @@ static func check_buy(data: Dictionary, farm: Dictionary, id: String) -> String:
 	var s: Dictionary = data["sidelines"][id]
 	if farm["sidelines"].has(id):
 		return "already_owned"
-	if farm["sidelines"].size() >= slots(data):
+	if farm["sidelines"].size() >= slots(data, farm):
 		return "no_free_slot"
 	if s["needs_retired"] and not farm["retired"]:
 		return "mudder_busy"
@@ -31,6 +36,8 @@ static func buy(data: Dictionary, state: Dictionary, farm: Dictionary, id: Strin
 	farm["money"] -= cost
 	farm["sidelines"][id] = state["round"]
 	farm["side_places"][farm["side_places"].find("")] = id
+	if id == HORSE:
+		return [{"key": "SIDELINE_BOUGHT_HORSE", "args": {"money": cost, "days": data["sidelines"][id]["days_off"]}}]
 	return [{"key": "SIDELINE_BOUGHT", "args": {"thing": "SIDELINE_" + id.to_upper(), "money": cost}}]
 
 
@@ -42,7 +49,7 @@ static func check_clear(farm: Dictionary, id: String) -> String:
 static func clear(farm: Dictionary, id: String) -> Array:
 	farm["sidelines"].erase(id)
 	farm["side_places"][farm["side_places"].find(id)] = ""
-	return [{"key": "SIDELINE_CLEARED", "args": {"thing": "SIDELINE_" + id.to_upper()}}]
+	return [{"key": "SIDELINE_CLEARED_HORSE" if id == HORSE else "SIDELINE_CLEARED", "args": {"thing": "SIDELINE_" + id.to_upper()}}]
 
 
 static func is_ripe(data: Dictionary, state: Dictionary, farm: Dictionary, id: String) -> bool:
@@ -58,13 +65,26 @@ static func grain(data: Dictionary, farm: Dictionary, season: int) -> int:
 	return out
 
 
+## Summe eines Werts über alles, was auf dem Hof steht: upkeep, days_off oder birth_percent.
+static func sum(data: Dictionary, farm: Dictionary, key: String) -> int:
+	var out: int = 0
+	for id: String in farm["sidelines"]:
+		out += int(data["sidelines"][id][key])
+	return out
+
+
 ## Ertrag zum Rundenwechsel, ohne den Fuchs.
 static func yield_of(data: Dictionary, farm: Dictionary, id: String, season: int, weather: String) -> int:
 	var s: Dictionary = data["sidelines"][id]
 	var out: int = int(s["income"][season]) + int(s["by_weather"].get(weather, 0))
 	if out > 0 and s["bonus_with"] != "" and farm["sidelines"].has(s["bonus_with"]):
 		out += int(s["bonus"])
-	return out
+	return out * percent(data, farm) / 100
+
+
+## Was vom üblichen Geld aus dem Nebenbei kommt, mit dem Hof-Talent mehr als 100.
+static func percent(data: Dictionary, farm: Dictionary) -> int:
+	return 100 + Talents.effect(data, farm, "side_percent")
 
 
 ## Liefert die Meldungen für den Hof. Über die Liste aus den Daten, damit nach dem Laden gleich gewürfelt wird.
@@ -85,6 +105,16 @@ static func close(data: Dictionary, state: Dictionary, farm: Dictionary, season:
 	return out
 
 
+## Unterhalt, zuletzt beim Abschluss: Er nimmt nur, was dann noch da ist, und bringt so niemanden in die Pleite.
+static func pay_upkeep(data: Dictionary, farm: Dictionary) -> Array:
+	var want: int = sum(data, farm, "upkeep")
+	if want == 0:
+		return []
+	var paid: int = mini(want, farm["money"])
+	farm["money"] -= paid
+	return [{"key": "CLOSE_UPKEEP" if paid == want else "CLOSE_UPKEEP_NONE" if paid == 0 else "CLOSE_UPKEEP_SHORT", "args": {"money": paid}}]
+
+
 ## Platz 1 bis slots, 0 = steht nicht auf dem Hof.
 static func place(farm: Dictionary, id: String) -> int:
 	return farm["side_places"].find(id) + 1
@@ -99,12 +129,13 @@ static func public(data: Dictionary, farm: Dictionary) -> Array:
 ## Alles für die Anzeige.
 static func view(data: Dictionary, state: Dictionary, farm: Dictionary) -> Dictionary:
 	var offers: Array = []
+	var more: int = percent(data, farm)
 	for id: String in data["sidelines"]:
 		var s: Dictionary = data["sidelines"][id]
 		var owned: bool = farm["sidelines"].has(id)
 		var weather: Array = s["by_weather"].values()
 		offers.append({"id": id, "price": s["price"], "owned": owned, "place": place(farm, id), "reason": check_buy(data, farm, id), "clear_reason": check_clear(farm, id),
-			"income": s["income"].duplicate(), "grain": s["grain"].duplicate(), "weather_low": 0 if weather.is_empty() else weather.min(), "weather_high": 0 if weather.is_empty() else weather.max(),
-			"fox_percent": s["fox_percent"], "bonus": s["bonus"], "bonus_with": s["bonus_with"], "after_rounds": s["after_rounds"],
+			"income": s["income"].map(func(n: int) -> int: return n * more / 100), "grain": s["grain"].duplicate(), "weather_low": 0 if weather.is_empty() else int(weather.min()) * more / 100, "weather_high": 0 if weather.is_empty() else int(weather.max()) * more / 100,
+			"fox_percent": s["fox_percent"], "bonus": int(s["bonus"]) * more / 100, "bonus_with": s["bonus_with"], "after_rounds": s["after_rounds"], "upkeep": s["upkeep"], "days_off": s["days_off"],
 			"ripe_in": maxi(0, int(farm["sidelines"][id]) + int(s["after_rounds"]) - int(state["round"])) if owned else s["after_rounds"]})
-	return {"slots": slots(data), "free": slots(data) - farm["sidelines"].size(), "offers": offers}
+	return {"slots": slots(data, farm), "free": slots(data, farm) - farm["sidelines"].size(), "offers": offers}

@@ -5,6 +5,7 @@ const Texts := preload("res://io/texts.gd")
 const Places := preload("res://ui/places.gd")
 const Words := preload("res://ui/words.gd")
 const Map := preload("res://ui/map.gd")
+const Land := preload("res://core/land.gd")
 
 const TILE := Vector2(60, 84)
 
@@ -118,8 +119,10 @@ static func _offer(o: Dictionary, ui: Object, v: Dictionary) -> Dictionary:
 	# Zu teuer heißt nicht, dass ein Gebot nicht geht.
 	var shut: String = why if o["reason"] != "no_money" else ""
 	var most: int = mini(int(v["me"]["money"]), ask - 1) / 12 * 12
-	var bid: Dictionary = Places.option("bid", "ui_gebot", Texts.say("UI_BID"), {"bid": true}, {"reason": shut if shut != "" else Texts.reason("already_bid") if o["bid_done"] else Texts.reason("no_money") if most < 12 else ""})
-	bid["count"] = {"least": 12, "most": maxi(12, most), "start": clampi(ask * 4 / 5 / 12 * 12, 12, maxi(12, most)), "step": 12, "unit": "", "money": true, "said": true, "no_most": true, "label": Texts.say("UI_BID"),
+	# Weniger wird nicht vorgeschlagen: Darunter kann der Nachbar beleidigt sein.
+	var least: int = (Land.safe_bid(ui.data, ask) + 11) / 12 * 12
+	var bid: Dictionary = Places.option("bid", "ui_gebot", Texts.say("UI_BID"), {"bid": true}, {"reason": shut if shut != "" else Texts.reason("already_bid") if o["bid_done"] else Texts.say("UI_LAND_BID_SHORT", {"money_text": Texts.money(least, "SHORT")}) if most < least else ""})
+	bid["count"] = {"least": 12, "most": maxi(12, most), "start": clampi(ask * 4 / 5 / 12 * 12, mini(least, maxi(12, most)), maxi(12, most)), "step": 12, "unit": "", "money": true, "said": true, "no_most": true, "label": Texts.say("UI_BID"),
 		"move": func(n: int) -> Dictionary: return {"type": "bid_land", "plot": o["plot"], "amount": n},
 		"cost": func(n: int) -> int: return n,
 		"preview": func(n: int) -> Array: return [Texts.money(n, "SHORT"), Texts.say("UI_LAND_WANTS", {"name": v["farms"][o["owner"]]["name"], "money_text": Texts.money(ask, "SHORT")})]}

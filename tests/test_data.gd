@@ -65,6 +65,21 @@ func test_broken_values_are_named() -> void:
 	raw["characters"][0]["wish"]["pferd"] = 5
 	_expect(raw, "DATA_ERR_LINK", "characters[0].wish")
 	raw = _raw()
+	raw["hof"][1]["effects"][0]["on"] = "milk_percent"
+	_expect(raw, "DATA_ERR_LINK", "hof[1].effects")
+	raw = _raw()
+	raw["hof"][1]["col"] = 0
+	_expect(raw, "DATA_ERR_LINK", "hof[1]")
+	raw = _raw()
+	raw["hof"][1]["id"] = "cow_eye"
+	_expect(raw, "DATA_ERR_DOUBLE", "hof[1]")
+	raw = _raw()
+	raw["rules"]["hof"]["rows"] = [0, 3]
+	_expect(raw, "DATA_ERR_COUNT", "rules.hof.rows")
+	raw = _raw()
+	raw["characters"][0]["hof_talents"] = ["hb_quatsch"]
+	_expect(raw, "DATA_ERR_LINK", "characters[0].hof_talents")
+	raw = _raw()
 	raw["breeds"] = {}
 	_expect(raw, "DATA_ERR_LIST", "breeds")
 
@@ -119,6 +134,24 @@ func _sources(folders: Array) -> Dictionary:
 
 
 ## Jeder Schlüssel im Programm und jede Kennung in den Daten braucht einen deutschen Satz.
+## Was bei einer Eigenart nicht wirken kann, fällt beim Laden auf statt nie.
+func test_natures_only_with_known_effects() -> void:
+	for wrong: Array in [["harvest", 5], ["trade", 5], ["heir_points", 1], ["side_slots", 1], ["held_max", 1], ["land_per_year", 1], ["free_harvest", 1], ["bull", 1], ["weatherproof", 1], ["reputation_floor", 5], ["bauer_boost", 25], ["spring_favor", -1]]:
+		var raw: Dictionary = _raw()
+		raw["traits"][2]["effects"][1].merge({"on": wrong[0], "value": wrong[1]}, true)
+		_expect(raw, "DATA_ERR_LINK", "traits[2].effects")
+	for fine: Array in [["spring_favor", 1], ["hand_wage", 5], ["trade_discount", -5]]:
+		var raw: Dictionary = _raw()
+		raw["traits"][2]["effects"][1].merge({"on": fine[0], "value": fine[1]}, true)
+		same(Schema.check(raw), [], fine[0])
+	var raw: Dictionary = _raw()
+	raw["traits"][1]["effects"].pop_back()
+	_expect(raw, "DATA_ERR_NATURE", "traits[1].effects")
+	raw = _raw()
+	raw["traits"][3]["id"] = raw["talents"][0]["id"]
+	_expect(raw, "DATA_ERR_DOUBLE", "traits[3]")
+
+
 func test_every_text_exists() -> void:
 	Texts.setup()
 	var keys: Dictionary = {}
@@ -141,6 +174,12 @@ func test_every_text_exists() -> void:
 		keys["TRAIT_" + id.to_upper()] = "talents"
 		keys["TRAIT_%s_HINT" % id.to_upper()] = "talents"
 		keys["TREE_" + str(data["talents"][id]["tree"]).to_upper()] = "talents"
+	for id: String in preload("res://core/talents.gd").natures(data):
+		for end: String in ["", "_TEXT", "_UP", "_DOWN"]:
+			keys["TRAIT_" + id.to_upper() + end] = "traits"
+	for id: String in data["hof"]:
+		keys["TRAIT_" + id.to_upper()] = "hof"
+		keys["TRAIT_%s_HINT" % id.to_upper()] = "hof"
 	for id: String in data["suitors"]:
 		keys["SUITOR_" + id.to_upper()] = "suitors"
 	for trade: String in preload("res://core/family.gd").TRADES:

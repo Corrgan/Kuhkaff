@@ -165,8 +165,8 @@ func test_schema_limits() -> void:
 	raw["characters"][0]["land"] = "castle"
 	ok(Schema.check(raw).any(func(e: Dictionary) -> bool: return e["args"]["path"] == "characters[0].land"), "land=castle angenommen")
 	raw["characters"][0]["land"] = "field"
-	raw["rules"]["cow"]["hay_adult"] = 0
-	ok(Schema.check(raw).any(func(e: Dictionary) -> bool: return e["args"]["path"] == "rules.cow.hay_adult"), "hay_adult=0 angenommen")
+	raw["species"][0]["feed_adult"] = 0
+	ok(Schema.check(raw).any(func(e: Dictionary) -> bool: return e["args"]["path"] == "species[0].feed_adult"), "feed_adult=0 angenommen")
 
 
 func test_mod_with_number_as_id() -> void:

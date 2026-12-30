@@ -7,9 +7,12 @@ extends SceneTree
 ##   Die anderen spielen wie immer. Zwei Läufe mit gleichen Startwerten zeigen, was das Stück seinem Käufer bringt.
 ##   Mit --probed 4 gilt das für alle Höfe einer Partie. Das misst genauer, weil viermal so viele Höfe zählen.
 ##   --probe office: Dieser Hof geht nie ins Kontor. --probe repair: Er flickt nie. --probe self: Er spielt wie immer.
+##   --probe nature:mule: Er spielt wie immer, hat aber diese Eigenart (traits.json). Vergleich mit --probe self.
 ##   --probe feed_hay: Er füttert nie Getreide. --probe feed_mix: halb und halb, sooft er es bezahlen kann.
 ## Mit --out entstehen auch <out>_town.csv: wer wann was gekauft, geflickt, angenommen und geliefert hat, und
 ## <out>_prices.csv: Preisstände zu Beginn jedes Zuges je Ware und Jahreszeit (Summe, Anzahl, davon am Boden).
+## <out>_heirs.csv hat je Erbfall mit Kindern eine Zeile: Runde (ab 1), Alter des Kindes in Runden, XP und Stufe vorher und nachher,
+## dazu Vermögen und Rang am Ende. --set rules.family.heir_even_years=0 misst zum Vergleich ohne das Mitbekommene.
 ## --set rules.lord.rent_per_plot=30,goods.rye.base=20 ändert Datenwerte nur für diesen Lauf
 
 const Args := preload("res://tools/args.gd")
@@ -20,9 +23,11 @@ const Session := preload("res://control/session.gd")
 const Closing := preload("res://core/closing.gd")
 const Market := preload("res://core/market.gd")
 const RuleAi := preload("res://control/rule_ai.gd")
+const Talents := preload("res://core/talents.gd")
 
 const COLUMNS: Array[String] = ["seed", "farms", "seat", "character", "rank", "score", "wealth", "money", "cows", "plots", "reputation", "bust", "first_bust_round", "alive", "bought", "spent", "sold", "earned", "looks", "near_bought", "near_spent", "near_sold", "near_earned", "probe", "tools", "levels", "ruined", "taken", "done", "done_near", "failed", "land_bought", "land_spent", "field_out", "meadow_out", "land_sold", "land_earned",
-	"winters", "fed_hay", "fed_grain", "mixed", "grain_only", "hungry", "food_bought", "fallow", "more_milk"]
+	"winters", "fed_hay", "fed_grain", "mixed", "grain_only", "hungry", "food_bought", "fallow", "more_milk", "nature"]
+const NATURE: String = "nature:"
 const TOWN_MOVES: Array[String] = ["buy_tool", "build", "repair", "take_contract", "deliver", "post_contract"]
 
 var rows: Array = []
@@ -35,6 +40,8 @@ var years: Dictionary = {}
 var rejected: Dictionary = {}
 ## [Startwert, Platz, Charakter, Runde, Zug, was, Geld]
 var town: Array = []
+## Erbfälle mit Kindern: [Startwert, Platz, Charakter, Runde, Alter in Runden, XP und Stufe vorher, XP und Stufe nachher, Vermögen, Rang]
+var heirs: Array = []
 
 
 func _init() -> void:
@@ -60,7 +67,8 @@ func _run() -> int:
 	var lineup: Array = data["character_list"].duplicate()
 	if args["lineup"] == "strategies":
 		lineup = strategies.keys() + lineup
-	if not args["probe"] in ["", "none", "office", "repair", "self", "feed_hay", "feed_mix"] and not data["tools"].has(args["probe"]) and not data["buildings"].has(args["probe"]):
+	var known: Array = ["", "none", "office", "repair", "self", "feed_hay", "feed_mix"] + data["tools"].keys() + data["buildings"].keys() + Talents.natures(data).map(func(id: String) -> String: return NATURE + id)
+	if not known.has(args["probe"]):
 		printerr("? --probe ", args["probe"])
 		return 2
 	for good: String in data["goods_list"]:
@@ -95,13 +103,16 @@ func _play(data: Dictionary, strategies: Dictionary, lineup: Array, args: Dictio
 	for i: int in count:
 		# Jede Partie rückt die Besetzung einen Platz weiter, damit Platz und Charakter getrennt messbar sind.
 		farms.append({"name": "H%d" % i, "control": "rule", "character": lineup[(i + game_seed) % lineup.size()]})
-	var made: Dictionary = Game.create(data, {"seed": game_seed, "farms": farms, "rounds": args["rounds"], "goal": {"type": args["goal"], "target": args["target"]}})
-	var session: Session = Session.for_game(made["game"], strategies)
-	var game: Game = session.game
 	var watched: Array = []
 	for k: int in int(args["probed"]) if args["probe"] != "" else 0:
 		watched.append((game_seed / count + k) % count)
-		var ai: RuleAi = session.controllers[watched[-1]]
+		if (args["probe"] as String).begins_with(NATURE):
+			farms[watched[-1]]["nature"] = (args["probe"] as String).trim_prefix(NATURE)
+	var made: Dictionary = Game.create(data, {"seed": game_seed, "farms": farms, "rounds": args["rounds"], "goal": {"type": args["goal"], "target": args["target"]}})
+	var session: Session = Session.for_game(made["game"], strategies)
+	var game: Game = session.game
+	for i: int in watched:
+		var ai: RuleAi = session.controllers[i]
 		ai.character = _probe(data, ai.character, args["probe"])
 		ai.closed = {"office": ["office", "post"], "repair": ["repair"], "feed_hay": ["feed"]}.get(args["probe"], [])
 		ai.mix_extra = 1000000 if args["probe"] == "feed_mix" else 0
@@ -112,7 +123,11 @@ func _play(data: Dictionary, strategies: Dictionary, lineup: Array, args: Dictio
 	var stable: Array = range(count).map(func(_i: int) -> Dictionary: return {"winters": 0, "fed_hay": 0, "fed_grain": 0, "mixed": 0, "grain_only": 0, "hungry": 0, "food_bought": 0, "fallow": 0, "more_milk": 0})
 	var turn: Array = [0, 0]
 	_note_prices(data, game)
+	# Je Hof, was der alte Kopf an XP hatte, solange die Wahl offen ist.
+	var due: Dictionary = {}
+	var first_heir: int = heirs.size()
 	while session.step():
+		_note_heirs(data, game, session.log.slice(logged), due, game_seed)
 		if not game.is_over() and turn != [game.state["round"], game.state["turn"]]:
 			turn = [game.state["round"], game.state["turn"]]
 			_note_prices(data, game)
@@ -139,6 +154,9 @@ func _play(data: Dictionary, strategies: Dictionary, lineup: Array, args: Dictio
 		var i: int = game.state["ranking"][k][1]
 		var f: Dictionary = game.state["farms"][i]
 		var first: int = int(f["bust_rounds"][0]) + 1 if int(f["bust"]) > 0 else 0
+		for h: Array in heirs.slice(first_heir):
+			if h[1] == i:
+				h.append_array([Closing.wealth(data, game.state, f), k + 1])
 		rows.append([game_seed, count, i, f["character"], k + 1, game.state["ranking"][k][0], Closing.wealth(data, game.state, f), f["money"], (f["cows"] as Array).size(),
 			(f["fields"] as Array).size() + (f["meadows"] as Array).size(), f["reputation"], f["bust"], first, 1 if f["alive"] else 0,
 			f["stats"]["bought"], f["stats"]["spent"], f["stats"]["sold"], f["stats"]["earned"], f["stats"]["looks"],
@@ -146,7 +164,18 @@ func _play(data: Dictionary, strategies: Dictionary, lineup: Array, args: Dictio
 			1 if watched.has(i) else 0, (f["tools"] as Array).size(), f["buildings"].values().reduce(func(n: int, b: Dictionary) -> int: return n + int(b["level"]) - 1, 0),
 			f["buildings"].values().filter(func(b: Dictionary) -> bool: return int(b["condition"]) == 3).size(),
 			f["stats"]["contracts_taken"], f["stats"]["contracts_done"], f["stats"]["contracts_near"], f["stats"]["contracts_failed"],
-			f["stats"]["land_bought"], f["stats"]["land_spent"], out["field"], out["meadow"], f["stats"]["land_sold"], f["stats"]["land_earned"]] + stable[i].values())
+			f["stats"]["land_bought"], f["stats"]["land_spent"], out["field"], out["meadow"], f["stats"]["land_sold"], f["stats"]["land_earned"]] + stable[i].values() + [f["nature"]])
+
+
+func _note_heirs(data: Dictionary, game: Game, moves: Array, due: Dictionary, game_seed: int) -> void:
+	for m: Dictionary in moves:
+		if m["type"] == "choose_heir":
+			var f: Dictionary = game.state["farms"][m["farm"]]
+			heirs.append([game_seed, m["farm"], f["character"], int(game.state["round"]) + 1, int(game.state["round"]) - int(f["head"]["born"]),
+				due[m["farm"]], Talents.level(data, due[m["farm"]]), f["xp"], Talents.level(data, f["xp"])])
+	for i: int in (game.state["farms"] as Array).size():
+		if game.state["farms"][i]["heir_due"]:
+			due[i] = game.state["farms"][i]["xp"]
 
 
 func _note_prices(data: Dictionary, game: Game) -> void:
@@ -201,7 +230,7 @@ func _note_stable(game: Game, stable: Array, round_: int) -> void:
 ## Derselbe Charakter, nur mit anderem Einkaufszettel.
 static func _probe(data: Dictionary, who: Dictionary, what: String) -> Dictionary:
 	var out: Dictionary = who.duplicate(true)
-	if what in ["self", "office", "repair", "feed_hay", "feed_mix"]:
+	if what in ["self", "office", "repair", "feed_hay", "feed_mix"] or what.begins_with(NATURE):
 		return out
 	for id: String in data["tools"].keys() + data["buildings"].keys():
 		out["wish"][id] = 1000000 if id == what else -1000000
@@ -262,6 +291,10 @@ func _report(args: Dictionary, lineup: Array, data: Dictionary) -> void:
 	town_csv.store_line("seed;seat;character;round;type;what")
 	for r: Array in town:
 		town_csv.store_line(";".join(r.map(func(v: Variant) -> String: return str(v))))
+	var heir_csv := FileAccess.open(args["out"] + "_heirs.csv", FileAccess.WRITE)
+	heir_csv.store_line("seed;seat;character;round;age;xp_old;level_old;xp_new;level_new;wealth;rank")
+	for r: Array in heirs:
+		heir_csv.store_line(";".join(r.map(func(v: Variant) -> String: return str(v))))
 	var price_csv := FileAccess.open(args["out"] + "_prices.csv", FileAccess.WRITE)
 	price_csv.store_line("good;season;sum;n;floor")
 	for good: String in means:

@@ -54,7 +54,7 @@ static func build(data: Dictionary, state: Dictionary, farm_id: int) -> Dictiona
 static func report_for(report: Array, farm_id: int) -> Array:
 	var out: Array = []
 	for e: Dictionary in report:
-		if int(e["to"]) == -1 or int(e["to"]) == farm_id:
+		if (int(e["to"]) == -1 or int(e["to"]) == farm_id) and int(e.get("not", -1)) != farm_id:
 			out.append({"key": e["key"], "args": e["args"].duplicate()})
 	return out
 
@@ -77,10 +77,14 @@ static func _me(data: Dictionary, state: Dictionary, farm: Dictionary) -> Dictio
 	out["meadows"] = farm["meadows"].duplicate(true)
 	out["hand_wage"] = Closing.hand_wage(data, farm)
 	out["rent"] = Bailiff.rent(data, farm)
-	out["corvee_fee"] = Closing.corvee_fee(data, state)
+	out["corvee_fee"] = Closing.corvee_fee(data, state, farm)
 	out["tools"] = farm["tools"].duplicate()
 	out["work"] = Smith.work_view(data, farm)
 	out["talents"] = Talents.view(data, farm, Closing.season(state))
+	out["hof"] = Talents.hof_view(data, farm)
+	# Nur hier: Was der Nachbar für einer ist, muss man selbst herausfinden.
+	out["nature"] = Talents.nature_view(data, farm["nature"])
+	out["mastered"] = farm["mastered"]
 	out["seed"] = {}
 	for id: String in data["crops"]:
 		out["seed"][id] = Talents.seed_need(data, farm, data["crops"][id])
@@ -114,7 +118,7 @@ static func _me(data: Dictionary, state: Dictionary, farm: Dictionary) -> Dictio
 
 static func own_cow(data: Dictionary, state: Dictionary, cow: Dictionary) -> Dictionary:
 	var out: Dictionary = {
-		"id": cow["id"], "name": cow["name"], "color": cow["color"], "breed": cow["breed"], "weight": Cows.seen_weight(cow),
+		"id": cow["id"], "kind": cow["kind"], "name": cow["name"], "color": cow["color"], "breed": cow["breed"], "weight": Cows.seen_weight(cow),
 		"adult": Cows.is_adult(data, cow), "cared": cow["cared"], "care_days": Cows.care_days(data, cow), "revealed": cow["revealed"],
 	}
 	if cow["revealed"]:
@@ -138,7 +142,7 @@ static func _public_farms(data: Dictionary, state: Dictionary, farm_id: int) -> 
 		var farm: Dictionary = state["farms"][i]
 		out.append({"name": farm["name"], "alive": farm["alive"], "control": farm["control"], "fields": (farm["fields"] as Array).size(),
 			"meadows": (farm["meadows"] as Array).size(), "cows": (farm["cows"] as Array).size(), "hands": farm["hands"],
-			"reputation": farm["reputation"], "level": Talents.level(data, farm["xp"]), "married": not farm["partner"].is_empty(), "children": (farm["kids"] as Array).size(), "bust": farm["bust"], "shirt": farm["shirt"], "shirt_check": Closing.shirt_check(data, farm),
+			"reputation": farm["reputation"], "level": Talents.level(data, farm["xp"]), "married": not farm["partner"].is_empty(), "children": (farm["kids"] as Array).size(), "bust": farm["bust"], "shirt": farm["shirt"], "figure": farm["figure"], "look": farm["look"].duplicate(), "shirt_check": Closing.shirt_check(data, farm),
 			# attitude: was der Hof von mir hält; grudge: was ich von ihm in Erinnerung habe.
 			"herd": Trade.herd(data, farm), "sidelines": Sidelines.public(data, farm), "buildings": Carpenter.public(data, farm),
 			"attitude": Trade.feeling(farm["memory"][farm_id]), "grudge": Trade.feeling(state["farms"][farm_id]["memory"][i])})

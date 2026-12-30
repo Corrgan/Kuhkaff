@@ -19,8 +19,9 @@ static func good(id: String) -> String:
 	return Texts.say("GOOD_" + id.to_upper())
 
 
-static func unit(id: String) -> String:
-	return Texts.say("UNIT_" + id.to_upper())
+static func unit(id: String, n: int = 0) -> String:
+	var key: String = "UNIT_" + id.to_upper()
+	return Texts.say(key + "_ONE" if n == 1 and Texts.has_key(key + "_ONE") else key)
 
 
 static func cow_title(cow: Dictionary) -> String:
@@ -89,6 +90,11 @@ static func influence(p: Dictionary) -> String:
 	return Texts.say("INFLUENCE_" + source + ("" if p["id"] == "" else "_" + str(p["id"]).to_upper()))
 
 
+## Vor- und Nachteil einer Eigenart, aus Talents.nature_view.
+static func nature(n: Dictionary) -> Array:
+	return ["+ " + event(n["up"]), "− " + event(n["down"])]
+
+
 static func rumour(r: Dictionary) -> String:
 	return Texts.say("RUMOUR_UP" if r["up"] else "RUMOUR_DOWN", {"good": good(r["good"])})
 
@@ -150,11 +156,13 @@ static func rent_ahead(v: Dictionary) -> int:
 ## Die Geldposten eines Abschlusses: [[Schlüssel, Pfennig, ist ein Stand]]. Leer, wenn kein Zins, Notverkauf oder Helfer dabei war.
 ## Was keine Meldung mit Betrag hat, steht als Rest da, damit die Rechnung immer aufgeht.
 static func money_bill(report: Dictionary, farm: String) -> Array:
-	var sums: Dictionary = {"income": 0, "rent": 0, "early": 0, "wages": 0, "other": 0, "emergency": 0}
+	var sums: Dictionary = {"income": 0, "rent": 0, "early": 0, "wages": 0, "other": 0, "horse": 0, "emergency": 0}
 	var helped: bool = false
 	var seized: bool = false
 	var lost: bool = false
 	var side: int = 0
+	var skipped: bool = false
+	var fed: bool = false
 	for e: Dictionary in report["lines"]:
 		var args: Dictionary = e["args"]
 		var money: int = int(args.get("money", 0))
@@ -167,6 +175,8 @@ static func money_bill(report: Dictionary, farm: String) -> Array:
 				sums["wages"] -= money
 			"CLOSE_CORVEE_SKIPPED", "CLOSE_FOOD_BOUGHT":
 				sums["other"] -= money
+				skipped = skipped or e["key"] == "CLOSE_CORVEE_SKIPPED"
+				fed = fed or e["key"] == "CLOSE_FOOD_BOUGHT"
 			# Geld für verkaufte Kühe und verkauftes Land kam schon vor dem Abschluss und steckt in „Vorher“.
 			"CLOSE_BULL_CALF":
 				sums["income"] += money
@@ -176,6 +186,8 @@ static func money_bill(report: Dictionary, farm: String) -> Array:
 				helped = helped or args.get("farm", "") == farm
 			"CLOSE_SEIZED":
 				seized = seized or args.get("farm", "") == farm
+			"CLOSE_UPKEEP", "CLOSE_UPKEEP_SHORT":
+				sums["horse"] -= money
 			"CLOSE_SIDELINE":
 				side += money
 			"CLOSE_FARM_LOST":
@@ -191,7 +203,7 @@ static func money_bill(report: Dictionary, farm: String) -> Array:
 	for key: String in sums:
 		rest -= int(sums[key])
 	var out: Array = [["UI_BILL_BEFORE", before, true]]
-	for part: Array in [["UI_BILL_INCOME", sums["income"]], ["UI_BILL_RENT", sums["rent"]], ["UI_BILL_PAID", sums["early"]], ["UI_BILL_WAGES", sums["wages"]], ["UI_BILL_OTHER", sums["other"]], ["UI_BILL_EMERGENCY", sums["emergency"]],
+	for part: Array in [["UI_BILL_INCOME", sums["income"]], ["UI_BILL_RENT", sums["rent"]], ["UI_BILL_PAID", sums["early"]], ["UI_BILL_WAGES", sums["wages"]], ["UI_BILL_CORVEE" if not fed else "UI_BILL_OTHER" if skipped else "UI_BILL_FOOD", sums["other"]], ["SIDELINE_HORSE", sums["horse"]], ["UI_BILL_EMERGENCY", sums["emergency"]],
 			["UI_BILL_FAMILY" if helped else "UI_BILL_SEIZED" if seized else "UI_BILL_WRITTEN_OFF" if lost and rest > 0 else "UI_BILL_REST", rest]]:
 		if int(part[1]) != 0:
 			out.append([part[0], part[1], false])
@@ -239,7 +251,7 @@ static func fodder_goods(offer: Dictionary) -> Array:
 
 ## „24 Bund Heu, 8 Scheffel Hafer und 4 Scheffel Roggen“
 static func amounts(parts: Array) -> String:
-	return listed(parts.map(func(p: Array) -> String: return "%d %s %s" % [p[1], unit(p[0]), good(p[0])]))
+	return listed(parts.map(func(p: Array) -> String: return "%d %s %s" % [p[1], unit(p[0], p[1]), good(p[0])]))
 
 
 static func listed(all: Array) -> String:
@@ -259,7 +271,9 @@ static func fodder_missing(v: Dictionary, offer: Dictionary) -> Array:
 ## Was den Leuten bei diesem Abschluss zu essen fehlt, gerechnet wie core/closing.gd: Erst verdirbt etwas, im Sommer kommt die
 ## Ernte dazu, dann wird gegessen. {good: günstigste Sorte, n: so viel jetzt kaufen, money: Preis beim Abschluss}, {} = es
 ## reicht. planned = als wäre schon gesät und geerntet, was heute noch geht, denn das steht als eigener Punkt daneben.
-static func meal(data: Dictionary, v: Dictionary, planned: bool) -> Dictionary:
+## Ein Saatrest, der für kein Feld mehr reicht, zählt bei planned nicht als Essen, wenn sich das fehlende Korn kaufen lässt:
+## Mit dem Kauf wird er wieder Saat. Ohne Kauf oder Säen wird er gegessen. rest_is_seed = auch ohne Geld für den Kauf.
+static func meal(data: Dictionary, v: Dictionary, planned: bool, rest_is_seed: bool = false) -> Dictionary:
 	var me: Dictionary = v["me"]
 	var can: Callable = func(kind: String) -> bool: return planned and int(me["days"]) >= int(me["work"][kind]["next"])
 	var stock: Dictionary = me["stock"].duplicate()
@@ -268,6 +282,8 @@ static func meal(data: Dictionary, v: Dictionary, planned: bool) -> Dictionary:
 	if not sow.is_empty() and int(sow["empty"]) > 0:
 		if can.call("sow"):
 			stock[sow["good"]] -= int(sow["fits"]) * int(sow["each"])
+			if int(sow["fits"]) < int(sow["empty"]) and (rest_is_seed or affordable(data, v, sow["good"]) >= int(sow["one"])):
+				stock[sow["good"]] = 0
 		# Die andere Sorte, sonst zählt der Kauf gleich wieder als Saat.
 		goods = goods.filter(func(id: String) -> bool: return id != sow["good"])
 	var need: int = me["food_need"]

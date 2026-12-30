@@ -18,7 +18,8 @@ static func has_key(key: String) -> bool:
 	return String(TranslationServer.translate(key)) != key
 
 
-## Argumente, die selbst Schlüssel sind (GOOD_RYE), werden mit übersetzt. „money“, „paid“ und „open“ kommen in Pfennig, „days“ wird zu „1 Arbeitstag“ oder „3 Arbeitstage“.
+## Argumente, die selbst Schlüssel sind (GOOD_RYE), werden mit übersetzt. Ist „n“ gleich 1, gilt der Eintrag KEY_ONE, bei einem
+## anderen Wert KEY_ONE_<NAME> („1 Feld“, „fehlt 1 ₲“), ebenso UNIT_…_ONE – jeweils nur, wenn es den Eintrag gibt. „money“, „paid“ und „open“ kommen in Pfennig, „days“ wird zu „1 Arbeitstag“ oder „3 Arbeitstage“.
 static func say(key: String, args: Dictionary = {}) -> String:
 	var filled: Dictionary = {}
 	for name: String in args:
@@ -31,14 +32,23 @@ static func say(key: String, args: Dictionary = {}) -> String:
 			filled[name] = String(TranslationServer.translate(value))
 		else:
 			filled[name] = str(value)
-	return String(TranslationServer.translate(key)).format(filled)
+	var used: String = key
+	for name: String in filled:
+		if not str(filled[name]).trim_suffix("*") in ["1", "1 ₲", "1 Pf"]:
+			continue
+		if name == "n" and has_key(str(args.get("unit", "")) + "_ONE"):
+			filled["unit"] = String(TranslationServer.translate(str(args["unit"]) + "_ONE"))
+		var one: String = key + ("_ONE" if name == "n" else "_ONE_" + name.to_upper())
+		if used == key and has_key(one):
+			used = one
+	return String(TranslationServer.translate(used)).format(filled)
 
 
 static func reason(key: String) -> String:
 	return say("REASON_" + key.to_upper())
 
 
-## width „SHORT“ für enge Spalten: „88 Gr 10“.
+## width „SHORT“ für enge Spalten: „88 ₲ 10“.
 static func money(pfennig: int, width: String = "BOTH") -> String:
 	var sign_: String = "-" if pfennig < 0 else ""
 	var p: int = absi(pfennig)

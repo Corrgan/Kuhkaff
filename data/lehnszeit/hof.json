@@ -1,0 +1,14 @@
+[
+  {"id": "hb_walls", "row": 1, "col": 0, "effects": [{"on": "wear_rounds", "value": 2}]},
+  {"id": "hb_regular", "row": 1, "col": 1, "effects": [{"on": "trade_discount", "value": 5}]},
+  {"id": "hb_servants", "row": 1, "col": 2, "effects": [{"on": "hand_wage", "value": -8}]},
+  {"id": "hb_standing", "row": 1, "col": 3, "effects": [{"on": "spring_favor", "value": 2}]},
+  {"id": "hb_house", "row": 2, "col": 0, "effects": [{"on": "side_percent", "value": 10}]},
+  {"id": "hb_oldlaw", "row": 2, "col": 1, "effects": [{"on": "corvee_price", "value": -15}]},
+  {"id": "hb_neighbor", "row": 2, "col": 2, "effects": [{"on": "land_price", "value": -5}]},
+  {"id": "hb_kin", "row": 2, "col": 3, "effects": [{"on": "family_money", "value": 120}]},
+  {"id": "hb_fourth", "row": 3, "col": 0, "effects": [{"on": "side_slots", "value": 1}]},
+  {"id": "hb_school", "row": 3, "col": 1, "effects": [{"on": "bauer_boost", "value": 25}]},
+  {"id": "hb_land", "row": 3, "col": 2, "effects": [{"on": "land_per_year", "value": 1}]},
+  {"id": "hb_orders", "row": 3, "col": 3, "effects": [{"on": "held_max", "value": 1}]}
+]

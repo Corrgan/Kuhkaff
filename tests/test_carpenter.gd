@@ -7,8 +7,8 @@ const Carpenter := preload("res://core/carpenter.gd")
 ## Ohne Krankheit, Kälber und Sturm; Verfall nur, wenn ein Test ihn stellt.
 func _quiet_game(change: Callable = Callable()) -> Game:
 	var data: Dictionary = epoch()
-	data["rules"]["cow"]["health"]["ill_percent"] = 0
-	data["rules"]["cow"]["calving_percent"] = [0, 0, 0, 0]
+	data["species"]["cow"]["ill_percent"] = 0
+	data["species"]["cow"]["birth_percent"] = [0, 0, 0, 0]
 	data["rules"]["buildings"]["wear_rounds"] = [300, 300]
 	data["rules"]["buildings"]["storm_percent"] = 0
 	if change.is_valid():
@@ -133,7 +133,7 @@ func _milk(level: int, condition: int) -> int:
 
 
 func test_stable_and_its_state_change_milk() -> void:
-	# 2 Kühe zu 5000 Kilo, davon 30 % im Frühling = 300 Kannen.
+	# 2 Kühe zu 5000 Liter, davon 30 % im Frühling = 300 Kannen.
 	same([_milk(1, 0), _milk(1, 1), _milk(1, 2), _milk(1, 3)], [300, 300, 270, 240], "gut, abgenutzt, beschädigt, baufällig")
 	same([_milk(2, 0), _milk(2, 3)], [330, 264], "mit Ausbau, gut und baufällig")
 

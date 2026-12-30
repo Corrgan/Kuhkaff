@@ -53,7 +53,7 @@ func _go() -> void:
 	main.setup["seats"][0]["name"] = NAME
 	main._dirty = true
 	await hand.frames(2)
-	await hand.press("go")
+	await hand.start()
 	await _until_free()
 	ok(main.game.play.session.game.state["debug"], "Partie ist als Debug gekennzeichnet")
 	await _check_game_report(await _report(true, "Hof"), "Hof")

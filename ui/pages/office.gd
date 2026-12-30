@@ -66,7 +66,7 @@ static func _own_option(ui: Object, v: Dictionary) -> Dictionary:
 		return Places.option("own", "ui_kontor", Texts.say("UI_OWN"), {"list": "own"}, {"hint": Texts.say("UI_OWN_HINT")})
 	var move: Dictionary = {"type": "withdraw_contract"}
 	return Places.option("withdraw", "ui_kontor", Texts.say("UI_OWN_DOWN"), {"moves": [move]},
-		{"reason": ui.reason_for(move), "hint": Texts.say("UI_OWN_DOWN_HINT", {"what": _what(own), "n": own["qty"], "unit": Words.unit(own["good"]), "money": int(own["price"])})})
+		{"reason": ui.reason_for(move), "hint": Texts.say("UI_OWN_DOWN_HINT", {"what": _what(own), "n": own["qty"], "unit": Words.unit(own["good"], own["qty"]), "money": int(own["price"])})})
 
 
 ## Erst die Ware, dann die Menge, dann der Preis. Die Frist steht fest: so lange wie erlaubt, höchstens zwei Jahreszeiten.
@@ -89,10 +89,10 @@ static func _own_tiles(ui: Object, v: Dictionary) -> Dictionary:
 				# Wofür der Preis gilt, steht in der Mengenwahl. „Alles“ gibt es nicht: Es wäre das ganze Geld.
 				"said": true, "no_most": true,
 				"move": func(p: int) -> Dictionary: return {"type": "post_contract", "good": id, "qty": n, "price": p, "due_in": due},
-				"preview": func(p: int) -> Array: return [Texts.money(p, "SHORT"), Texts.say("UI_OWN_FOR", {"n": n, "unit": Words.unit(id), "what": Words.good(id), "when": when})]}
+				"preview": func(p: int) -> Array: return [Texts.money(p, "SHORT"), Texts.say("UI_OWN_FOR", {"n": n, "unit": Words.unit(id, n), "what": Words.good(id), "when": when})]}
 		var lot: int = v["market"][id]["lot"]
 		tile["act"]["count"] = {"least": lot, "most": int(ui.data["rules"]["trade"]["max_qty"]) / lot * lot, "start": 10 if lot == 1 else lot, "step": lot, "unit": Words.unit(id), "label": Texts.say("UI_OWN_NEXT"), "next": price, "said": true, "no_most": true,
-			"preview": func(n: int) -> Array: return ["%d %s" % [n, Words.unit(id)], today]}
+			"preview": func(n: int) -> Array: return ["%d %s" % [n, Words.unit(id, n)], today]}
 		tiles.append(tile)
 	return {"title": Texts.say("UI_OWN"), "shed": [], "noun": Texts.say("UI_CHOOSE"), "all": {}, "start": 0, "tiles": tiles, "size": TILE, "gap": 5, "wide": 212.0, "banner": "ui_titel_kontor"}
 

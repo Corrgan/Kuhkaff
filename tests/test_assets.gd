@@ -2,6 +2,7 @@ extends "res://tests/case.gd"
 ## Bilder, Karte und Texte: Alles, was genannt wird, ist da, lesbar und passt zu den Angaben. Und nichts liegt nutzlos herum.
 
 const Art := preload("res://ui/art.gd")
+const Family := preload("res://core/family.gd")
 const Main := preload("res://ui/main.gd")
 const Texts := preload("res://io/texts.gd")
 const Places := preload("res://ui/places.gd")
@@ -120,10 +121,13 @@ func test_map_fits() -> void:
 	for part: String in ["fields", "meadows", "cows"]:
 		for at: Array in m[part]:
 			ok(area.has_point(Art.vec(at)), "%s außerhalb: %s" % [part, at])
-	var rules: Dictionary = epoch()["rules"]
-	for i: int in int(rules["game"]["farms_max"]):
-		for check: int in range(1, 9):
-			ok(table.has(Art.farmer(i, check)), "Figur für Hof %d, Karostufe %d" % [i, check])
+	same(Art.SHIRTS, epoch()["rules"]["game"]["farms_max"], "für jeden Hof ein eigenes Hemd")
+	for shirt: int in Art.SHIRTS:
+		for figure: int in Family.FIGURE_IS_FEMALE.size():
+			for check: int in range(1, 9):
+				ok(table.has(Art.body_name(figure, shirt, check)), "Gestalt %d im Hemd %d, Karostufe %d" % [figure, shirt, check])
+	var next: int = Family.FIGURE_IS_FEMALE.size()
+	ok(not table.has(Art.body_name(next, 0, 1)), "Bilder für eine Gestalt %d, die der Kern nicht kennt" % next)
 	same((m["cow_poses"] as Array).size(), (m["cows"] as Array).size(), "je Weideplatz eine Haltung")
 	for breed: Dictionary in epoch()["breeds"].values():
 		for color: String in breed["colors"]:
@@ -202,7 +206,7 @@ func test_texts_of_the_interface() -> void:
 	for hit: RegExMatch in find.search_all(FileAccess.get_file_as_string(PO)):
 		ok(not have.has(hit.get_string(1)), "doppelt: " + hit.get_string(1))
 		ok(hit.get_string(2).strip_edges() != "", "leer: " + hit.get_string(1))
-		have[hit.get_string(1)] = true
+		have[hit.get_string(1)] = hit.get_string(2)
 	var used: Dictionary = {}
 	var starts: Array = []
 	find = RegEx.create_from_string("\"((?:UI|HELP)_[A-Z0-9_]+)(%s|%d)?")
@@ -225,9 +229,16 @@ func test_texts_of_the_interface() -> void:
 			used["HELP_%s_%s" % [term, part]] = true
 			ok(have.has("HELP_%s_%s" % [term, part]), "Hilfe fehlt: " + term)
 	starts.erase("HELP_")
+	# Die Einzahl nennt kein Programm: Texts.say nimmt sie, wenn im Grundeintrag dieser Platzhalter 1 ist.
+	var single := RegEx.create_from_string("^(.+?)_ONE(?:_([A-Z_]+))?$")
 	for key: String in have:
 		if key.begins_with("UI_") or key.begins_with("HELP_"):
-			ok(used.has(key) or starts.any(func(s: String) -> bool: return key.begins_with(s)), "Text ohne Verwendung: " + key)
+			var one: RegExMatch = single.search(key)
+			var base: String = one.get_string(1) if one != null and not used.has(key) else key
+			ok(used.has(base) or starts.any(func(s: String) -> bool: return base.begins_with(s)), "Text ohne Verwendung: " + key)
+			if base != key:
+				var name: String = one.get_string(2).to_lower() if one.get_string(2) != "" else "n"
+				ok(str(have.get(base, "")).contains("{%s}" % name), "Einzahl ohne Platzhalter {%s} im Grundeintrag: %s" % [name, key])
 
 
 ## Unten links stehen höchstens zwei Zeilen in ganzer Breite (1920 x 1080: 480 Punkte). Was länger wäre, würde abgeschnitten.

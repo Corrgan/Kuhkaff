@@ -5,8 +5,8 @@ extends "res://tests/case.gd"
 ## Keine Krankheit, kein Schwund, Wetter ohne Zuschläge; Kälber nur, wenn ein Test sie will.
 func _quiet(change: Callable = Callable()) -> Game:
 	var data: Dictionary = epoch()
-	data["rules"]["cow"]["health"]["ill_percent"] = 0
-	data["rules"]["cow"]["calving_percent"] = [0, 0, 0, 0]
+	data["species"]["cow"]["ill_percent"] = 0
+	data["species"]["cow"]["birth_percent"] = [0, 0, 0, 0]
 	data["rules"]["cow"]["milk_season"] = [40, 40, 40, 40]
 	for good: String in data["goods"]:
 		data["goods"][good]["spoil_percent"] = 0
@@ -32,7 +32,7 @@ func _calvings(game: Game) -> int:
 
 
 func test_a_cow_calves_once_a_year() -> void:
-	var game: Game = _quiet(func(d: Dictionary) -> void: d["rules"]["cow"]["calving_percent"] = [100, 100, 100, 100])
+	var game: Game = _quiet(func(d: Dictionary) -> void: d["species"]["cow"]["birth_percent"] = [100, 100, 100, 100])
 	var farm: Dictionary = _farm(game)
 	var mothers: Array = farm["cows"].duplicate()
 	for year: int in 2:
@@ -67,9 +67,9 @@ func _milk(cared: bool, hungry: bool = false, age: int = 16) -> int:
 
 
 func test_unkempt_or_hungry_cows_give_less_milk() -> void:
-	# 2 Kühe zu 1000 Kilo, 40 % in der Jahreszeit = 800 Kilo, 10 Kilo je Kanne.
+	# 2 Kühe zu 1000 Liter, 40 % in der Jahreszeit = 800 Liter, 10 Liter je Kanne.
 	same(_milk(true), 80, "versorgt und satt")
-	# Die Regeln nennen kein Maß, der Kern setzt ein Drittel: 133 + 133 Kilo.
+	# Die Regeln nennen kein Maß, der Kern setzt ein Drittel: 133 + 133 Liter.
 	same(_milk(false), 26, "vernachlässigt")
 	same(_milk(true, true), 26, "hungrig")
 
@@ -97,7 +97,7 @@ func test_new_stable_means_fewer_sick_cows() -> void:
 	var sick: Array = []
 	for level: int in [1, 2]:
 		var game: Game = _quiet(func(d: Dictionary) -> void:
-			d["rules"]["cow"]["health"]["ill_percent"] = 100
+			d["species"]["cow"]["ill_percent"] = 100
 			d["buildings"]["stable"]["levels"][0]["effects"] = [{"on": "milk", "value": 110}, {"on": "ill", "value": 0}])
 		var farm: Dictionary = _farm(game)
 		farm["buildings"]["stable"]["level"] = level

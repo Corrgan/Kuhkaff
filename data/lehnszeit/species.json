@@ -1,0 +1,10 @@
+[
+  {
+    "id": "cow", "unit": 4, "adult_age": 8, "young_weight": 35, "adult_weight": 170,
+    "meat_per_10kg": 14, "perf_value_permille": 300, "useful_years": 13, "horizon_max": 7,
+    "feed_good": "hay", "feed_adult": 48, "feed_young": 24,
+    "young_price": 60, "birth_percent": [36, 5, 2, 2], "litter": [1, 1], "ill_percent": 6, "herd_illness": false,
+    "raise_percent": 100, "byre2_price": 480,
+    "start": 2, "start_cow": {"age": 16, "weight": 175, "milk": 350, "health": 75, "temper": 60}
+  }
+]

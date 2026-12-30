@@ -47,11 +47,11 @@ func _calm() -> Dictionary:
 
 func test_prices_and_slots() -> void:
 	var data: Dictionary = epoch()
-	var prices: Dictionary = {"henhouse": 96, "garden": 60, "beehives": 120, "geese": 144, "orchard": 144, "spinning": 108}
+	var prices: Dictionary = {"henhouse": 96, "garden": 60, "beehives": 120, "geese": 144, "orchard": 144, "spinning": 108, "horse": 240}
 	for id: String in prices:
 		same(data["sidelines"][id]["price"], prices[id], "Preis " + id)
-	same(data["sidelines"].size(), 6, "sechs Sachen")
-	same(Sidelines.slots(data), 3, "drei Plätze")
+	same(data["sidelines"].size(), 7, "sieben Sachen")
+	same(Sidelines.slots(data, new_game().state["farms"][0]), 3, "drei Plätze")
 
 
 func test_buying_and_clearing() -> void:
@@ -75,7 +75,7 @@ func test_buying_and_clearing() -> void:
 	farm["retired"] = true
 	accept(game, _move(game, "buy_sideline", "spinning"))
 	var view: Dictionary = game.view(game.current_farm())["me"]["sidelines"]
-	same([view["free"], view["slots"], view["offers"].size()], [0, 3, 6], "Sicht")
+	same([view["free"], view["slots"], view["offers"].size()], [0, 3, 7], "Sicht")
 
 
 func test_henhouse_and_the_fox() -> void:
@@ -151,6 +151,7 @@ func test_save_and_computer_farms() -> void:
 		if move["type"] == "buy_sideline":
 			bought[move["sideline"]] = true
 	ok(bought.size() >= 3, "gekauft: %s" % [bought.keys()])
+	ok(not bought.has("horse"), "ein Pferd kauft kein Computerhof")
 
 
 ## Der Gemüsegarten zählt in der Anzeige mit: Genau der angezeigte Bedarf im Lager reicht, nichts wird zugekauft.
@@ -185,7 +186,7 @@ func test_places_stay_and_the_view_survives_loading() -> void:
 	same(places.call(), [["henhouse", 3], ["geese", 1]], "keiner rückt auf")
 	accept(game, _move(game, "buy_sideline", "beehives"))
 	same(places.call(), [["henhouse", 3], ["beehives", 2], ["geese", 1]], "der freie Platz wird wieder belegt")
-	same(game.view(who)["me"]["sidelines"]["offers"].map(func(o: Dictionary) -> int: return o["place"]), [3, 0, 2, 1, 0, 0], "auch im Angebot")
+	same(game.view(who)["me"]["sidelines"]["offers"].map(func(o: Dictionary) -> int: return o["place"]), [3, 0, 2, 1, 0, 0, 0], "auch im Angebot")
 	var session: Session = Session.for_game(game)
 	var got: Dictionary = Session.from_data(game.data, Canon.parse(JSON.stringify(session.to_data()))["value"])
 	ok(got["ok"], "lädt nicht: " + got["reason"])

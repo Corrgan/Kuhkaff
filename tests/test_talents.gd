@@ -58,7 +58,7 @@ func test_buying_and_selling_back_gives_nothing() -> void:
 
 func test_cattle_xp_only_on_profit() -> void:
 	var data: Dictionary = epoch()
-	var farm: Dictionary = {"xp": 0}
+	var farm: Dictionary = {"xp": 0, "hof_xp": 0}
 	Talents.cow_sold(data, farm, {"cost": 600}, 500)
 	same(farm["xp"], 0, "Verlust bringt nichts")
 	Talents.cow_sold(data, farm, {"cost": 600}, 840)
@@ -112,7 +112,7 @@ func test_bailiff_xp() -> void:
 
 func test_minigame_xp() -> void:
 	var data: Dictionary = epoch()
-	var farm: Dictionary = {"xp": 0}
+	var farm: Dictionary = {"xp": 0, "hof_xp": 0}
 	same(Talents.minigame(data, farm, 0), 5, "schlecht")
 	same(Talents.minigame(data, farm, 100), 15, "gut")
 	same(farm["xp"], 20, "Summe")
