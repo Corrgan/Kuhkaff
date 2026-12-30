@@ -6,11 +6,10 @@ Ein rundenbasierter Wirtschaftssimulator im Geist der deutschen WiSims der 90er 
 Hof an, beackerst Felder, versorgst das Vieh und handelst auf dem Viehmarkt mit Kühen, die Macken haben, mit einem Gegengebot
 je Kuh. Die Wirtschaft ist ernst gemeint, der Humor ist trocken und norddeutsch.
 
-**Stand: erste spielbare Rohfassung.** Eine Partie Lehnszeit über 40 Runden lässt sich mit 4 bis 8 Höfen von Anfang bis Ende
-spielen, allein gegen Computerhöfe oder reihum an einem Gerät. Regeln, Zahlen und Bilder ändern sich noch.
+> **Die Entwicklung ist seit dem 30.12.2026 pausiert.** Wann es weitergeht, ist offen.
 
-**Bilder und Töne:** Neue und geänderte Bilder und Töne seit der ersten Rohfassung liegen nicht in diesem Repo. Das Spiel startet auch
-ohne sie, zeigt aber an manchen Stellen nichts oder ein älteres Bild. Tests, die diese Dateien brauchen, schlagen hier fehl.
+**Stand: spielbare Rohfassung (Nr. 8).** Eine Partie Lehnszeit über 40 Runden lässt sich mit 4 bis 8 Höfen von Anfang bis Ende
+spielen, allein gegen Computerhöfe oder reihum an einem Gerät.
 
 ## Was es werden soll
 
